@@ -230,7 +230,7 @@ section.panel.player.pz-over{outline:3px dashed #ff9a3c;outline-offset:-6px;back
       <button id="plCue" title="Послушать выбранную в наушниках">🎧 В наушники</button>
       <button id="plToMix" title="Добавить выбранные в склейку">＋ В склейку</button>
       <button id="plEdit" title="Открыть выбранную в редакторе">✂ В редактор</button>
-      <button id="plDl" title="Сохранить выбранные песни файлами на компьютер">⬇ Сохранить файл</button>
+      <button id="plDl" title="Сохранить выбранные песни файлами на компьютер (видео сохраняется звуком в MP3)">⬇ Сохранить файл</button>
       <button id="plRen" title="Переименовать выбранную песню (F2). Файл на диске не меняется — только название в программе">✎ Переименовать</button>
       <button id="plDel" title="Убрать выбранные из плейлиста (Delete)">Убрать</button>
       <button id="plClear">Очистить</button>
@@ -1643,8 +1643,13 @@ let clrArm=0; $('#plClear').onclick=()=>{ if(Date.now()-clrArm>3000){ clrArm=Dat
 $('#plEdit').onclick=()=>{ const id=[...selIds][0]||P.id; if(!id) return toast('Выберите песню в плейлисте.'); openEditor(id); openTab('ed') };
 $('#plDl').onclick=async ()=>{ if(!selIds.size) return toast('Выберите песни в плейлисте.'); const EXT={'video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/wave':'wav','audio/ogg':'ogg','audio/flac':'flac','audio/x-flac':'flac','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/aac':'aac'};
   const list=PL.filter(t=>selIds.has(t.id));
-  for(const t of list){ const b=await IDB.get('f:'+t.id); if(!b) continue; const m=b.name&&/\.([^.]+)$/.exec(b.name), ext=(m&&m[1])||EXT[b.type]||'wav', name=t.name+'.'+ext;
-    if(list.length===1) await saveAs(name,async ()=>b); else { download(b,name); await new Promise(r=>setTimeout(r,500)) } }
+  // видео (MP4, MOV, WEBM…) сохраняем звуком в MP3: достаём дорожку и сжимаем, как кнопка «Скачать MP3»
+  const isVid=(b,ext)=>/^video\//i.test(b.type||'')||/^(mp4|m4v|mov|webm|3gp)$/i.test(ext||'');
+  const noProg={hidden:true,querySelector:()=>({style:{}})};
+  const toMp3=async (t,b)=>{ toast('Достаю звук из видео «'+t.name+'» и сжимаю в MP3…',8000); const buf=BUF.get(t.id)||await decodeFile(b); return mp3Blob(buf,noProg) };
+  for(const t of list){ const b=await IDB.get('f:'+t.id); if(!b) continue; const m=b.name&&/\.([^.]+)$/.exec(b.name); let ext=(m&&m[1])||EXT[b.type]||'wav';
+    const vid=isVid(b,ext); if(vid) ext='mp3'; const name=t.name+'.'+ext, make=vid?()=>toMp3(t,b):async ()=>b;
+    if(list.length===1) await saveAs(name,make); else { try{ download(await make(),name) }catch(e){ toast('«'+t.name+'» не сохранилась: '+e.message,6000) } await new Promise(r=>setTimeout(r,500)) } }
   if(list.length>1) toast('Песни сохранены в папку «Загрузки»: '+list.length,5000) };
 $('#plToMix').onclick=()=>{ if(!selIds.size) return toast('Выберите песни в плейлисте (Ctrl или Shift — несколько).'); for(const t of PL) if(selIds.has(t.id)) MX.push(mxNew(t)); mxDirty(); mxRefresh(); openTab('mx'); toast('Добавлено в склейку: '+selIds.size) };
 $('#plCue').onclick=()=>{ const id=[...selIds][0]; if(!id) return toast('Выберите песню в плейлисте.'); cueLoad(id); openTab('cue') };
