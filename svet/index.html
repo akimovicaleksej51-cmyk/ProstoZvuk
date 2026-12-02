@@ -378,7 +378,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.40</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.41</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -887,13 +887,38 @@ window.makeRenderer=function(root,opt){
   function setLayers(list){ const ids=new Set(list.map(l=>l.id)); for(const [id,L] of layers) if(!ids.has(id)){ if(L.cur) kill(L.cur); L.el.remove(); layers.delete(id) }
     list.forEach(l=>{ const L=layer(l.id,l.z); L.el.style.opacity=l.opacity }) }
   function shadeTo(f){ shade.style.transition='opacity '+f+'s linear'; shade.style.opacity=black?1:(1-master) }
-  function kill(w){ const m=w.firstChild; try{m&&m.pause&&m.pause()}catch(e){} if(m) m.removeAttribute('src'); w.remove() }
+  const med=w=>w._act||w.firstChild, meds=w=>w._vids||(w.firstChild?[w.firstChild]:[]);   // активный плеер / все плееры слоя
+  function kill(w){ w._dead=true; for(const m of meds(w)){ try{m.pause&&m.pause()}catch(e){} m.removeAttribute('src') } w.remove() }
   function fadeOut(w,d){ if(!d){kill(w);return} w.style.transition='opacity '+d+'s linear'; w.style.opacity=0; setTimeout(()=>kill(w),d*1000+80) }
-  function applyProps(w,c){ const m=w.firstChild; if(!m) return;
-    m.style.objectFit=c.fit||'cover';
-    m.style.transform='translate('+(c.x||0)+'%,'+(c.y||0)+'%) rotate('+(c.rot||0)+'deg) scale('+((c.scale==null?100:c.scale)/100)+')';
-    m.style.opacity=(c.opacity==null?100:c.opacity)/100;
-    if(m.tagName==='VIDEO'){ m.playbackRate=c.speed||1; m.loop=(c.loop||'loop')==='loop' } }
+  function applyProps(w,c){ if(!w.firstChild) return; w._op=(c.opacity==null?100:c.opacity)/100; w._loop=(c.loop||'loop')==='loop';
+    for(const m of meds(w)){
+      m.style.objectFit=c.fit||'cover';
+      m.style.transform='translate('+(c.x||0)+'%,'+(c.y||0)+'%) rotate('+(c.rot||0)+'deg) scale('+((c.scale==null?100:c.scale)/100)+')';
+      m.style.opacity=(w._vids&&m!==w._act)?0.001:w._op;
+      if(m.tagName==='VIDEO'){ m.playbackRate=c.speed||1; m.loop=w._loop&&!w._vids } } }
+  // Бесшовный повтор видео: два плеера по очереди. Пока играет один, второй уже стоит на первом кадре;
+  // за кадр-два до конца он стартует и показывается ровно в момент своего первого кадра — без чёрного кадра и запинки.
+  function seamless(w,A){
+    if(!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) return;   // старый браузер — обычный повтор
+    const B=document.createElement('video'); B.style.cssText=A.style.cssText; B.muted=A.muted; B.playsInline=true; B.preload='auto'; B.src=A.src; B.loop=false;
+    B.style.opacity=0.001; B.style.zIndex=0; A.style.zIndex=1; w.insertBefore(B,A); w._vids=[A,B]; w._act=A; A.loop=false;
+    B.addEventListener('loadeddata',()=>{ try{B.currentTime=0}catch(e){} },{once:true});
+    let fd=1/30, last=-1;
+    const watch=(cur,nxt)=>{ let started=false;
+      const tick=(now,md)=>{ if(w._dead||w._act!==cur) return;
+        if(last>=0&&md.mediaTime>last) fd=Math.min(0.1,Math.max(1/120,md.mediaTime-last)); last=md.mediaTime;
+        const d=cur.duration, rate=cur.playbackRate||1;
+        if(w._loop&&!started&&d&&isFinite(d)&&d-md.mediaTime<=1.6*fd*Math.max(1,rate)){ started=true;
+          nxt.playbackRate=rate; if(nxt.readyState>=2&&nxt.currentTime>0.001){ try{nxt.currentTime=0}catch(e){} }
+          nxt.requestVideoFrameCallback(()=>{ if(w._dead) return;          // первый кадр второго плеера уже на экране — меняем местами
+            nxt.style.zIndex=1; nxt.style.opacity=w._op==null?1:w._op; cur.style.zIndex=0; cur.style.opacity=0.001; w._act=nxt;
+            cur.pause(); try{cur.currentTime=0}catch(e){} last=-1; watch(nxt,cur) });
+          const p=nxt.play(); if(p) p.catch(()=>{ nxt.muted=true; nxt.play().catch(()=>{}) }) }
+        cur.requestVideoFrameCallback(tick) };
+      cur.requestVideoFrameCallback(tick);
+      cur.onended=()=>{ if(!w._dead&&w._loop&&w._act===cur&&nxt.paused){ nxt.play().catch(()=>{}) } } };   // подстраховка, если кадр-событие запоздало
+    watch(A,B);
+  }
   function trigger(msg){
     const c=msg.clip, L=layer(msg.layer,msg.z), u=url(c.file); if(!u) return;
     const w=document.createElement('div'); w.style.cssText='position:absolute;inset:0;overflow:hidden;transform-origin:50% 50%';
@@ -903,7 +928,7 @@ window.makeRenderer=function(root,opt){
     if(v){ el.muted=!!opt.muted; el.playsInline=true; el.preload='auto';
       el.addEventListener('loadedmetadata',()=>{ let o=msg.offset||0; const d=el.duration; if(d&&isFinite(d)){ o=o*(c.speed||1); o=(c.loop||'loop')==='loop'?o%d:Math.min(o,Math.max(0,d-0.05)) } if(o>0.05) el.currentTime=o; el.playbackRate=c.speed||1 },{once:true});
       if(c.loop==='onceClear') el.addEventListener('ended',()=>{ if(L.cur===w){ L.cur=null; fadeOut(w,c.trans==='cut'?0:(c.dur==null?1:c.dur)) } });
-      el.src=u; const p=el.play(); if(p) p.catch(()=>{ if(!el.muted){ el.muted=true; el.play().catch(()=>{}) } });
+      el.src=u; if((c.loop||'loop')==='loop') seamless(w,el); const p=el.play(); if(p) p.catch(()=>{ if(!el.muted){ el.muted=true; el.play().catch(()=>{}) } });
     } else el.src=u;
     const t=msg.instant?'cut':(c.trans||'fade'), d=t==='cut'?0:(c.dur==null?1:+c.dur);
     const old=L.cur; L.cur=w;
@@ -919,7 +944,7 @@ window.makeRenderer=function(root,opt){
     if(old) setTimeout(()=>kill(old), d*1000+80);
   }
   function clear(id,d){ const L=layers.get(id); if(!L||!L.cur) return; const w=L.cur; L.cur=null; fadeOut(w,d||0) }
-  function each(fn){ for(const L of layers.values()) if(L.cur&&L.cur.firstChild) fn(L.cur.firstChild) }
+  function each(fn,all){ for(const L of layers.values()) if(L.cur&&L.cur.firstChild){ if(all) meds(L.cur).forEach(fn); else fn(med(L.cur)) } }
   function cmd(m){ switch(m.type){
     case 'files': setFiles(m.files); break;
     case 'warm': { for(const n of m.names||[]){ const u=url(n); if(!u||warm.has(n)) continue; const isV=!/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n), el=document.createElement(isV?'video':'img'); if(isV){ el.muted=true; el.preload='auto' } el.src=u; warm.set(n,el); if(warm.size>6){ const k=warm.keys().next().value, o=warm.get(k); try{o.removeAttribute('src')}catch(e){} warm.delete(k) } } break }
@@ -931,11 +956,11 @@ window.makeRenderer=function(root,opt){
     case 'layerOpacity': { const L=layer(m.layer); L.el.style.transition='opacity .15s linear'; L.el.style.opacity=m.v; break }
     case 'master': master=m.v; shadeTo(m.fade==null?.15:m.fade); break;
     case 'black': black=!!m.on; shadeTo(m.fade==null?.6:m.fade); break;
-    case 'pause': each(e=>e.pause&&e.pause()); break;
+    case 'pause': each(e=>e.pause&&e.pause(),true); break;
     case 'resume': each(e=>{ if(e.play&&!e.ended) e.play().catch(()=>{}) }); break;
   }}
-  function unmute(){ if(opt.muted) return; each(e=>{ if(e.tagName==='VIDEO'){ e.muted=false; e.play().catch(()=>{}) } }) }
-  function status(){ const s={}; for(const [id,L] of layers){ const e=L.cur&&L.cur.firstChild; if(e&&e.tagName==='VIDEO') s[id]={t:e.currentTime,d:e.duration} } return s }
+  function unmute(){ if(opt.muted) return; each(e=>{ if(e.tagName==='VIDEO') e.muted=false },true); each(e=>{ if(e.tagName==='VIDEO') e.play().catch(()=>{}) }) }
+  function status(){ const s={}; for(const [id,L] of layers){ const e=L.cur&&med(L.cur); if(e&&e.tagName==='VIDEO') s[id]={t:e.currentTime,d:e.duration} } return s }
   return {cmd,unmute,status};
 };
 // ---------- окно экрана (выход на проектор) ----------
