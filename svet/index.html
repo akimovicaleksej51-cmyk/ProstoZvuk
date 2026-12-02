@@ -104,6 +104,7 @@ input.huebar::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20p
 .sw{height:38px;border-radius:8px;border:1px solid var(--line);padding:0;font-size:10px}
 .xy{position:relative;width:100%;max-width:260px;aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:
   linear-gradient(var(--line) 1px,transparent 1px) 0 0/25% 25%,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/25% 25%,var(--bg);touch-action:none;cursor:crosshair}
+.xym{width:100%;max-width:520px;display:block;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
 .xy i{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(240,166,64,.3)}
 .subtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .subtabs button{min-height:32px;padding:4px 10px;font-size:13px}
@@ -377,7 +378,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.39</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.40</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -1440,6 +1441,49 @@ document.querySelectorAll('#progTabs button').forEach(b=>b.onclick=()=>{ptab=b.d
 function selFix(){return show.fixtures.filter(f=>sel.has(f.id))}
 function setProg(k,v,only){ for(const f of selFix()){ if(only&&!only(f)) continue; if(!attrsOf(f).some(a=>a.k===k)) continue; (prog[f.id]||(prog[f.id]={}))[k]=v } updProgInfo(); }
 function curVal(k){const f=selFix().find(f=>attrsOf(f).some(a=>a.k===k)); if(!f) return 0; return prog[f.id]?.[k]??finalVals[f.id]?.[k]??defaults(f)[k]??0}
+// ===== Наведение голов по карте сцены =====
+// Та же модель поворотов, что в 3D-сцене (позиция прибора, разворот, диапазоны Pan/Tilt, инверсии),
+// только наоборот: по точке на сцене считаем Pan/Tilt. Подстройка под реальный зал — по двум отметкам.
+let posMode=(()=>{try{return localStorage.getItem('svet-posMode')||'map'}catch(e){return 'map'}})(), posTarget=null, calArm=false;
+const D2R=Math.PI/180;
+function headCfg(f){ try{ return v3Data().fx[f.id]||null }catch(e){ return null } }
+function headOrigin(p){ return {x:p.x, y:p.y+(p.hang?-0.35:0.35), z:p.z} }
+function headDir(p,pan,tilt){ // направление луча при данных pan/tilt (0…1) — как в 3D
+  const P=(pan-.5)*(p.panR||540)*(p.panInv?-1:1), t=((tilt-.5)*(p.tiltR||270)*(p.tiltInv?-1:1)+(p.tilt0||0))*D2R, a=((p.yaw||0)+P)*D2R;
+  const u={x:-Math.sin(t)*Math.sin(a), y:-Math.cos(t), z:-Math.sin(t)*Math.cos(a)};
+  return p.hang?u:{x:u.x,y:-u.y,z:-u.z} }
+function floorY(R,x,z){ return (z>0.3&&Math.abs(x)<R.stageW/2)?R.stageH:0 }
+function headHit(p,pan,tilt,R){ // куда луч упирается в пол (сцена/зал) — {x,z} или null, если смотрит вверх
+  const o=headOrigin(p), d=headDir(p,pan,tilt); if(d.y>-1e-3) return null;
+  let t=(R.stageH-o.y)/d.y, x=o.x+d.x*t, z=o.z+d.z*t; if(!(z>0.3&&Math.abs(x)<R.stageW/2)){ t=(0-o.y)/d.y; x=o.x+d.x*t; z=o.z+d.z*t }
+  return {x,z} }
+function headAim(p,T,cur){ // обратная задача: Pan/Tilt, чтобы луч попал в точку T {x,y,z}; из вариантов — ближайший к текущему
+  const o=headOrigin(p); let v={x:T.x-o.x,y:T.y-o.y,z:T.z-o.z}; const n=Math.hypot(v.x,v.y,v.z)||1; v={x:v.x/n,y:v.y/n,z:v.z/n};
+  if(!p.hang) v={x:v.x,y:-v.y,z:-v.z};
+  const t0=Math.acos(clamp(-v.y,-1,1))/D2R, a0=Math.atan2(-v.x,-v.z)/D2R, sP=(p.panR||540)*(p.panInv?-1:1), sT=(p.tiltR||270)*(p.tiltInv?-1:1);
+  let best=null;
+  for(const [t,a] of [[t0,a0],[-t0,a0+180]]) for(let k=-2;k<=2;k++){
+    const pan=.5+(a-(p.yaw||0)+360*k)/sP, tilt=.5+(t-(p.tilt0||0))/sT;
+    if(pan<-1e-6||pan>1+1e-6||tilt<-1e-6||tilt>1+1e-6) continue;
+    const cost=Math.abs(pan-cur.pan)*Math.abs(sP)+Math.abs(tilt-cur.tilt)*Math.abs(sT);
+    if(!best||cost<best.cost) best={pan:clamp(pan),tilt:clamp(tilt),cost} }
+  return best }
+function headCalSolve(p){ // подогнать разворот, наклон и инверсии под отметки «где пятно на самом деле»
+  const cal=p.cal||[], R=v3Data().room; if(!cal.length) return null;
+  const err=q=>{ let e=0; for(const c of cal){ const h=headHit(q,c.pan,c.tilt,R); e+=h?Math.hypot(h.x-c.x,h.z-c.z):50 } return e };
+  const flags=cal.length>=2?[[0,0],[1,0],[0,1],[1,1]]:[[+!!p.panInv,+!!p.tiltInv]]; let best=null;
+  for(const [pi,ti] of flags){ const q=Object.assign({},p,{panInv:!!pi,tiltInv:!!ti});
+    for(let yaw=-180;yaw<180;yaw+=3) for(let t0=-60;t0<=60;t0+=3){ q.yaw=yaw; q.tilt0=t0; const e=err(q); if(!best||e<best.e) best={e,yaw,t0,pi,ti} } }
+  const q=Object.assign({},p,{panInv:!!best.pi,tiltInv:!!best.ti,yaw:best.yaw,tilt0:best.t0}); let step=1.5;
+  while(step>0.05){ let moved=false; for(const [dy,dt] of [[step,0],[-step,0],[0,step],[0,-step]]){ const r=Object.assign({},q,{yaw:q.yaw+dy,tilt0:q.tilt0+dt}); const e=err(r); if(e<best.e-1e-6){best.e=e;q.yaw=r.yaw;q.tilt0=r.tilt0;moved=true} } if(!moved) step/=2 }
+  p.yaw=+(((q.yaw+540)%360)-180).toFixed(1); p.tilt0=+q.tilt0.toFixed(1); p.panInv=q.panInv; p.tiltInv=q.tiltInv;
+  return best.e/cal.length }
+function heads(){ return selFix().filter(f=>attrsOf(f).some(a=>a.k==='pan')&&headCfg(f)) }
+function aimHeadsAt(T){ const R=v3Data().room; let miss=0;
+  for(const f of heads()){ const p=headCfg(f), cur={pan:prog[f.id]?.pan??finalVals[f.id]?.pan??.5, tilt:prog[f.id]?.tilt??finalVals[f.id]?.tilt??.5};
+    const r=headAim(p,{x:T.x,y:floorY(R,T.x,T.z),z:T.z},cur); if(!r){miss++;continue}
+    const o=(prog[f.id]||(prog[f.id]={})); o.pan=r.pan; o.tilt=r.tilt }
+  updProgInfo(); return miss }
 function updProgInfo(){const n=Object.keys(prog).length; $('#progInfo').textContent=n||progFx.length?`${n} приб., ${progFx.length} эфф.`:'—'}
 function slider(k,label,isDmx){
   const v=curVal(k), id='s_'+k;
@@ -1484,9 +1528,19 @@ function renderProg(){
   if(ptab==='pos'){
     if(!ak.has('pan')) h+='<div class="empty">Выбранные приборы не двигаются. Позиция есть только у голов.</div>';
     else{
+      h+=`<div class="subtabs" style="margin-bottom:8px"><button data-pm="map" class="${posMode==='map'?'on':''}">Карта сцены</button><button data-pm="raw" class="${posMode==='raw'?'on':''}">Pan / Tilt</button></div>`;
+      if(posMode==='map'){
+        const hs=heads(), cal=hs.length===1?(headCfg(hs[0]).cal||[]).length:0;
+        h+=`<div class="stack" style="gap:6px"><canvas id="xym" class="xym" aria-label="Карта сцены: тяните точку туда, куда светить"></canvas>
+          <span class="muted" style="font-size:13px">Сцена — как из зала: вверху экран, внизу край сцены. Тяните точку туда, куда должен светить луч, — выбранные головы наведутся на неё сами. Маленькие точки — куда светят головы сейчас.</span>
+          <details class="muted" style="font-size:13px"><summary>Пятно ложится не туда? Подстроить под зал</summary>
+          <ol style="margin:6px 0;padding-left:18px"><li>Выберите <b>одну</b> голову.</li><li>Во вкладке «Pan / Tilt» наведите её пятно на заметное место сцены.</li><li>Здесь нажмите «Отметить пятно» и щёлкните на карте туда, где пятно на самом деле.</li><li>Повторите в другом месте сцены — по двум отметкам программа сама поймёт, как висит голова.</li></ol>
+          <div class="row" style="gap:6px"><button id="calMark" ${hs.length===1?'':'disabled'}>${calArm?'Щёлкните на карте…':'Отметить пятно'}</button><button id="calReset" ${hs.length===1&&cal?'':'disabled'}>Сбросить подстройку</button><span>${hs.length===1?`Отметок: <b>${cal}</b>`:'выберите одну голову'}</span></div></details></div>`;
+      } else {
       h+=`<div class="row" style="align-items:flex-start;gap:14px"><div class="xy" id="xy" aria-label="Поле позиции: тяните точку"><i></i></div><div class="stack" style="flex:1;min-width:150px;gap:6px">
-        <span class="muted" style="font-size:13px">Тяните точку: влево-вправо — Pan, вверх-вниз — Tilt.</span>
+        <span class="muted" style="font-size:13px">Это не карта сцены, а моторы: влево-вправо — Pan (поворот, до 540°), вверх-вниз — Tilt (наклон). Чтобы светить в нужное место, используйте «Карту сцены».</span>
         <button id="ctr">В центр</button><button id="fan">Веером (развести)</button></div></div>`;
+      }
       h+=slider('pan','Pan',false)+slider('tilt','Tilt',false);
       if(ak.has('speed')) h+=slider('speed','Скорость моторов',true);
     }
@@ -1498,6 +1552,7 @@ function renderProg(){
   }
   body.innerHTML='<div class="stack" style="gap:8px">'+h+'</div>';
   bindSliders(body);
+  if(ptab==='pos') bindPosMap(body);
   body.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{setProg('dim',b.dataset.lv/100);renderProg()});
   // любой цвет: оттенок + насыщенность, точный цвет, 24 готовых
   const applyRGB=(r,g,b,w)=>{ setProg('red',r); setProg('green',g); setProg('blue',b); if(ak.has('white')&&w!=null) setProg('white',w);
@@ -1521,6 +1576,44 @@ function renderProg(){
     $('#fan').onclick=()=>{const hs=selFix().filter(f=>attrsOf(f).some(a=>a.k==='pan')); const c=curVal('pan');
       hs.forEach((f,i)=>{(prog[f.id]||(prog[f.id]={})).pan=clamp(c+(hs.length>1?(i/(hs.length-1)-.5)*.4:0))}); updProgInfo(); renderProg()};
   }
+}
+function bindPosMap(body){
+  body.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{posMode=b.dataset.pm; try{localStorage.setItem('svet-posMode',posMode)}catch(e){} calArm=false; renderProg()});
+  const cv=body.querySelector('#xym'); if(!cv) return;
+  const R=v3Data().room, X=R.portalW/2+0.6, Z0=-1.2, Z1=R.scrZ+0.2;   // видимая часть: портал по ширине, от зала до экрана
+  const W=cv.clientWidth||300, H=Math.round(W*(Z1-Z0)/(2*X)); cv.style.height=H+'px'; const dpr=window.devicePixelRatio||1; cv.width=W*dpr; cv.height=H*dpr;
+  const g=cv.getContext('2d'); g.scale(dpr,dpr);
+  // из зала: левая сторона сцены для зрителя — это +x модели
+  const toPx=(x,z)=>[(X-x)/(2*X)*W, (Z1-z)/(Z1-Z0)*H], toW=(px,py)=>({x:X-px/W*2*X, z:Z1-py/H*(Z1-Z0)});
+  const cs=getComputedStyle(document.documentElement), col=n=>cs.getPropertyValue(n).trim()||'#888';
+  const draw=()=>{ g.clearRect(0,0,W,H); g.fillStyle=col('--bg'); g.fillRect(0,0,W,H);
+    let [a,b]=toPx(R.portalW/2,R.scrZ), [c,d]=toPx(-R.portalW/2,0.3); g.fillStyle='rgba(255,255,255,.045)'; g.fillRect(a,b,c-a,d-b);
+    g.strokeStyle=col('--line'); g.lineWidth=1; g.beginPath();
+    for(let x=-Math.floor(X);x<=X;x++){ const [px]=toPx(x,0); g.moveTo(px,b); g.lineTo(px,d) }
+    for(let z=1;z<R.scrZ;z++){ const [,py]=toPx(0,z); g.moveTo(a,py); g.lineTo(c,py) } g.stroke();
+    const [s1,sy]=toPx(R.scrW/2,R.scrZ), [s2]=toPx(-R.scrW/2,R.scrZ); g.fillStyle='rgba(120,170,255,.55)'; g.fillRect(s1,sy-3,s2-s1,4);
+    g.fillStyle=col('--muted')||'#999'; g.font='11px system-ui'; g.textAlign='center'; g.fillText('экран',(s1+s2)/2,sy+14); g.fillText('край сцены · зал',W/2,d+13);
+    g.textAlign='left'; g.fillText('лево',4,b+12); g.textAlign='right'; g.fillText('право',W-4,b+12);
+    const lab=new Map();
+    for(const f of heads()){ const p=headCfg(f), v=finalVals[f.id]||{}, pan=prog[f.id]?.pan??v.pan??.5, tilt=prog[f.id]?.tilt??v.tilt??.5, hp=headHit(p,pan,tilt,R);
+      const [ox,oy]=toPx(p.x,p.z); g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(ox-2,oy-2,4,4);
+      if(hp){ const [hx,hy]=toPx(hp.x,hp.z); g.strokeStyle='rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(ox,oy); g.lineTo(hx,hy); g.stroke();
+        g.fillStyle='rgba(255,255,255,.85)'; g.beginPath(); g.arc(hx,hy,4,0,7); g.fill();
+        const key=Math.round(hx/14)+':'+Math.round(hy/14); (lab.get(key)||lab.set(key,{x:hx,y:hy,n:[]}).get(key)).n.push(f.name) } }
+    g.fillStyle=col('--muted')||'#999'; g.textAlign='left'; for(const l of lab.values()) g.fillText(l.n.length>2?l.n.length+' головы':l.n.join(', '),l.x+10,l.y-8);
+    if(posTarget){ const [tx,ty]=toPx(posTarget.x,posTarget.z); g.fillStyle=col('--accent'); g.beginPath(); g.arc(tx,ty,8,0,7); g.fill(); g.strokeStyle='rgba(240,166,64,.35)'; g.lineWidth=4; g.stroke(); g.lineWidth=1 } };
+  draw(); cv._draw=draw;
+  let drag=false; const pt=e=>{const r=cv.getBoundingClientRect(); return toW(e.clientX-r.left,e.clientY-r.top)};
+  const syncSl=()=>{ for(const k of ['pan','tilt']){ const sl=body.querySelector('#s_'+k), v=curVal(k); if(sl){ sl.value=v*1000; const sp=body.querySelector(`.v[data-for="${k}"]`); if(sp) sp.innerHTML=`<b>${Math.round(v*100)}%</b>` } } };
+  const mv=e=>{ posTarget=pt(e); const miss=aimHeadsAt(posTarget); draw(); syncSl(); if(miss) toast('Сюда голова не достаёт — не хватает диапазона Pan/Tilt') };
+  cv.onpointerdown=e=>{ if(calArm){ const hs=heads(); if(hs.length===1){ const f=hs[0], p=headCfg(f), w=pt(e), v=finalVals[f.id]||{};
+      (p.cal||(p.cal=[])).push({pan:prog[f.id]?.pan??v.pan??.5, tilt:prog[f.id]?.tilt??v.tilt??.5, x:+w.x.toFixed(2), z:+w.z.toFixed(2)});
+      const e1=headCalSolve(p); save(); if(V3.ready) v3BuildRig(); calArm=false;
+      toast(p.cal.length>=2?`Голова подстроена: ошибка ≈ ${Math.round(e1*100)} см`:'Отметка есть. Сделайте ещё одну в другом месте сцены.'); renderProg() } return }
+    drag=true; cv.setPointerCapture(e.pointerId); mv(e) };
+  cv.onpointermove=e=>drag&&mv(e); cv.onpointerup=()=>drag=false;
+  const cm=body.querySelector('#calMark'); if(cm) cm.onclick=()=>{calArm=!calArm; cm.textContent=calArm?'Щёлкните на карте…':'Отметить пятно'};
+  const cr=body.querySelector('#calReset'); if(cr) cr.onclick=()=>{ const f=heads()[0], p=headCfg(f); delete p.cal; p.yaw=0; p.tilt0=0; p.panInv=false; p.tiltInv=false; save(); if(V3.ready) v3BuildRig(); renderProg() };
 }
 function rgb2hs(r,g,b){ const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; let h=0;
   if(d>0){ if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0) h+=360 }
