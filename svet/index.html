@@ -1493,15 +1493,20 @@ function headAim(p,T,cur){ // обратная задача: Pan/Tilt, чтоб�
     const cost=Math.abs(pan-cur.pan)*Math.abs(sP)+Math.abs(tilt-cur.tilt)*Math.abs(sT);
     if(!best||cost<best.cost) best={pan:clamp(pan),tilt:clamp(tilt),cost} }
   return best }
-function headCalSolve(p){ // подогнать разворот, наклон и инверсии под отметки «где пятно на самом деле»
+function headCalSolve(p){ // подогнать под отметки «где пятно на самом деле»: разворот, наклон, инверсии, а с 3 отметок — и место подвеса
   const cal=p.cal||[], R=v3Data().room; if(!cal.length) return null;
   const err=q=>{ let e=0; for(const c of cal){ const h=headHit(q,c.pan,c.tilt,R); e+=h?Math.hypot(h.x-c.x,h.z-c.z):50 } return e };
-  const flags=cal.length>=2?[[0,0],[1,0],[0,1],[1,1]]:[[+!!p.panInv,+!!p.tiltInv]]; let best=null;
-  for(const [pi,ti] of flags){ const q=Object.assign({},p,{panInv:!!pi,tiltInv:!!ti});
-    for(let yaw=-180;yaw<180;yaw+=3) for(let t0=-60;t0<=60;t0+=3){ q.yaw=yaw; q.tilt0=t0; const e=err(q); if(!best||e<best.e) best={e,yaw,t0,pi,ti} } }
-  const q=Object.assign({},p,{panInv:!!best.pi,tiltInv:!!best.ti,yaw:best.yaw,tilt0:best.t0}); let step=1.5;
-  while(step>0.05){ let moved=false; for(const [dy,dt] of [[step,0],[-step,0],[0,step],[0,-step]]){ const r=Object.assign({},q,{yaw:q.yaw+dy,tilt0:q.tilt0+dt}); const e=err(r); if(e<best.e-1e-6){best.e=e;q.yaw=r.yaw;q.tilt0=r.tilt0;moved=true} } if(!moved) step/=2 }
+  const flags=cal.length>=2?[[0,0],[1,0],[0,1],[1,1]]:[[+!!p.panInv,+!!p.tiltInv]], posToo=cal.length>=3;
+  const xs=[], zs=[]; if(posToo){ for(let x=-6.5;x<=6.5;x+=0.5) xs.push(x); for(let z=-2.5;z<=6.5;z+=0.5) zs.push(z) } else { xs.push(p.x); zs.push(p.z) }
+  let best=null; const q=Object.assign({},p);
+  for(const [pi,ti] of flags){ q.panInv=!!pi; q.tiltInv=!!ti;
+    for(const x of xs) for(const z of zs){ q.x=x; q.z=z;
+      for(let yaw=-180;yaw<180;yaw+=(posToo?10:3)) for(let t0=-60;t0<=60;t0+=(posToo?10:3)){ q.yaw=yaw; q.tilt0=t0; const e=err(q); if(!best||e<best.e) best={e,yaw,t0,pi,ti,x,z} } } }
+  Object.assign(q,{panInv:!!best.pi,tiltInv:!!best.ti,yaw:best.yaw,tilt0:best.t0,x:best.x,z:best.z});
+  const keys=posToo?[['yaw',3],['tilt0',3],['x',.25],['z',.25]]:[['yaw',1.5],['tilt0',1.5]]; let k=1;
+  while(k>0.01){ let moved=false; for(const [n,st] of keys) for(const sg of [1,-1]){ const r=Object.assign({},q); r[n]+=sg*st*k; const e=err(r); if(e<best.e-1e-6){best.e=e;q[n]=r[n];moved=true} } if(!moved) k/=2 }
   p.yaw=+(((q.yaw+540)%360)-180).toFixed(1); p.tilt0=+q.tilt0.toFixed(1); p.panInv=q.panInv; p.tiltInv=q.tiltInv;
+  if(posToo){ p.x=+q.x.toFixed(2); p.z=+q.z.toFixed(2) }
   return best.e/cal.length }
 function heads(){ return selFix().filter(f=>attrsOf(f).some(a=>a.k==='pan')&&headCfg(f)) }
 function aimHeadsAt(T){ const R=v3Data().room; let miss=0;
@@ -1559,7 +1564,7 @@ function renderProg(){
         h+=`<div class="stack" style="gap:6px"><canvas id="xym" class="xym" aria-label="Карта сцены: тяните точку туда, куда светить"></canvas>
           <span class="muted" style="font-size:13px">Сцена — как из зала: вверху экран, внизу край сцены. Тяните точку туда, куда должен светить луч, — выбранные головы наведутся на неё сами. Маленькие точки — куда светят головы сейчас.</span>
           <details class="muted" style="font-size:13px"><summary>Пятно ложится не туда? Подстроить под зал</summary>
-          <ol style="margin:6px 0;padding-left:18px"><li>Выберите <b>одну</b> голову.</li><li>Во вкладке «Pan / Tilt» наведите её пятно на заметное место сцены.</li><li>Здесь нажмите «Отметить пятно» и щёлкните на карте туда, где пятно на самом деле.</li><li>Повторите в другом месте сцены — по двум отметкам программа сама поймёт, как висит голова.</li></ol>
+          <ol style="margin:6px 0;padding-left:18px"><li>Выберите <b>одну</b> голову.</li><li>Во вкладке «Pan / Tilt» наведите её пятно на заметное место сцены.</li><li>Здесь нажмите «Отметить пятно» и щёлкните на карте туда, где пятно на самом деле.</li><li>Повторите ещё <b>два раза</b> в разных местах сцены (лучше по углам треугольника: слева, справа, ближе к залу). По <b>трём</b> отметкам программа сама найдёт и где висит голова, и как она повёрнута.</li></ol>
           <div class="row" style="gap:6px"><button id="calMark" ${hs.length===1?'':'disabled'}>${calArm?'Щёлкните на карте…':'Отметить пятно'}</button><button id="calReset" ${hs.length===1&&cal?'':'disabled'}>Сбросить подстройку</button><span>${hs.length===1?`Отметок: <b>${cal}</b>`:'выберите одну голову'}</span></div></details></div>`;
       } else {
       h+=`<div class="row" style="align-items:flex-start;gap:14px"><div class="xy" id="xy" aria-label="Поле позиции: тяните точку"><i></i></div><div class="stack" style="flex:1;min-width:150px;gap:6px">
@@ -1634,7 +1639,7 @@ function bindPosMap(body){
   cv.onpointerdown=e=>{ if(calArm){ const hs=heads(); if(hs.length===1){ const f=hs[0], p=headCfg(f), w=pt(e), v=finalVals[f.id]||{};
       (p.cal||(p.cal=[])).push({pan:prog[f.id]?.pan??v.pan??.5, tilt:prog[f.id]?.tilt??v.tilt??.5, x:+w.x.toFixed(2), z:+w.z.toFixed(2)});
       const e1=headCalSolve(p); save(); if(V3.ready) v3BuildRig(); calArm=false;
-      toast(p.cal.length>=2?`Голова подстроена: ошибка ≈ ${Math.round(e1*100)} см`:'Отметка есть. Сделайте ещё одну в другом месте сцены.'); renderProg() } return }
+      toast(p.cal.length>=3?`Голова подстроена (место подвеса тоже): ошибка ≈ ${Math.round(e1*100)} см`:p.cal.length===2?`Подстроен разворот (ошибка ≈ ${Math.round(e1*100)} см). Сделайте третью отметку — найду и место подвеса.`:'Отметка есть. Сделайте ещё две в других местах сцены.'); renderProg() } return }
     drag=true; cv.setPointerCapture(e.pointerId); mv(e) };
   cv.onpointermove=e=>drag&&mv(e); cv.onpointerup=()=>drag=false;
   const cm=body.querySelector('#calMark'); if(cm) cm.onclick=()=>{calArm=!calArm; cm.textContent=calArm?'Щёлкните на карте…':'Отметить пятно'};
