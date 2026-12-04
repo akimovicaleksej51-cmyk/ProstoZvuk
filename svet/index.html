@@ -1517,7 +1517,11 @@ function headCalSolve(p){ // подогнать под отметки: с 2 — 
   return best.e/cal.length }
 function heads(){ return selFix().filter(f=>attrsOf(f).some(a=>a.k==='pan')&&headCfg(f)) }
 // наведение с поправкой по выученным точкам: модель даёт основу, а в выученных точках голова попадает ровно туда, куда её навели руками
-function headAimC(p,T,cur,R){ const r=headAim(p,{x:T.x,y:floorY(R,T.x,T.z),z:T.z},cur); if(!r) return null;
+function headNearest(p,T,R){ // голова не дотягивается — найти положение, при котором пятно ближе всего к цели
+  let best=null; for(let pa=0;pa<=1.0001;pa+=.01) for(let ti=0;ti<=1.0001;ti+=.01){ const h=headHit(p,pa,ti,R); if(!h) continue; const d=Math.hypot(h.x-T.x,h.z-T.z); if(!best||d<best.d) best={pan:pa,tilt:ti,d} }
+  if(!best) return null; let st=.005; while(st>.0004){ let mv=false; for(const [dp,dt] of [[st,0],[-st,0],[0,st],[0,-st]]){ const pa=clamp(best.pan+dp), ti=clamp(best.tilt+dt), h=headHit(p,pa,ti,R); if(!h) continue; const d=Math.hypot(h.x-T.x,h.z-T.z); if(d<best.d-1e-6){best={pan:pa,tilt:ti,d};mv=true} } if(!mv) st/=2 }
+  return {pan:best.pan,tilt:best.tilt,far:best.d} }
+function headAimC(p,T,cur,R){ let r=headAim(p,{x:T.x,y:floorY(R,T.x,T.z),z:T.z},cur); if(!r){ r=headNearest(p,T,R); if(!r) return null; if(r.far<.05) r.far=0 }
   const tp=p.teach||[]; if(!tp.length) return r; let sw=0, dp=0, dt=0;
   for(const m of tp){ const mr=headAim(p,{x:m.x,y:floorY(R,m.x,m.z),z:m.z},{pan:m.pan,tilt:m.tilt}); if(!mr) continue;
     const d2=(T.x-m.x)**2+(T.z-m.z)**2, w=1/(d2+0.25); sw+=w; dp+=w*(m.pan-mr.pan); dt+=w*(m.tilt-mr.tilt) }
@@ -1525,7 +1529,7 @@ function headAimC(p,T,cur,R){ const r=headAim(p,{x:T.x,y:floorY(R,T.x,T.z),z:T.z
   return r }
 function aimHeadsAt(T){ const R=v3Data().room; let miss=0;
   for(const f of heads()){ const p=headCfg(f), cur={pan:prog[f.id]?.pan??finalVals[f.id]?.pan??.5, tilt:prog[f.id]?.tilt??finalVals[f.id]?.tilt??.5};
-    const r=headAimC(p,T,cur,R); if(!r){miss++;continue}
+    const r=headAimC(p,T,cur,R); if(!r||r.far>.3) miss++; if(!r) continue
     const o=(prog[f.id]||(prog[f.id]={})); o.pan=r.pan; o.tilt=r.tilt }
   updProgInfo(); return miss }
 function updProgInfo(){const n=Object.keys(prog).length; $('#progInfo').textContent=n||progFx.length?`${n} приб., ${progFx.length} эфф.`:'—'}
@@ -1654,7 +1658,7 @@ function bindPosMap(body){
   draw(); cv._draw=draw;
   let drag=false; const pt=e=>{const r=cv.getBoundingClientRect(); return toW(e.clientX-r.left,e.clientY-r.top)};
   const syncSl=()=>{ for(const k of ['pan','tilt']){ const sl=body.querySelector('#s_'+k), v=curVal(k); if(sl){ sl.value=v*1000; const sp=body.querySelector(`.v[data-for="${k}"]`); if(sp) sp.innerHTML=`<b>${Math.round(v*100)}%</b>` } } };
-  const mv=e=>{ posTarget=pt(e); const miss=aimHeadsAt(posTarget); draw(); syncSl(); if(miss) toast('Сюда голова не достаёт — не хватает диапазона Pan/Tilt') };
+  const mv=e=>{ posTarget=pt(e); const miss=aimHeadsAt(posTarget); draw(); syncSl(); if(miss) toast('Дальше голова не достаёт — пятно встало как можно ближе к точке') };
   cv.onpointerdown=e=>{
     if(calArm){ const hs=heads(); if(hs.length===1){ const f=hs[0], p=headCfg(f), w=pt(e), v=finalVals[f.id]||{};
       const cp=prog[f.id]?.pan??v.pan??.5, ct=prog[f.id]?.tilt??v.tilt??.5;
