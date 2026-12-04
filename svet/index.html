@@ -1469,7 +1469,7 @@ function curVal(k){const f=selFix().find(f=>attrsOf(f).some(a=>a.k===k)); if(!f)
 // ===== Наведение голов по карте сцены =====
 // Та же модель поворотов, что в 3D-сцене (позиция прибора, разворот, диапазоны Pan/Tilt, инверсии),
 // только наоборот: по точке на сцене считаем Pan/Tilt. Подстройка под реальный зал — по двум отметкам.
-let posMode=(()=>{try{return localStorage.getItem('svet-posMode')||'map'}catch(e){return 'map'}})(), posTarget=null, calArm=false;
+let posMode=(()=>{try{return localStorage.getItem('svet-posMode')||'map'}catch(e){return 'map'}})(), posTarget=null, calArm=false, calWiz=null;
 const D2R=Math.PI/180;
 function headCfg(f){ try{ return v3Data().fx[f.id]||null }catch(e){ return null } }
 function headOrigin(p){ return {x:p.x, y:p.y+(p.hang?-0.35:0.35), z:p.z} }
@@ -1496,17 +1496,18 @@ function headAim(p,T,cur){ // обратная задача: Pan/Tilt, чтоб�
 function headCalSolve(p){ // подогнать под отметки «где пятно на самом деле»: разворот, наклон, инверсии, а с 3 отметок — и место подвеса
   const cal=p.cal||[], R=v3Data().room; if(!cal.length) return null;
   const err=q=>{ let e=0; for(const c of cal){ const h=headHit(q,c.pan,c.tilt,R); e+=h?Math.hypot(h.x-c.x,h.z-c.z):50 } return e };
-  const flags=cal.length>=2?[[0,0],[1,0],[0,1],[1,1]]:[[+!!p.panInv,+!!p.tiltInv]], posToo=cal.length>=3;
+  const distinct=cal.filter((c,i)=>cal.findIndex(d=>Math.abs(d.pan-c.pan)<.01&&Math.abs(d.tilt-c.tilt)<.01)===i).length;
+  const flags=distinct>=2?[[0,0],[1,0],[0,1],[1,1]]:[[+!!p.panInv,+!!p.tiltInv]], posToo=distinct>=3, tRs=distinct>=4?[270,180]:[p.tiltR||270];
   const xs=[], zs=[]; if(posToo){ for(let x=-6.5;x<=6.5;x+=0.5) xs.push(x); for(let z=-2.5;z<=6.5;z+=0.5) zs.push(z) } else { xs.push(p.x); zs.push(p.z) }
   let best=null; const q=Object.assign({},p);
-  for(const [pi,ti] of flags){ q.panInv=!!pi; q.tiltInv=!!ti;
+  for(const tR of tRs) for(const [pi,ti] of flags){ q.panInv=!!pi; q.tiltInv=!!ti; q.tiltR=tR;
     for(const x of xs) for(const z of zs){ q.x=x; q.z=z;
-      for(let yaw=-180;yaw<180;yaw+=(posToo?10:3)) for(let t0=-60;t0<=60;t0+=(posToo?10:3)){ q.yaw=yaw; q.tilt0=t0; const e=err(q); if(!best||e<best.e) best={e,yaw,t0,pi,ti,x,z} } } }
-  Object.assign(q,{panInv:!!best.pi,tiltInv:!!best.ti,yaw:best.yaw,tilt0:best.t0,x:best.x,z:best.z});
+      for(let yaw=-180;yaw<180;yaw+=(posToo?10:3)) for(let t0=-60;t0<=60;t0+=(posToo?10:3)){ q.yaw=yaw; q.tilt0=t0; const e=err(q); if(!best||e<best.e) best={e,yaw,t0,pi,ti,x,z,tR} } } }
+  Object.assign(q,{panInv:!!best.pi,tiltInv:!!best.ti,yaw:best.yaw,tilt0:best.t0,x:best.x,z:best.z,tiltR:best.tR});
   const keys=posToo?[['yaw',3],['tilt0',3],['x',.25],['z',.25]]:[['yaw',1.5],['tilt0',1.5]]; let k=1;
   while(k>0.01){ let moved=false; for(const [n,st] of keys) for(const sg of [1,-1]){ const r=Object.assign({},q); r[n]+=sg*st*k; const e=err(r); if(e<best.e-1e-6){best.e=e;q[n]=r[n];moved=true} } if(!moved) k/=2 }
   p.yaw=+(((q.yaw+540)%360)-180).toFixed(1); p.tilt0=+q.tilt0.toFixed(1); p.panInv=q.panInv; p.tiltInv=q.tiltInv;
-  if(posToo){ p.x=+q.x.toFixed(2); p.z=+q.z.toFixed(2) }
+  if(posToo){ p.x=+q.x.toFixed(2); p.z=+q.z.toFixed(2) } p.tiltR=q.tiltR;
   return best.e/cal.length }
 function heads(){ return selFix().filter(f=>attrsOf(f).some(a=>a.k==='pan')&&headCfg(f)) }
 function aimHeadsAt(T){ const R=v3Data().room; let miss=0;
@@ -1563,9 +1564,12 @@ function renderProg(){
         const hs=heads(), cal=hs.length===1?(headCfg(hs[0]).cal||[]).length:0;
         h+=`<div class="stack" style="gap:6px"><canvas id="xym" class="xym" aria-label="Карта сцены: тяните точку туда, куда светить"></canvas>
           <span class="muted" style="font-size:13px">Сцена — как из зала: вверху экран, внизу край сцены. Тяните точку туда, куда должен светить луч, — выбранные головы наведутся на неё сами. Маленькие точки — куда светят головы сейчас.</span>
-          <details class="muted" style="font-size:13px"><summary>Пятно ложится не туда? Подстроить под зал</summary>
-          <ol style="margin:6px 0;padding-left:18px"><li>Выберите <b>одну</b> голову.</li><li>Во вкладке «Pan / Tilt» наведите её пятно на заметное место сцены.</li><li>Здесь нажмите «Отметить пятно» и щёлкните на карте туда, где пятно на самом деле.</li><li>Повторите ещё <b>два раза</b> в разных местах сцены (лучше по углам треугольника: слева, справа, ближе к залу). По <b>трём</b> отметкам программа сама найдёт и где висит голова, и как она повёрнута.</li></ol>
-          <div class="row" style="gap:6px"><button id="calMark" ${hs.length===1?'':'disabled'}>${calArm?'Щёлкните на карте…':'Отметить пятно'}</button><button id="calReset" ${hs.length===1&&cal?'':'disabled'}>Сбросить подстройку</button><span>${hs.length===1?`Отметок: <b>${cal}</b>`:'выберите одну голову'}</span></div></details></div>`;
+          <details class="muted" style="font-size:13px" ${calWiz?'open':''}><summary>Пятно ложится не туда? Подстроить под зал</summary>
+          ${calWiz?`<div class="panel" style="padding:10px;margin:6px 0;background:var(--panel2);color:var(--text)"><b>Шаг ${calWiz.got+1} из 4.</b> Голова сама встала в новое положение и горит белым.
+            Найдите её пятно на сцене и щёлкните на карте <b>туда, где пятно лежит на самом деле</b> (а не туда, куда должно).
+            <div class="row" style="gap:6px;margin-top:8px"><button id="calSkip">Пятна нет на сцене — другое положение</button><button id="calStop">Отмена</button></div></div>`
+          :`<p style="margin:6px 0">Выберите <b>одну</b> голову и нажмите «Подстроить голову». Программа сама поставит её в 4 разных положения, а вы каждый раз щёлкаете на карте, где на сцене лежит пятно. По этим отметкам она найдёт, где голова висит и как повёрнута.</p>`}
+          <div class="row" style="gap:6px">${calWiz?'':`<button class="primary" id="calWizGo" ${hs.length===1?'':'disabled'}>Подстроить голову</button>`}<button id="calReset" ${hs.length===1&&cal?'':'disabled'}>Сбросить подстройку</button><span>${hs.length===1?`Отметок: <b>${cal}</b>`:'выберите одну голову'}</span></div></details></div>`;
       } else {
       h+=`<div class="row" style="align-items:flex-start;gap:14px"><div class="xy" id="xy" aria-label="Поле позиции: тяните точку"><i></i></div><div class="stack" style="flex:1;min-width:150px;gap:6px">
         <span class="muted" style="font-size:13px">Это не карта сцены, а моторы: влево-вправо — Pan (поворот, до 540°), вверх-вниз — Tilt (наклон). Чтобы светить в нужное место, используйте «Карту сцены».</span>
@@ -1636,15 +1640,35 @@ function bindPosMap(body){
   let drag=false; const pt=e=>{const r=cv.getBoundingClientRect(); return toW(e.clientX-r.left,e.clientY-r.top)};
   const syncSl=()=>{ for(const k of ['pan','tilt']){ const sl=body.querySelector('#s_'+k), v=curVal(k); if(sl){ sl.value=v*1000; const sp=body.querySelector(`.v[data-for="${k}"]`); if(sp) sp.innerHTML=`<b>${Math.round(v*100)}%</b>` } } };
   const mv=e=>{ posTarget=pt(e); const miss=aimHeadsAt(posTarget); draw(); syncSl(); if(miss) toast('Сюда голова не достаёт — не хватает диапазона Pan/Tilt') };
-  cv.onpointerdown=e=>{ if(calArm){ const hs=heads(); if(hs.length===1){ const f=hs[0], p=headCfg(f), w=pt(e), v=finalVals[f.id]||{};
-      (p.cal||(p.cal=[])).push({pan:prog[f.id]?.pan??v.pan??.5, tilt:prog[f.id]?.tilt??v.tilt??.5, x:+w.x.toFixed(2), z:+w.z.toFixed(2)});
+  cv.onpointerdown=e=>{ if(calWiz){ const f=fixById(calWiz.fid), p=f&&headCfg(f); if(!p){ calWiz=null; renderProg(); return } const w=pt(e);
+      (p.cal||(p.cal=[])).push({pan:calWiz.pan, tilt:calWiz.tilt, x:+w.x.toFixed(2), z:+w.z.toFixed(2)}); calWiz.got++;
+      if(calWiz.got>=4){ const e1=headCalSolve(p); save(); if(V3.ready) v3BuildRig(); calWiz=null;
+        toast(e1>0.5?`Отметки плохо сходятся (≈ ${Math.round(e1*100)} см). Сбросьте подстройку и пройдите ещё раз, отмечая пятно точнее.`:`Готово: ${f.name} подстроена, ошибка ≈ ${Math.round(e1*100)} см. Теперь тяните точку на карте — пятно пойдёт туда.`,8000) }
+      else calWizMove(); renderProg(); return }
+    if(calArm){ const hs=heads(); if(hs.length===1){ const f=hs[0], p=headCfg(f), w=pt(e), v=finalVals[f.id]||{};
+      const cp=prog[f.id]?.pan??v.pan??.5, ct=prog[f.id]?.tilt??v.tilt??.5;
+      if((p.cal||[]).some(c=>Math.abs(c.pan-cp)<.01&&Math.abs(c.tilt-ct)<.01)){ calArm=false; toast('Голова стоит там же, где при прошлой отметке. Сначала сдвиньте её в другое место.',6000); renderProg(); return }
+      (p.cal||(p.cal=[])).push({pan:cp, tilt:ct, x:+w.x.toFixed(2), z:+w.z.toFixed(2)});
       const e1=headCalSolve(p); save(); if(V3.ready) v3BuildRig(); calArm=false;
       toast(p.cal.length>=3?`Голова подстроена (место подвеса тоже): ошибка ≈ ${Math.round(e1*100)} см`:p.cal.length===2?`Подстроен разворот (ошибка ≈ ${Math.round(e1*100)} см). Сделайте третью отметку — найду и место подвеса.`:'Отметка есть. Сделайте ещё две в других местах сцены.'); renderProg() } return }
     drag=true; cv.setPointerCapture(e.pointerId); mv(e) };
   cv.onpointermove=e=>drag&&mv(e); cv.onpointerup=()=>drag=false;
   const cm=body.querySelector('#calMark'); if(cm) cm.onclick=()=>{calArm=!calArm; cm.textContent=calArm?'Щёлкните на карте…':'Отметить пятно'};
+  const cg=body.querySelector('#calWizGo'); if(cg) cg.onclick=()=>{ const f=heads()[0]; if(!f) return; const p=headCfg(f), v=finalVals[f.id]||{};
+    delete p.cal; p.yaw=0; p.tilt0=0; p.panInv=false; p.tiltInv=false; p.tiltR=270;
+    calWiz={fid:f.id, got:0, k:0, base:{pan:prog[f.id]?.pan??v.pan??.5, tilt:prog[f.id]?.tilt??v.tilt??.5}}; calWizMove(); renderProg() };
+  const ck=body.querySelector('#calSkip'); if(ck) ck.onclick=()=>{ calWizMove(); renderProg() };
+  const cst=body.querySelector('#calStop'); if(cst) cst.onclick=()=>{ calWiz=null; renderProg() };
   const cr=body.querySelector('#calReset'); if(cr) cr.onclick=()=>{ const f=heads()[0], p=headCfg(f); delete p.cal; p.yaw=0; p.tilt0=0; p.panInv=false; p.tiltInv=false; save(); if(V3.ready) v3BuildRig(); renderProg() };
 }
+// мастер подстройки: программа сама ставит голову в разные положения вокруг исходного, пользователь отмечает пятно
+const CALW_OFF=[[0,0],[.08,0],[-.08,0],[0,.06],[0,-.06],[.08,.06],[-.08,-.06],[.08,-.06],[-.08,.06],[.04,0],[-.04,0],[0,.03],[0,-.03],[.14,0],[-.14,0]];   // pan ±0.08 ≈ ±43°, tilt ±0.06 ≈ ±16°
+function calWizMove(){ if(!calWiz) return; const f=fixById(calWiz.fid); if(!f){ calWiz=null; return }
+  if(calWiz.k>=CALW_OFF.length){ toast('Положения закончились. Наведите голову вручную ближе к центру сцены и начните заново.',7000); calWiz=null; return }
+  const [dp,dt]=CALW_OFF[calWiz.k++]; calWiz.pan=clamp(calWiz.base.pan+dp); calWiz.tilt=clamp(calWiz.base.tilt+dt);
+  const o=(prog[f.id]||(prog[f.id]={})); o.pan=calWiz.pan; o.tilt=calWiz.tilt; o.dim=1;
+  for(const a of attrsOf(f)) if(['red','green','blue','white'].includes(a.k)) o[a.k]=1;
+  updProgInfo() }
 function rgb2hs(r,g,b){ const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; let h=0;
   if(d>0){ if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0) h+=360 }
   return [h, mx>0?d/mx:0] }
