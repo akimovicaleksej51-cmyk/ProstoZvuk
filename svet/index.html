@@ -402,7 +402,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.49</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.50</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -847,14 +847,14 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 
 <!-- 8. 3D-СЦЕНА -->
 <section class="tab" id="tab-player">
-  <div class="how" id="plHow"><b>Плеер — для человека, который просто ведёт показ.</b> Две большие кнопки: <b>«Свет — дальше»</b> включает следующую сцену света, <b>«Экран — дальше»</b> показывает следующий слайд. Больше ничего нажимать не нужно. Клавиши: <b>Пробел</b> — свет дальше, <b>→</b> или кликер (PageDown) — экран дальше, <b>Shift+Пробел</b> и <b>←</b> — назад. Настроить, что листает плеер, можно внизу.</div>
+  <div class="how" id="plHow"><b>Плеер — для человека, который просто ведёт показ.</b> Две большие кнопки: <b>«Свет — дальше»</b> включает следующую сцену света, <b>«Экран — дальше»</b> показывает следующий слайд. Больше ничего нажимать не нужно. Клавиши: <b>Пробел</b> — свет дальше, <b>→</b> или кликер (PageDown) — экран дальше, <b>Shift+Пробел</b> и <b>←</b> — назад, <b>Esc</b> — стоп света. Настроить, что листает плеер, можно внизу.</div>
   <div class="pl-grid">
     <div class="panel pl-col" id="plLight">
       <div class="pl-head"><h2>Свет</h2><span class="muted" id="plLightSrc"></span></div>
       <div class="pl-now"><div class="pl-lbl">Сейчас</div><div class="pl-big" id="plLightNow">—</div></div>
       <div class="pl-next"><div class="pl-lbl">Дальше</div><div id="plLightNext">—</div></div>
       <button class="pl-go" id="plLightGo">Свет — дальше<small>Пробел</small></button>
-      <div class="row pl-small"><button id="plLightBack">◀ Назад</button><button id="plLightOff">Погасить свет</button></div>
+      <div class="row pl-small"><button id="plLightBack">◀ Назад</button><button id="plLightStop" style="border-color:#7a3030;color:#ff9b8f;font-weight:700">■ Стоп</button><button id="plLightOff">Погасить плавно</button></div>
       <div class="pl-list" id="plLightList"></div>
     </div>
     <div class="panel pl-col" id="plScreen">
@@ -4061,6 +4061,7 @@ function plFaderUi(pb){ const i=show.playbacks.indexOf(pb); const f=document.get
 let plOffT=0;
 function plLightOff(){ const pb=plPb(); if(!pb) return; const r=rt(pb), t0=performance.now(), l0=r.level; clearInterval(plOffT);
   plOffT=setInterval(()=>{ const u=Math.min(1,(performance.now()-t0)/2000); r.level=l0*(1-u); plFaderUi(pb); if(u>=1){ clearInterval(plOffT); r.cur=-1; r.prev=null; plRender() } },40) }
+function plLightStop(){ const pb=plPb(); if(!pb) return; clearInterval(plOffT); const r=rt(pb); r.level=0; r.flash=false; r.cur=-1; r.prev=null; r.fd=0; if(lastPb===pb) lastPb=null; plFaderUi(pb); plRender(); toast('Свет плеера остановлен. «Свет — дальше» начнёт с первой сцены.') }
 function plScrShow(i){ const L=plCfg().screen; if(i<0||i>=L.length) return; PL.si=i; const k=L[i];
   if(M.black) mSetBlack(false,.5);
   if(k==='black'){ mClearAll(false) } else if(MED().cells[k]){ mTriggerCell(k) } else toast('Ячейка «'+k+'» пуста — проверьте список слайдов в настройке плеера.');
@@ -4089,7 +4090,7 @@ function plSetupRender(){ const c=plCfg();
   $('#plPbSel').innerHTML=show.playbacks.map(p=>`<option value="${p.id}" ${p.id===c.pb?'selected':''} ${p.cues.length?'':'disabled'}>${esc(p.name)} — ${p.cues.length?p.cues.length+' сцен':'пусто'}</option>`).join('');
   $('#plScrEdit').innerHTML=c.screen.map((k,j)=>`<div class="row" data-se="${j}" style="gap:6px;flex-wrap:nowrap;align-items:center"><b class="mono" style="min-width:24px">${j+1}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plCellName(k))}</span><button data-sa="up" ${j?'':'disabled'} style="min-height:28px;padding:2px 8px">↑</button><button data-sa="down" ${j<c.screen.length-1?'':'disabled'} style="min-height:28px;padding:2px 8px">↓</button><button data-sa="del" style="min-height:28px;padding:2px 8px">✕</button></div>`).join('')||'<span class="muted">Пока пусто — добавьте клипы ниже.</span>';
   const cells=plAllCells(); $('#plAddSel').innerHTML=cells.map(k=>`<option value="${k}">${esc(plCellName(k))}</option>`).join('')+'<option value="black">Пустой экран (убрать всё)</option>' }
-$('#plLightGo').onclick=()=>plLightGo(1); $('#plLightBack').onclick=()=>plLightGo(-1); $('#plLightOff').onclick=plLightOff;
+$('#plLightGo').onclick=()=>plLightGo(1); $('#plLightBack').onclick=()=>plLightGo(-1); $('#plLightOff').onclick=plLightOff; $('#plLightStop').onclick=plLightStop;
 $('#plScrGo').onclick=()=>plScrGo(1); $('#plScrBack').onclick=()=>plScrGo(-1);
 $('#plScrBlack').onclick=()=>{ mClearAll(false); toast('Экран очищен. «Экран — дальше» продолжит со следующего слайда.') };
 $('#plScrOpen').onclick=()=>$('#mOpen').click();
@@ -4107,6 +4108,7 @@ $('#plSetup').ontoggle=()=>{ if($('#plSetup').open) plSetupRender() };
 window.addEventListener('keydown',e=>{ if(!$('#tab-player').classList.contains('active')||isTyping(e.target)||e.ctrlKey||e.metaKey||e.altKey) return;
   const k=e.code; let done=true;
   if(k==='Space') { if(!e.repeat) plLightGo(e.shiftKey?-1:1) }
+  else if(k==='Escape') { plLightStop() }
   else if(k==='ArrowRight'||k==='PageDown') { if(!e.repeat) plScrGo(1) }
   else if(k==='ArrowLeft'||k==='PageUp') { if(!e.repeat) plScrGo(-1) }
   else done=false;
