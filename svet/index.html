@@ -1778,12 +1778,14 @@ function renderPbs(){
           <div class="row" style="gap:4px;flex-wrap:nowrap"><button data-back="${i}" ${n?'':'disabled'} style="flex:1" aria-label="Предыдущая сцена">◀</button><button data-flash="${i}" ${n?'':'disabled'} style="flex:2">Вспышка</button></div>
           <button data-rec="${i}">Записать</button>
           <button data-upd="${i}" ${n?'':'disabled'} title="Добавить ручные настройки в текущую сцену">Обновить сцену</button>
+          <button data-ped="${i}" ${n?'':'disabled'} class="${PBED[pb.id]?'primary':''}" title="Открыть записанные сцены: поправить свет, переименовать, поменять порядок, удалить">${PBED[pb.id]?'Закрыть правку':'Редактировать'}</button>
         </div>
       </div>
       <div class="lv"><span data-lvl="${i}">${Math.round(r.level*100)}%</span> · <span class="info" data-cinfo="${i}">${n?`сцена ${Math.max(r.cur,0)+1} из ${n}`:'пусто'}</span></div>
       ${pb.note?`<div class="info" style="font-family:inherit;font-size:12px;line-height:1.35">${esc(pb.note)}</div>`:''}
       ${n?pbAdjHtml(pb,i):''}
       ${n?`<div class="cuelist" data-cl="${i}">${pb.cues.map((c,j)=>`<span class="${j===r.cur?'cur':''}" title="${esc(c.name)}">${j+1}</span>`).join('')}</div>`:'<div class="info">Настройте свет и нажмите «Записать»</div>'}
+      ${n&&PBED[pb.id]?pbEdHtml(pb,i):''}
       <div class="opt">
         <label>Режим<select data-mode="${i}" style="width:100%;min-height:30px;padding:2px 4px;font-size:12px"><option value="list"${pb.mode==='list'?' selected':''}>Список</option><option value="chase"${pb.mode==='chase'?' selected':''}>Чейз</option></select></label>
         <label>${pb.mode==='chase'?'Темп, шаг/мин':'Плавность, сек'}<input type="number" min="0" step="${pb.mode==='chase'?1:.5}" value="${pb.mode==='chase'?pb.bpm:pb.fade}" data-opt="${i}"></label>
@@ -1806,6 +1808,21 @@ function renderPbs(){
   el.querySelectorAll('details[data-adjd]').forEach(d=>d.ontoggle=()=>{ADJOPEN[d.dataset.adjd]=d.open});
   el.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>record(+b.dataset.rec));
   el.querySelectorAll('[data-upd]').forEach(b=>b.onclick=()=>updateCue(+b.dataset.upd));
+  el.querySelectorAll('[data-ped]').forEach(b=>b.onclick=()=>{const pb=show.playbacks[+b.dataset.ped]; PBED[pb.id]=!PBED[pb.id]; pbDirty=true; renderPbs()});
+  el.querySelectorAll('.pbed').forEach(box=>{ const i=+box.dataset.pbed, pb=show.playbacks[i];
+    box.onchange=e=>{ const row=e.target.closest('[data-cj]'); if(!row) return; const c=pb.cues[+row.dataset.cj]; if(!c) return;
+      if(e.target.dataset.k==='name'){ c.name=e.target.value.trim()||c.name; save() }
+      if(e.target.dataset.k==='fade'){ c.fade=Math.max(0,Math.min(60,+e.target.value||0)); save() } };
+    box.onclick=e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const j=+b.closest('[data-cj]').dataset.cj, a=b.dataset.a, L=pb.cues;
+      if(a==='edit') return pbEditCue(i,j);
+      if(a==='show'){ const r=rt(pb); r.prev=r.cur>=0?r.cur:null; r.cur=j; r.fs=performance.now(); r.fd=0; if(r.level===0){ r.level=1; r.ts=performance.now(); try{midiOut('pb:'+i,1)}catch(_){} } lastPb=pb; updPbLive(); toast('Горит сцена '+(j+1)+' «'+L[j].name+'»'); return }
+      if(a==='up'&&j>0){ [L[j-1],L[j]]=[L[j],L[j-1]] }
+      else if(a==='down'&&j<L.length-1){ [L[j+1],L[j]]=[L[j],L[j+1]] }
+      else if(a==='dup'){ const c=JSON.parse(JSON.stringify(L[j])); c.name=L[j].name+' (копия)'; L.splice(j+1,0,c) }
+      else if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Точно?'; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=''; b.textContent='✕' } },2500); return }
+        L.splice(j,1); const r=rt(pb); if(r.cur>=L.length) r.cur=L.length-1; if(!L.length){ r.cur=-1; r.level=0 } }
+      else return;
+      save(); pbDirty=true; renderPbs() } });
   el.querySelectorAll('[data-mode]').forEach(s=>s.onchange=()=>{show.playbacks[+s.dataset.mode].mode=s.value;save();pbDirty=true});
   el.querySelectorAll('[data-opt]').forEach(s=>s.onchange=()=>{const pb=show.playbacks[+s.dataset.opt]; const v=Math.max(0,+s.value||0);
     if(pb.mode==='chase') pb.bpm=Math.max(1,v); else {pb.fade=v; pb.cues.forEach(c=>c.fade=v)} save()});
@@ -1813,6 +1830,37 @@ function renderPbs(){
   pbDirty=false; updPbLive();
 }
 const ADJOPEN={};
+// в.48: правка записанных сцен фейдера
+const PBED={};
+function pbEdHtml(pb,i){ const r=rt(pb);
+  return `<div class="pbed" data-pbed="${i}" style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px">
+    <div class="muted" style="font-size:12px;line-height:1.35">«Поправить» — свет сцены ляжет на пульт, меняйте его и нажмите «Сохранить сцену» внизу экрана. «Показать» — включить эту сцену на сцене.</div>
+    ${pb.cues.map((c,j)=>`<div data-cj="${j}" style="display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:8px;background:var(--panel2);${j===r.cur?'outline:1px solid var(--accent)':''}">
+      <div class="row" style="gap:6px;flex-wrap:nowrap"><b class="mono" style="min-width:22px">${j+1}</b><input data-k="name" value="${esc(c.name||('Сцена '+(j+1)))}" aria-label="Название сцены ${j+1}" style="flex:1;min-width:0;min-height:30px;padding:2px 6px"></div>
+      <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center">
+        <button data-a="edit" class="primary" style="min-height:28px;padding:2px 8px;font-size:12px">Поправить</button>
+        <button data-a="show" style="min-height:28px;padding:2px 8px;font-size:12px">Показать</button>
+        <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px">переход<input data-k="fade" type="number" min="0" max="60" step="0.5" value="${c.fade??pb.fade??1}" style="width:54px;min-height:28px;padding:2px 4px" aria-label="Переход сцены ${j+1}, секунды">с</label>
+        <button data-a="up" ${j?'':'disabled'} title="Выше" style="min-height:28px;padding:2px 8px">↑</button>
+        <button data-a="down" ${j<pb.cues.length-1?'':'disabled'} title="Ниже" style="min-height:28px;padding:2px 8px">↓</button>
+        <button data-a="dup" title="Копия сцены" style="min-height:28px;padding:2px 8px">⧉</button>
+        <button data-a="del" title="Удалить сцену" style="min-height:28px;padding:2px 8px">✕</button>
+      </div></div>`).join('')}
+  </div>` }
+function pbEditCue(i,j){ const pb=show.playbacks[i], c=pb.cues[j]; if(!c) return;
+  if(SC.edit) scCancel(true);
+  prog=JSON.parse(JSON.stringify(c.values||{})); progFx=JSON.parse(JSON.stringify(c.fx||[])); try{renderProg()}catch(e){} afterApply();
+  const r=rt(pb); r.prev=null; r.cur=j; r.fd=0; updPbLive();
+  SC.edit={kind:'pb',pb:pb.id,cue:c,name:c.name||('Сцена '+(j+1))};
+  $('#scBarTxt').innerHTML='Правите сцену <b>'+(j+1)+' «'+esc(SC.edit.name)+'»</b> фейдера «'+esc(pb.name)+'». Меняйте свет на «Пульте» или в «3D-сцене».';
+  $('#scPlayHere').hidden=true; $('#scBar').hidden=false; pbDirty=true; renderPbs(); openTab('desk');
+  toast('Свет сцены на пульте. Поправьте и нажмите «Сохранить сцену» внизу.',6000) }
+function pbEditSave(){ const e=SC.edit, pb=show.playbacks.find(p=>p.id===e.pb), j=pb?pb.cues.indexOf(e.cue):-1;
+  if(j<0){ toast('Сцену уже удалили — правка отменена.'); return scCancel(true) }
+  const nv={}; for(const id in prog){ const o={}; for(const k in prog[id]) o[k]=Math.round(prog[id][k]*1000)/1000; nv[id]=o }
+  e.cue.values=nv; e.cue.fx=JSON.parse(JSON.stringify(progFx));
+  SC.edit=null; $('#scBar').hidden=true; $('#scPlayHere').hidden=false; edClearProg(); save(); pbDirty=true; renderPbs();
+  const r=rt(pb); toast('Сцена '+(j+1)+' «'+e.name+'» сохранена.'+(r.level>0?'':' Поднимите фейдер, чтобы увидеть её.')) }
 function pbAdjHtml(pb,i){ const hasFx=pb.mode==='chase'||pb.cues.some(c=>c.fx&&c.fx.length), sp=Math.round((pb.fxs??1)*100), sz=Math.round((pb.fxz??1)*100);
   const tn=pb.tint, cur=tn?COLORS.findIndex(c=>c[1].join()===tn.join()):-1;
   return `<details data-adjd="${pb.id}" ${ADJOPEN[pb.id]?'open':''} style="font-size:12px"><summary style="cursor:pointer">Настроить${(sp!==100||sz!==100||tn)?' <span class="muted">(изменено)</span>':''}</summary>
@@ -3869,8 +3917,8 @@ function scEdit(g){ const r=scRec(); if(!r) return; if(TL.mode==='rec'){ toast('
   SC.edit={id:g.b.id,rec:r.id,name:g.b.name,start:g.b.start,old:JSON.parse(JSON.stringify(g.b.values||{}))};
   $('#scBarTxt').innerHTML='Правите сцену <b>'+esc(g.b.name)+'</b> ('+fmtD(g.b.start)+'). Меняйте свет на «Пульте» или в «3D-сцене».'; $('#scBar').hidden=false;
   scRender(); openTab('desk'); toast('Свет сцены на пульте. Поправьте и нажмите «Сохранить сцену» внизу.',6000) }
-function scCancel(quiet){ if(!SC.edit) return; SC.edit=null; $('#scBar').hidden=true; edClearProg(); scRender(); if(!quiet) toast('Правка отменена — сцена осталась как была.') }
-function scSave(){ const e=SC.edit; if(!e) return; const r=TLS.find(x=>x.id===e.rec); if(!r||curTL!==r.id){ toast('Спектакль сменился — правка отменена.'); return scCancel(true) }
+function scCancel(quiet){ if(!SC.edit) return; const wasPb=SC.edit.kind==='pb'; SC.edit=null; $('#scBar').hidden=true; $('#scPlayHere').hidden=false; if(wasPb){ pbDirty=true; try{renderPbs()}catch(_){} } edClearProg(); scRender(); if(!quiet) toast('Правка отменена — сцена осталась как была.') }
+function scSave(){ const e=SC.edit; if(!e) return; if(e.kind==='pb') return pbEditSave(); const r=TLS.find(x=>x.id===e.rec); if(!r||curTL!==r.id){ toast('Спектакль сменился — правка отменена.'); return scCancel(true) }
   const g=scGroups(edFix(r)).find(x=>x.b.id===e.id); if(!g){ toast('Сцену уже удалили.'); return scCancel(true) }
   // свет = то, что на пульте (весь свет сцены был положен на пульт)
   const nv={}; for(const id in prog){ const o={}; for(const k in prog[id]) o[k]=Math.round(prog[id][k]*1000)/1000; nv[id]=o }
