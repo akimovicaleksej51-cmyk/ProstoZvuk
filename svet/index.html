@@ -118,6 +118,22 @@ input.huebar::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20p
 
 /* плейбеки */
 .pbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:10px}
+.pl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:900px){.pl-grid{grid-template-columns:1fr}}
+.pl-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pl-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pl-head h2{margin:0}
+.pl-lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pl-big{font-size:22px;font-weight:700;line-height:1.25}
+.pl-next{color:var(--muted);font-size:15px}
+.pl-go{min-height:110px;font-size:28px;font-weight:800;background:var(--accent);color:#111;border:0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.pl-go small{font-size:13px;font-weight:600;opacity:.7}
+.pl-go:active{transform:scale(.99)}
+.pl-small button{flex:1}
+.pl-list{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px}
+.pl-list button{justify-content:flex-start;text-align:left;min-height:30px;padding:3px 8px;font-size:13px;background:none;border:1px solid transparent;display:flex;gap:8px}
+.pl-list button.cur{border-color:var(--accent);background:var(--panel2);font-weight:700}
+.pl-list button.done{opacity:.55}
+.pl-warn{background:#5a2a12;border-radius:8px;padding:8px;font-size:13px}
 .pb{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .pb.live{border-color:var(--accent)}
 .pb input.name{width:100%;font-weight:600;min-height:32px;padding:4px 8px}
@@ -386,7 +402,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.41</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.49</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -413,6 +429,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
   <button role="tab" data-tab="screen" aria-selected="false"><span class="n">5</span>Экран</button>
   <button role="tab" data-tab="edit" aria-selected="false"><span class="n">6</span>Монтаж</button>
   <button role="tab" data-tab="play" aria-selected="false"><span class="n">7</span>Спектакль</button>
+  <button role="tab" data-tab="player" aria-selected="false"><span class="n">▶</span>Плеер</button>
   <button role="tab" data-tab="stage3d" aria-selected="false"><span class="n">8</span>3D-сцена</button>
   <button role="tab" data-tab="help" aria-selected="false"><span class="n">?</span>Как работать</button>
 </nav>
@@ -829,6 +846,42 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </section>
 
 <!-- 8. 3D-СЦЕНА -->
+<section class="tab" id="tab-player">
+  <div class="how" id="plHow"><b>Плеер — для человека, который просто ведёт показ.</b> Две большие кнопки: <b>«Свет — дальше»</b> включает следующую сцену света, <b>«Экран — дальше»</b> показывает следующий слайд. Больше ничего нажимать не нужно. Клавиши: <b>Пробел</b> — свет дальше, <b>→</b> или кликер (PageDown) — экран дальше, <b>Shift+Пробел</b> и <b>←</b> — назад. Настроить, что листает плеер, можно внизу.</div>
+  <div class="pl-grid">
+    <div class="panel pl-col" id="plLight">
+      <div class="pl-head"><h2>Свет</h2><span class="muted" id="plLightSrc"></span></div>
+      <div class="pl-now"><div class="pl-lbl">Сейчас</div><div class="pl-big" id="plLightNow">—</div></div>
+      <div class="pl-next"><div class="pl-lbl">Дальше</div><div id="plLightNext">—</div></div>
+      <button class="pl-go" id="plLightGo">Свет — дальше<small>Пробел</small></button>
+      <div class="row pl-small"><button id="plLightBack">◀ Назад</button><button id="plLightOff">Погасить свет</button></div>
+      <div class="pl-list" id="plLightList"></div>
+    </div>
+    <div class="panel pl-col" id="plScreen">
+      <div class="pl-head"><h2>Экран</h2><span class="state" id="plScrState"><i></i><span id="plScrStateTxt"></span></span></div>
+      <div class="pl-now"><div class="pl-lbl">Сейчас</div><div class="pl-big" id="plScrNow">—</div></div>
+      <div class="pl-next"><div class="pl-lbl">Дальше</div><div id="plScrNext">—</div></div>
+      <button class="pl-go" id="plScrGo">Экран — дальше<small>→ или кликер</small></button>
+      <div class="row pl-small"><button id="plScrBack">◀ Назад</button><button id="plScrBlack">Убрать с экрана</button><button id="plScrOpen">Открыть окно экрана</button></div>
+      <div class="pl-warn" id="plScrWarn" hidden></div>
+      <div class="pl-list" id="plScrList"></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px;gap:8px"><button id="plRestart">Начать сначала</button><span class="muted" style="font-size:12px">Гасит свет плеера, убирает экран и возвращает оба списка к началу.</span></div>
+  <details class="panel" id="plSetup" style="margin-top:12px">
+    <summary style="cursor:pointer;font-weight:600">⚙ Настроить плеер (что листают кнопки)</summary>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
+      <label style="display:flex;flex-direction:column;gap:4px;max-width:520px">Свет листает фейдер
+        <select id="plPbSel"></select>
+        <span class="muted" style="font-size:12px">Кнопка «Свет — дальше» нажимает GO на этом фейдере. Сцены и их порядок правятся на «Пульте» кнопкой «Редактировать» этого фейдера.</span></label>
+      <div>
+        <div style="font-weight:600;margin-bottom:4px">Слайды экрана по порядку</div>
+        <div id="plScrEdit" style="display:flex;flex-direction:column;gap:4px"></div>
+        <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><select id="plAddSel" style="min-width:260px"></select><button id="plAdd">Добавить</button><button id="plAll">Взять все клипы с вкладки «Экран» по порядку</button></div>
+      </div>
+    </div>
+  </details>
+</section>
 <section class="tab" id="tab-stage3d">
   <div class="how"><b>3D-модель зала.</b> Здесь видно, как свет и экран выглядят из зала. <b>Щёлкните по любому креслу</b> — сядете на это место. Щёлкните по прибору (Shift или Ctrl — по нескольким) — справа сразу настраиваются их яркость, цвет, позиция голов и эффекты, а ниже — где прибор висит и куда светит. Всё, что вы делаете на пульте, в монтаже и в спектакле, показывается здесь сразу; на экране — то же, что идёт на LED-экран.</div>
   <div class="v3grid">
@@ -3943,6 +3996,124 @@ setInterval(scTick,300);
 { const _ch=edChanged; edChanged=function(){ _ch.apply(this,arguments); try{ scRender() }catch(e){} } }
 { const _rl=renderTLList; renderTLList=function(){ _rl.apply(this,arguments); try{ if(!SC.edit) scRender() }catch(e){} } }
 scRender();
+// ===== в.49: запись сцены без потерь, отмена правок фейдера, плеер для оператора =====
+const PBH=[];   // история фейдеров для «Отменить»: {id, pb(копия), what}
+function pbSnap(pb,what){ PBH.push({id:pb.id,pb:JSON.parse(JSON.stringify(pb)),what}); if(PBH.length>40) PBH.shift() }
+function pbUndo(i){ const pb=show.playbacks[i]; let k=-1; for(let n=PBH.length-1;n>=0;n--) if(PBH[n].id===pb.id){k=n;break}
+  if(k<0){ toast('Отменять нечего.'); return } const h=PBH.splice(k,1)[0];
+  show.playbacks[i]=h.pb; const r=rt(h.pb); if(r.cur>=h.pb.cues.length) r.cur=h.pb.cues.length-1;
+  save(); pbDirty=true; renderPbs(); toast('Отменено: '+h.what+'. Фейдер «'+h.pb.name+'» как был.') }
+// «Записать» — спрашиваем, куда: новой сценой, после текущей или вместо текущей. Остальные сцены не трогаются.
+function recMenu(i,btn){ document.getElementById('recMenu')?.remove();
+  if(!Object.keys(prog).length&&!progFx.length){toast('Нечего записывать: выберите приборы и настройте свет.');return}
+  const pb=show.playbacks[i], r=rt(pb), n=pb.cues.length, cur=Math.max(r.cur,0);
+  const m=document.createElement('div'); m.id='recMenu';
+  m.style.cssText='position:fixed;z-index:9999;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:300px';
+  const it=(k,t,sub)=>`<button data-rk="${k}" style="text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px"><b>${t}</b>${sub?`<span class="muted" style="font-size:12px;font-weight:400">${sub}</span>`:''}</button>`;
+  m.innerHTML=`<div class="muted" style="font-size:12px">Куда записать свет с пульта в «${esc(pb.name)}»?</div>`+
+    it('end',n?`Новой сценой ${n+1} (в конец)`:'Первой сценой','остальные сцены остаются как есть')+
+    (n&&cur<n-1?it('after',`Новой сценой после ${cur+1}-й`,'встанет между '+(cur+1)+' и '+(cur+2)):'')+
+    (n?it('replace',`Заменить сцену ${cur+1} «${esc(pb.cues[cur].name||'')}»`,'только эту, остальные не трогаются'):'')+
+    `<button data-rk="x">Отмена</button>`;
+  document.body.appendChild(m); const b=btn.getBoundingClientRect(); const h=m.offsetHeight, w=m.offsetWidth;
+  m.style.left=Math.max(8,Math.min(innerWidth-w-8,b.left))+'px'; m.style.top=Math.max(8,Math.min(innerHeight-h-8,b.bottom+4))+'px';
+  m.onclick=e=>{ const k=e.target.closest('[data-rk]')?.dataset.rk; if(!k) return; m.remove(); if(k!=='x') recordAt(i,k) };
+  setTimeout(()=>{ const off=e=>{ if(!m.contains(e.target)){ m.remove(); document.removeEventListener('pointerdown',off,true) } }; document.addEventListener('pointerdown',off,true) },0) }
+function recordAt(i,where){ const pb=show.playbacks[i], r=rt(pb), s=snapshotProg(), cur=Math.max(r.cur,0);
+  pbSnap(pb, where==='replace'?'замена сцены '+(cur+1):'запись новой сцены');
+  if(where==='replace'&&pb.cues[cur]){ const c=pb.cues[cur]; c.values=s.values; c.fx=s.fx; save(); pbDirty=true; renderPbs(); toast(`Сцена ${cur+1} в «${pb.name}» заменена. Остальные сцены на месте. Ошиблись — «↶ Отменить» на фейдере.`,6000); return }
+  const at=where==='after'?cur+1:pb.cues.length;
+  pb.cues.splice(at,0,{name:'Сцена '+(at+1),fade:pb.fade??1,values:s.values,fx:s.fx});
+  show.example=false; save(); pbDirty=true; renderPbs();
+  toast(`Записано: «${pb.name}», сцена ${at+1} из ${pb.cues.length}. Ошиблись — «↶ Отменить» на фейдере.`,6000) }
+record=function(i){ const b=document.querySelector(`[data-rec="${i}"]`); if(b) recMenu(i,b); else recordAt(i,'end') };
+{ const _u=updateCue; updateCue=function(i){ const pb=show.playbacks[i]; if(pb.cues.length) pbSnap(pb,'«Обновить сцену»'); return _u.apply(this,arguments) } }
+{ const _s=pbEditSave; pbEditSave=function(){ const e=SC.edit, pb=e&&show.playbacks.find(p=>p.id===e.pb); if(pb) pbSnap(pb,'правка сцены'); return _s.apply(this,arguments) } }
+// кнопка «Отменить» на фейдере + снимок перед правками списка сцен и перед «Стереть фейдер»
+{ const _r=renderPbs; renderPbs=function(){ _r.apply(this,arguments);
+  show.playbacks.forEach((pb,i)=>{ const card=document.querySelector(`.pb[data-pb="${i}"]`); if(!card) return;
+    const has=PBH.some(h=>h.id===pb.id); const btns=card.querySelector('.btns'); if(has&&btns){ const u=document.createElement('button'); u.textContent='↶ Отменить'; u.title='Вернуть фейдер, каким он был до последней записи или правки'; u.onclick=()=>pbUndo(i); btns.appendChild(u) }
+    const box=card.querySelector('.pbed'); if(box){ box.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const a=b.dataset.a; if(a==='up'||a==='down'||a==='dup'||(a==='del'&&b.dataset.sure==='1')) pbSnap(pb,a==='del'?'удаление сцены':a==='dup'?'копия сцены':'перестановка сцен') },true) }
+    const del=card.querySelector('[data-del]'); if(del) del.addEventListener('click',()=>{ if(del.dataset.arm) pbSnap(pb,'«Стереть фейдер»') },true) }) } }
+pbDirty=true; try{renderPbs()}catch(e){}
+
+// ---------- Плеер ----------
+const PL={si:-1};
+function plCfg(){ if(!show.player) show.player={pb:null,screen:null};
+  const c=show.player;
+  if(!c.pb||!show.playbacks.some(p=>p.id===c.pb)){ const best=show.playbacks.filter(p=>p.cues.length).sort((a,b)=>b.cues.length-a.cues.length)[0]; c.pb=best?best.id:null }
+  if(!Array.isArray(c.screen)) c.screen=plAllCells();
+  return c }
+function plAllCells(){ const m=MED(); const keys=Object.keys(m.cells||{}).filter(k=>m.cells[k]);
+  const lo=Object.fromEntries(m.layers.map((l,i)=>[l.id,i]));
+  return keys.sort((a,b)=>{ const [la,ca]=a.split(':'), [lb,cb]=b.split(':'); return (+ca)-(+cb)||(lo[lb]??0)-(lo[la]??0) }) }
+const plPb=()=>show.playbacks.find(p=>p.id===plCfg().pb);
+const plCellName=k=>{ if(k==='black') return 'Пустой экран'; const c=MED().cells[k]; return c?(c.name||c.file):'(ячейка пуста)' };
+function plLightGo(dir){ const pb=plPb(); if(!pb||!pb.cues.length){ toast('Для света не выбран фейдер со сценами — откройте «Настроить плеер».'); return }
+  const r=rt(pb), n=pb.cues.length;
+  if(dir>0){ if(r.level>0&&r.cur>=n-1){ toast('Это была последняя сцена света.'); return } if(r.level===0&&r.cur<0){ go(pb) } else if(r.level===0){ r.level=1; r.ts=performance.now(); go(pb) } else go(pb) }
+  else { if(r.cur<=0){ toast('Это первая сцена.'); return } back(pb) }
+  plFaderUi(pb); plRender() }
+function plLightJump(j){ const pb=plPb(); if(!pb) return; const r=rt(pb), now=performance.now(); const snap=r.level>0?cueBlend(pb,now):null;
+  r.prev=snap?{values:JSON.parse(JSON.stringify(snap.values)),fx:snap.fx}:null; r.cur=j; r.fs=now; r.fd=(pb.cues[j].fade??pb.fade??0)*1000;
+  if(r.level===0){ r.level=1; r.ts=now } lastPb=pb; plFaderUi(pb); plRender() }
+function plFaderUi(pb){ const i=show.playbacks.indexOf(pb); const f=document.getElementById('pbf'+i); if(f) f.value=Math.round(rt(pb).level*100); try{midiOut('pb:'+i,rt(pb).level)}catch(_){} try{updPbLive()}catch(_){} }
+let plOffT=0;
+function plLightOff(){ const pb=plPb(); if(!pb) return; const r=rt(pb), t0=performance.now(), l0=r.level; clearInterval(plOffT);
+  plOffT=setInterval(()=>{ const u=Math.min(1,(performance.now()-t0)/2000); r.level=l0*(1-u); plFaderUi(pb); if(u>=1){ clearInterval(plOffT); r.cur=-1; r.prev=null; plRender() } },40) }
+function plScrShow(i){ const L=plCfg().screen; if(i<0||i>=L.length) return; PL.si=i; const k=L[i];
+  if(M.black) mSetBlack(false,.5);
+  if(k==='black'){ mClearAll(false) } else if(MED().cells[k]){ mTriggerCell(k) } else toast('Ячейка «'+k+'» пуста — проверьте список слайдов в настройке плеера.');
+  plRender() }
+function plScrGo(dir){ const L=plCfg().screen; if(!L.length){ toast('Список слайдов пуст — откройте «Настроить плеер».'); return }
+  const n=PL.si+dir; if(n>=L.length){ toast('Это был последний слайд.'); return } if(n<0){ toast('Это первый слайд.'); return } plScrShow(n) }
+function plRestart(){ const pb=plPb(); if(pb){ const r=rt(pb); r.level=0; r.cur=-1; r.prev=null; r.fd=0; plFaderUi(pb) } PL.si=-1; mClearAll(false); plRender(); toast('Плеер в начале: свет погашен, экран пуст.') }
+function plRender(){ const pane=$('#tab-player'); if(!pane) return; const c=plCfg(), pb=plPb();
+  // свет
+  if(pb){ const r=rt(pb), n=pb.cues.length, on=r.level>0&&r.cur>=0, cur=on?r.cur:-1;
+    $('#plLightSrc').textContent='фейдер «'+pb.name+'»';
+    $('#plLightNow').textContent=on?`${cur+1}. ${pb.cues[cur].name||''}`:'Свет плеера погашен';
+    $('#plLightNext').textContent=cur+1<n?`${cur+2}. ${pb.cues[cur+1].name||''}`:'— конец —';
+    const key=pb.id+':'+cur+':'+n; const ls=$('#plLightList'); if(ls.dataset.k!==key){ ls.dataset.k=key; ls.innerHTML=pb.cues.map((q,j)=>`<button data-lj="${j}" class="${j===cur?'cur':j<cur?'done':''}"><span class="mono">${j+1}</span>${esc(q.name||'')}</button>`).join(''); const b=ls.querySelector('.cur'); if(b) b.scrollIntoView({block:'nearest'}) } }
+  else { $('#plLightSrc').textContent=''; $('#plLightNow').textContent='Нет фейдера со сценами'; $('#plLightNext').textContent='Запишите сцены на «Пульте» и выберите фейдер в настройке ниже'; $('#plLightList').innerHTML='' }
+  // экран
+  const L=c.screen, si=PL.si;
+  $('#plScrNow').textContent=si>=0?`${si+1}. ${plCellName(L[si])}`:'Ничего не показано';
+  $('#plScrNext').textContent=si+1<L.length?`${si+2}. ${plCellName(L[si+1])}`:'— конец —';
+  const sk=L.join('|')+':'+si; const ss=$('#plScrList'); if(ss.dataset.k!==sk){ ss.dataset.k=sk; ss.innerHTML=L.map((k,j)=>`<button data-sj="${j}" class="${j===si?'cur':j<si?'done':''}"><span class="mono">${j+1}</span>${esc(plCellName(k))}</button>`).join('')||'<span class="muted" style="font-size:13px">Слайдов нет</span>'; const b=ss.querySelector('.cur'); if(b) b.scrollIntoView({block:'nearest'}) }
+  const scrOn=performance.now()-SCR.alive<5000; $('#plScrState').className='state '+(scrOn?'ok':'warn'); $('#plScrStateTxt').textContent=scrOn?'окно экрана открыто':'окно экрана не открыто';
+  const missing=L.filter(k=>k!=='black'&&MED().cells[k]&&!MF.has(MED().cells[k].file)).length;
+  const w=$('#plScrWarn'); const msg=!L.length?'':missing?`Не подключена папка с видео (не найдено файлов: ${missing}). Откройте вкладку «Экран» → «Выбрать папку…».`:'';
+  w.hidden=!msg; w.textContent=msg }
+function plSetupRender(){ const c=plCfg();
+  $('#plPbSel').innerHTML=show.playbacks.map(p=>`<option value="${p.id}" ${p.id===c.pb?'selected':''} ${p.cues.length?'':'disabled'}>${esc(p.name)} — ${p.cues.length?p.cues.length+' сцен':'пусто'}</option>`).join('');
+  $('#plScrEdit').innerHTML=c.screen.map((k,j)=>`<div class="row" data-se="${j}" style="gap:6px;flex-wrap:nowrap;align-items:center"><b class="mono" style="min-width:24px">${j+1}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plCellName(k))}</span><button data-sa="up" ${j?'':'disabled'} style="min-height:28px;padding:2px 8px">↑</button><button data-sa="down" ${j<c.screen.length-1?'':'disabled'} style="min-height:28px;padding:2px 8px">↓</button><button data-sa="del" style="min-height:28px;padding:2px 8px">✕</button></div>`).join('')||'<span class="muted">Пока пусто — добавьте клипы ниже.</span>';
+  const cells=plAllCells(); $('#plAddSel').innerHTML=cells.map(k=>`<option value="${k}">${esc(plCellName(k))}</option>`).join('')+'<option value="black">Пустой экран (убрать всё)</option>' }
+$('#plLightGo').onclick=()=>plLightGo(1); $('#plLightBack').onclick=()=>plLightGo(-1); $('#plLightOff').onclick=plLightOff;
+$('#plScrGo').onclick=()=>plScrGo(1); $('#plScrBack').onclick=()=>plScrGo(-1);
+$('#plScrBlack').onclick=()=>{ mClearAll(false); toast('Экран очищен. «Экран — дальше» продолжит со следующего слайда.') };
+$('#plScrOpen').onclick=()=>$('#mOpen').click();
+$('#plRestart').onclick=plRestart;
+$('#plLightList').onclick=e=>{ const b=e.target.closest('[data-lj]'); if(b) plLightJump(+b.dataset.lj) };
+$('#plScrList').onclick=e=>{ const b=e.target.closest('[data-sj]'); if(b) plScrShow(+b.dataset.sj) };
+$('#plPbSel').onchange=e=>{ plCfg().pb=e.target.value; save(); plRender() };
+$('#plScrEdit').onclick=e=>{ const b=e.target.closest('[data-sa]'); if(!b) return; const j=+b.closest('[data-se]').dataset.se, L=plCfg().screen, a=b.dataset.sa;
+  if(a==='up'&&j>0) [L[j-1],L[j]]=[L[j],L[j-1]]; else if(a==='down'&&j<L.length-1) [L[j+1],L[j]]=[L[j],L[j+1]]; else if(a==='del') L.splice(j,1);
+  if(PL.si>=L.length) PL.si=L.length-1; save(); plSetupRender(); plRender() };
+$('#plAdd').onclick=()=>{ const v=$('#plAddSel').value; if(!v) return; plCfg().screen.push(v); save(); plSetupRender(); plRender() };
+$('#plAll').onclick=()=>{ plCfg().screen=plAllCells(); PL.si=-1; save(); plSetupRender(); plRender(); toast('Слайды: все клипы с вкладки «Экран», по столбцам слева направо.') };
+$('#plSetup').ontoggle=()=>{ if($('#plSetup').open) plSetupRender() };
+// клавиши плеера — раньше всех остальных (пробел здесь не блэкаут)
+window.addEventListener('keydown',e=>{ if(!$('#tab-player').classList.contains('active')||isTyping(e.target)||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.code; let done=true;
+  if(k==='Space') { if(!e.repeat) plLightGo(e.shiftKey?-1:1) }
+  else if(k==='ArrowRight'||k==='PageDown') { if(!e.repeat) plScrGo(1) }
+  else if(k==='ArrowLeft'||k==='PageUp') { if(!e.repeat) plScrGo(-1) }
+  else done=false;
+  if(done){ e.preventDefault(); e.stopImmediatePropagation(); if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur() } },true);
+{ const _o=openTab; openTab=function(t){ _o.apply(this,arguments); if(t==='player'){ plCfg(); plRender(); if($('#plSetup').open) plSetupRender() } } }
+setInterval(()=>{ if($('#tab-player')?.classList.contains('active')) plRender() },400);
+{ const _rs=renderScreenAll; renderScreenAll=function(){ _rs.apply(this,arguments); try{ if(show.player&&!show.player.screen?.length) show.player.screen=null; plRender() }catch(e){} } }
 
 </script>
 <script id="threeSrc" type="text/plain">/**
