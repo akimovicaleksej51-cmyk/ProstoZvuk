@@ -402,7 +402,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.50</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.51</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -1278,6 +1278,7 @@ function compute(now){
   // фейдеры
   const live=show.playbacks.map(pb=>({pb,r:rt(pb)})).filter(x=>(x.r.flash?1:x.r.level)>0&&x.pb.cues.length).sort((a,b)=>a.r.ts-b.r.ts);
   const fxl=[];
+  for(const {pb,r} of live){ const c=pb.cues[r.cur]; if(pb.mode!=='chase'&&c&&c.follow!=null&&r.cur<pb.cues.length-1){ const k=r.cur+':'+r.fs; if(r.fk!==k&&now-r.fs>=(r.fd||0)+c.follow*1000){ r.fk=k; go(pb,true,now); pbDirty=true } } }
   for(const {pb,r} of live){
     if(pb.mode==='chase'&&pb.cues.length>1){
       const step=60000/Math.max(1,pb.bpm*(pb.fxs??1));
@@ -1865,7 +1866,8 @@ function renderPbs(){
   el.querySelectorAll('.pbed').forEach(box=>{ const i=+box.dataset.pbed, pb=show.playbacks[i];
     box.onchange=e=>{ const row=e.target.closest('[data-cj]'); if(!row) return; const c=pb.cues[+row.dataset.cj]; if(!c) return;
       if(e.target.dataset.k==='name'){ c.name=e.target.value.trim()||c.name; save() }
-      if(e.target.dataset.k==='fade'){ c.fade=Math.max(0,Math.min(60,+e.target.value||0)); save() } };
+      if(e.target.dataset.k==='fade'){ c.fade=Math.max(0,Math.min(60,+e.target.value||0)); save() }
+      if(e.target.dataset.k==='follow'){ const v=e.target.value.trim(); if(v===''){ delete c.follow } else c.follow=Math.max(0,Math.min(600,+v||0)); save() } };
     box.onclick=e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const j=+b.closest('[data-cj]').dataset.cj, a=b.dataset.a, L=pb.cues;
       if(a==='edit') return pbEditCue(i,j);
       if(a==='show'){ const r=rt(pb); r.prev=r.cur>=0?r.cur:null; r.cur=j; r.fs=performance.now(); r.fd=0; if(r.level===0){ r.level=1; r.ts=performance.now(); try{midiOut('pb:'+i,1)}catch(_){} } lastPb=pb; updPbLive(); toast('Горит сцена '+(j+1)+' «'+L[j].name+'»'); return }
@@ -1894,6 +1896,7 @@ function pbEdHtml(pb,i){ const r=rt(pb);
         <button data-a="edit" class="primary" style="min-height:28px;padding:2px 8px;font-size:12px">Поправить</button>
         <button data-a="show" style="min-height:28px;padding:2px 8px;font-size:12px">Показать</button>
         <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px">переход<input data-k="fade" type="number" min="0" max="60" step="0.5" value="${c.fade??pb.fade??1}" style="width:54px;min-height:28px;padding:2px 4px" aria-label="Переход сцены ${j+1}, секунды">с</label>
+        <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px" title="Сцена сама перейдёт в следующую через столько секунд после окончания своего перехода. Пусто — ждать GO.">дальше сама через<input data-k="follow" type="number" min="0" max="600" step="0.5" value="${c.follow??''}" placeholder="—" style="width:54px;min-height:28px;padding:2px 4px" aria-label="Авто-переход сцены ${j+1}, секунды">с</label>
         <button data-a="up" ${j?'':'disabled'} title="Выше" style="min-height:28px;padding:2px 8px">↑</button>
         <button data-a="down" ${j<pb.cues.length-1?'':'disabled'} title="Ниже" style="min-height:28px;padding:2px 8px">↓</button>
         <button data-a="dup" title="Копия сцены" style="min-height:28px;padding:2px 8px">⧉</button>
