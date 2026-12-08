@@ -402,7 +402,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.52</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.53</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -1054,7 +1054,7 @@ window.makeRenderer=function(root,opt){
   const hint=document.getElementById('hint');
   let lastMsg=0, nFiles=0, nCmd=0; const t0=Date.now(), seen=new Set();
   // команды приходят двумя путями (окно-родитель и общий канал) — каждую выполняем один раз
-  const onMsg=m=>{ if(!m||!m.__sp) return; lastMsg=Date.now(); if(m.__id){ if(seen.has(m.__id)) return; seen.add(m.__id); if(seen.size>500) seen.clear() }
+  const onMsg=m=>{ if(!m||!m.__sp) return; if(m.type==='closeScreen'){ if(Date.now()-t0>1500){ try{window.close()}catch(e){} } return } lastMsg=Date.now(); if(m.__id){ if(seen.has(m.__id)) return; seen.add(m.__id); if(seen.size>500) seen.clear() }
     if(m.type==='files') nFiles+=(m.files||[]).length; if(m.type!=='ping') nCmd++; R.cmd(m) };
   window.addEventListener('message',e=>onMsg(e.data));
   let bc=null; try{ bc=new BroadcastChannel('svet-prosto-ekran'); bc.onmessage=e=>onMsg(e.data) }catch(e){}
@@ -2417,6 +2417,12 @@ async function openOutput(second){
   // так оно работает, даже если файл программы переместили, переименовали или открыли с другого адреса
   try{ if(SCR.win&&!SCR.win.closed) SCR.win.close() }catch(e){}
   const name='svet-ekran-'+Date.now();
+  // в.53: окно экрана — в отдельном процессе браузера (noopener), связь только через общий канал.
+  // Так тяжёлая работа пульта (3D-сцена, монтаж) не притормаживает видео на проекторе.
+  if(BC&&/^https?:$/.test(location.protocol)){
+    try{ BC.postMessage({__sp:1,__id:msgId(),type:'closeScreen'}) }catch(e){}
+    window.open(u,name,feat+',noopener'); SCR.win=null; SCR.alive=0; SCR.sep=true;
+    setTimeout(syncOutput,1200); setTimeout(syncOutput,3000); return }
   let w=window.open('',name,feat);
   if(!w){toast('Браузер заблокировал окно экрана. Разрешите всплывающие окна для этой страницы и нажмите ещё раз.');return}
   try{ buildOutputWin(w) }catch(e){ console.warn('окно экрана: запасной путь',e); try{ w.close() }catch(_){} w=window.open(u,name+'b',feat); if(!w){toast('Браузер заблокировал окно экрана.');return} }
