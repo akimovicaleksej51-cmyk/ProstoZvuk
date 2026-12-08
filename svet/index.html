@@ -402,7 +402,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.51</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.52</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -982,8 +982,10 @@ window.makeRenderer=function(root,opt){
         if(w._loop&&!started&&d&&isFinite(d)&&d-md.mediaTime<=1.6*fd*Math.max(1,rate)){ started=true;
           nxt.playbackRate=rate; if(nxt.readyState>=2&&nxt.currentTime>0.001){ try{nxt.currentTime=0}catch(e){} }
           nxt.requestVideoFrameCallback(()=>{ if(w._dead) return;          // первый кадр второго плеера уже на экране — меняем местами
-            nxt.style.zIndex=1; nxt.style.opacity=w._op==null?1:w._op; cur.style.zIndex=0; cur.style.opacity=0.001; w._act=nxt;
-            cur.pause(); try{cur.currentTime=0}catch(e){} last=-1; watch(nxt,cur) });
+            nxt.style.zIndex=1; nxt.style.opacity=w._op==null?1:w._op; cur.style.zIndex=0; w._act=nxt;
+            // старый плеер ещё 0,4 с остаётся под новым на последнем кадре: если новый кадр запоздает, вместо чёрного будет картинка
+            setTimeout(()=>{ if(w._dead||w._act!==nxt) return; cur.style.opacity=0.001; cur.pause(); try{cur.currentTime=0}catch(e){} },400);
+            last=-1; watch(nxt,cur) });
           const p=nxt.play(); if(p) p.catch(()=>{ nxt.muted=true; nxt.play().catch(()=>{}) }) }
         cur.requestVideoFrameCallback(tick) };
       cur.requestVideoFrameCallback(tick);
@@ -992,7 +994,10 @@ window.makeRenderer=function(root,opt){
   }
   function trigger(msg){
     const c=msg.clip, L=layer(msg.layer,msg.z), u=url(c.file); if(!u) return;
-    const w=document.createElement('div'); w.style.cssText='position:absolute;inset:0;overflow:hidden;transform-origin:50% 50%';
+    const cid=(c.id||'')+'|'+c.file;
+    // повторная синхронизация (instant) того же клипа — не перезапускаем видео, иначе экран моргает чёрным
+    if(msg.instant&&L.cur&&!L.cur._dead&&L.cur._cid===cid){ applyProps(L.cur,c); return }
+    const w=document.createElement('div'); w.style.cssText='position:absolute;inset:0;overflow:hidden;transform-origin:50% 50%'; w._cid=cid;
     const v=c.kind!=='image', el=document.createElement(v?'video':'img');
     el.style.cssText='position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%';
     w.appendChild(el); applyProps(w,c);
