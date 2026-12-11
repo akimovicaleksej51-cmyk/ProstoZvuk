@@ -157,7 +157,7 @@ section.panel.player.pz-over{outline:3px dashed #ff9a3c;outline-offset:-6px;back
 <body>
 <div class="app">
 <header>
-  <div class="brand"><span class="dot"></span>Просто Звук <span class="muted mono" style="font-size:11px;font-weight:400">в.1.16</span></div>
+  <div class="brand"><span class="dot"></span>Просто Звук <span class="muted mono" style="font-size:11px;font-weight:400">в.1.17</span></div>
   <div class="row">
     <button id="addBtn" title="Добавить песни">＋ Песни…</button>
     <button id="addDirBtn" title="Добавить папку с музыкой">＋ Папка…</button>
@@ -2285,7 +2285,22 @@ if(LK.ch) LK.ch.onmessage=async e=>{ const m=e.data||{};
   if(m.app==='video'){ if(m.type==='songs?') LK.ch.postMessage({app:'zvuk',type:'songs',list:PL.filter(t=>!t.bad).map(t=>({id:t.id,name:t.name,dur:t.dur||0}))});
     else if(m.type==='song?'){ const t=PL.find(x=>x.id===m.id); const b=t&&await IDB.get('f:'+t.id); if(b){ const nm=b.name&&/\.[^.]+$/.test(b.name)?b.name:t.name+(b.type==='audio/wav'?'.wav':'.mp3'); LK.ch.postMessage({app:'zvuk',type:'songFile',id:t.id,name:nm,file:b}) } }
     return }
-  if(m.app!=='svet') return; if(m.type==='ok'&&m.name===LK.name){ LK.ok=true; linkUiZ(); toast('💡 Свет подхватил песню — монтаж «'+m.montage+'». Включайте: свет пойдёт синхронно.',6000) } if(m.type==='unlinked'){ LK.id=null; linkUiZ(); toast('В «Просто Свет» связь выключили.') } };
+  if(m.app!=='svet') return;
+  if(m.type==='np?'){ rcSend(true); return }
+  if(m.type==='rc'){ const c=m.cmd;
+    if(c==='toggle') togglePlay(); else if(c==='next') next(1); else if(c==='prev') $('#bPrev').onclick();
+    else if(c==='vol'){ $('#vol').value=Math.max(0,Math.min(100,Math.round(+m.v||0))); $('#vol').oninput() }
+    else if(c==='fade') fadeOut(+m.v||3);
+    else if(c==='seek'&&P.buf) seekTo(Math.max(0,Math.min(P.end-1,Math.round((+m.v||0)*P.buf.sampleRate))));
+    setTimeout(()=>rcSend(true),80); setTimeout(()=>rcSend(true),400); return }
+  if(m.type==='ok'&&m.name===LK.name){ LK.ok=true; linkUiZ(); toast('💡 Свет подхватил песню — монтаж «'+m.montage+'». Включайте: свет пойдёт синхронно.',6000) } if(m.type==='unlinked'){ LK.id=null; linkUiZ(); toast('В «Просто Свет» связь выключили.') } };
+// состояние для мини-проигрывателя в «Просто Свет»
+let rcLast='', rcT=0;
+function rcSend(force){ if(!LK.ch) return; const t=PL.find(x=>x.id===P.id), sr=P.buf?P.buf.sampleRate:44100;
+  const s={app:'zvuk',type:'np',name:t?t.name:'',playing:!!P.playing,pos:P.buf?P.pos/sr:0,dur:P.buf?P.end/sr:0,vol:S.vol,i:PL.findIndex(x=>x.id===P.id),n:PL.length};
+  const k=JSON.stringify([s.name,s.playing,s.vol,s.i,s.n,Math.round(s.pos)]), now=performance.now();
+  if(force||k!==rcLast||now-rcT>2000){ rcLast=k; rcT=now; LK.ch.postMessage(s) } }
+setInterval(()=>rcSend(false),500);
 function linkTick(){ if(!LK.ch||!LK.id||!LK.ok) return; const active=P.id===LK.id&&P.buf, playing=!!(active&&P.playing), t=active?P.pos/P.buf.sampleRate:0, now=performance.now();
   if(playing!==LK.was){ LK.ch.postMessage({app:'zvuk',type:playing?'play':'pause',pos:t,name:LK.name}); LK.was=playing; LK.lt=now; LK.lp=t; return }
   if(playing&&now-LK.lt>500){ LK.ch.postMessage({app:'zvuk',type:'pos',pos:t,name:LK.name}); LK.lt=now; LK.lp=t }

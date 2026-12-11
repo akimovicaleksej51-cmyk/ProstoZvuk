@@ -48,6 +48,15 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 .gm{display:flex;align-items:center;gap:8px;min-width:200px}
 .gm label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .gm input{width:120px}
+.zp{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:12px;padding:3px 6px 3px 10px;background:var(--panel);max-width:440px}
+.zp.off{opacity:.55}
+.zp .zpi{display:flex;flex-direction:column;min-width:0;width:150px;cursor:pointer}
+.zp .zpn{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zp .zpt{font-size:10.5px;color:var(--muted)}
+.zp .zpbar{height:3px;border-radius:2px;background:var(--line);margin-top:2px;overflow:hidden}.zp .zpbar i{display:block;height:100%;width:0;background:var(--accent)}
+.zp button{min-height:32px;min-width:34px;padding:2px 6px;font-size:15px}
+.zp input{width:80px}
+.zp .zpv{font-size:11px;color:var(--muted);width:30px;text-align:right}
 #bo.on{background:var(--bad);border-color:var(--bad);color:#fff}
 
 nav.tabs{display:flex;gap:6px;flex-wrap:wrap;padding-block:12px}
@@ -402,7 +411,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.53</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.54</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -419,6 +428,12 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
   <button id="helpBtn" class="on" title="Показывать подсказки">Подсказки</button>
   <button id="installBtn" class="primary" hidden title="Поставить программу на рабочий стол">Установить</button>
   <button id="fileBtn">Шоу…</button>
+  <div id="zp" class="zp off" title="Фоновая музыка из «Просто Звук»">
+    <div class="zpi" id="zpInfo"><span class="zpn" id="zpName">♪ Просто Звук не открыт</span><span class="zpt mono" id="zpTime"></span><span class="zpbar"><i id="zpBar"></i></span></div>
+    <button id="zpPrev" title="Предыдущая песня">⏮</button><button id="zpPlay" title="Пауза / играть">▶</button><button id="zpNext" title="Следующая песня">⏭</button>
+    <button id="zpFade" title="Плавно убрать музыку за 3 секунды">↘</button>
+    <input id="zpVol" type="range" min="0" max="100" value="85" title="Громкость в «Просто Звук»" aria-label="Громкость музыки"><span class="zpv mono" id="zpVolV"></span>
+  </div>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -3895,9 +3910,23 @@ const LINK={ch:null,on:false,name:null,last:0};
 try{ LINK.ch=new BroadcastChannel('prosto-link') }catch(e){}
 function linkUi(){ const c=$('#linkChip'); if(!c) return; c.hidden=!LINK.on; c.title=LINK.on?'Свет идёт за «Просто Звук»: '+(LINK.name||'')+' — щёлкните, чтобы отвязать':''; }
 function linkOff(quiet){ LINK.on=false; if(TL.audio) TL.audio.muted=false; linkUi(); if(!quiet) toast('Связь с «Просто Звук» выключена — музыка снова играет здесь.') }
+// мини-проигрыватель «Просто Звук» в шапке
+const ZP={t:0,np:null,volT:0};
+const zpFmt=s=>{ s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0') };
+function zpCmd(cmd,v){ if(!LINK.ch) return toast('Этот браузер не умеет связывать программы.'); if(!ZP.np){ toast('Откройте «Просто Звук» на этом же компьютере и включите там любую песню — тогда кнопки заработают.',6000); return } LINK.ch.postMessage({app:'svet',type:'rc',cmd,v}) }
+function zpUpd(m){ ZP.np=m; ZP.t=performance.now(); const z=$('#zp'); if(!z) return; z.classList.remove('off');
+  $('#zpName').textContent=m.name?'♪ '+m.name:'♪ Ничего не играет'; $('#zpName').title=m.name||''; $('#zpPlay').textContent=m.playing?'❚❚':'▶';
+  $('#zpTime').textContent=m.dur?zpFmt(m.pos)+' / '+zpFmt(m.dur)+(m.n?' · '+(m.i+1)+' из '+m.n:''):''; $('#zpBar').style.width=(m.dur?Math.min(100,m.pos/m.dur*100):0)+'%';
+  if(performance.now()-ZP.volT>800){ $('#zpVol').value=m.vol; $('#zpVolV').textContent=Math.round(m.vol)+'%' } }
+setInterval(()=>{ if(ZP.np&&performance.now()-ZP.t>5000){ ZP.np=null; const z=$('#zp'); if(z){ z.classList.add('off'); $('#zpName').textContent='♪ Просто Звук не открыт'; $('#zpTime').textContent=''; $('#zpBar').style.width='0'; $('#zpPlay').textContent='▶' } } else if(!ZP.np&&LINK.ch) LINK.ch.postMessage({app:'svet',type:'np?'}) },1500);
+$('#zpPlay').onclick=()=>zpCmd('toggle'); $('#zpNext').onclick=()=>zpCmd('next'); $('#zpPrev').onclick=()=>zpCmd('prev'); $('#zpFade').onclick=()=>zpCmd('fade',3);
+$('#zpInfo').onclick=e=>{ if(!ZP.np||!ZP.np.dur) return; const r=$('#zpInfo').getBoundingClientRect(); zpCmd('seek',(e.clientX-r.left)/r.width*ZP.np.dur) };
+{ let lt=0; $('#zpVol').oninput=()=>{ ZP.volT=performance.now(); const v=+$('#zpVol').value; $('#zpVolV').textContent=v+'%'; const n=performance.now(); if(n-lt>60){ lt=n; zpCmd('vol',v) } }; $('#zpVol').onchange=()=>{ ZP.volT=performance.now(); zpCmd('vol',+$('#zpVol').value) } }
+if(LINK.ch) LINK.ch.postMessage({app:'svet',type:'np?'});
 if(LINK.ch) LINK.ch.onmessage=async e=>{ const m=e.data||{};
   if(m.app==='video'&&m.type==='file'&&m.file){ const f=new File([m.file],m.name,{type:'video/mp4'}); addFiles.explicit=true; addFiles([f]); addFiles.explicit=false; toast('📺 Из «Просто Видео» пришло «'+m.name+'» — оно во вкладке «Экран» и сохранено в программе.',7000); try{ LINK.ch.postMessage({app:'svet',type:'gotVideo',name:m.name}) }catch(_){} return }
   if(m.app!=='zvuk') return;
+  if(m.type==='np'){ zpUpd(m); return }
   if(m.type==='song'&&m.file){ const f=new File([m.file],m.name,{type:m.file.type||''});
     let r=TLS.find(x=>x.audioName===m.name); if(!r){ const base=m.name.replace(/\.[^.]+$/,'').toLowerCase(); r=TLS.find(x=>x.audioName&&x.audioName.replace(/\.[^.]+$/,'').toLowerCase()===base) }
     if(r&&r.id!==curTL) selectTL(r.id,true);
