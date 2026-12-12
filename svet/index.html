@@ -411,7 +411,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.54</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.55</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -472,6 +472,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
       <h3>uDMX</h3>
       <p>Маленький адаптер, в «Информации о системе» Mac называется <b>uDMX</b>. Его нет в списке портов — он подключается отдельной кнопкой.</p>
       <button class="primary" data-connect="udmx">Подключить uDMX</button>
+      <label class="row" style="margin-top:8px;gap:6px;font-size:13px"><input type="checkbox" id="udmxQuiet"> Тихий режим — если приборы сами мигают</label>
     </div>
     <div class="card" data-out="ws">
       <span class="tag">Сеть</span>
@@ -628,8 +629,34 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
       <button id="testOff">Выключить проверку</button>
     </div>
   </div>
+  <div class="panel" style="margin-bottom:14px">
+    <h2>Поиск адресов (без лестницы)</h2>
+    <p class="muted" style="margin:4px 0 10px">Программа по очереди поднимает каналы 1, 2, 3… до максимума и крупно показывает номер. Смотрите на приборы: голова дёрнулась или прибор мигнул — нажмите «Отметить» (или пробел). Номер, на котором голова впервые дёрнулась, — обычно её адрес. Остальной свет на время поиска выключается.</p>
+    <div class="row">
+      <label class="row">С канала <input id="scFrom" type="number" min="1" max="512" value="1" style="width:70px"></label>
+      <label class="row">по <input id="scTo" type="number" min="1" max="512" value="200" style="width:70px"></label>
+      <label class="row">секунд на канал <input id="scDur" type="number" min="0.5" max="10" step="0.5" value="2" style="width:60px"></label>
+      <button id="scGo" class="primary">▶ Начать поиск</button>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="muted">Отмечено:</span> <span id="scMarks" class="mono">—</span> <button id="scClr">Очистить</button></div>
+  </div>
   <div class="panel"><div class="dmxgrid" id="dmxgrid"></div></div>
 </section>
+<div id="scOv" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(10,12,16,.94);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:inherit">
+  <div style="font-size:22px;opacity:.7">Поиск адресов · смотрите на приборы</div>
+  <div style="font-size:30px;opacity:.8">канал</div>
+  <div id="scNum" class="mono" style="font-size:180px;font-weight:700;line-height:1">1</div>
+  <div id="scBar" style="width:60%;height:8px;background:#333;border-radius:4px;overflow:hidden"><i id="scBarI" style="display:block;height:100%;width:0;background:#4cc2ff"></i></div>
+  <div class="row" style="gap:10px">
+    <button id="scPrev" style="font-size:20px;padding:10px 18px">◀ Назад</button>
+    <button id="scPause" style="font-size:20px;padding:10px 18px">⏸ Пауза</button>
+    <button id="scNext" style="font-size:20px;padding:10px 18px">Вперёд ▶</button>
+    <button id="scMark" class="primary" style="font-size:22px;padding:12px 26px">✔ Отметить (пробел)</button>
+    <button id="scStop" style="font-size:20px;padding:10px 18px">✕ Закончить</button>
+  </div>
+  <div style="font-size:18px">Отмечено: <span id="scMarks2" class="mono">—</span></div>
+  <div style="font-size:14px;opacity:.6">Клавиши: пробел — отметить, ← → — назад/вперёд, P — пауза, Esc — закончить</div>
+</div>
 
 <!-- 5. ЭКРАН -->
 <section class="tab" id="tab-screen">
@@ -1266,6 +1293,7 @@ let fullStage=false, SYNC=0; try{ SYNC=+localStorage.getItem(KEY+'-sync')||0 }ca
 function xfStart(sec){ if(!(sec>0)){ XF.from=null; return } const from={}; for(const id in OUTV) from[id]=Object.assign({},OUTV[id]); XF.from=from; XF.t0=performance.now(); XF.dur=sec*1000 }
 let testCh=0,testV=0;
 const dmx=new Uint8Array(513), dmx2=new Uint8Array(513);
+const SCAN={on:false,ch:1,from:1,to:200,dur:2000,t0:0,paused:false,marks:[]};
 const LN=f=>f.line===2?2:1, buf=l=>l===2?dmx2:dmx;
 let monLine=1;
 const finalVals={};   // id -> вычисленные значения (для экрана)
@@ -1382,6 +1410,7 @@ function compute(now){
     });
   }
   if(testCh>=1&&testCh<=512) buf(monLine)[testCh]=testV;
+  if(SCAN.on){ const B=buf(monLine); B.fill(0); scanTick(); B[SCAN.ch]=255 }
 }
 function go(pb,auto,now=performance.now()){
   const r=rt(pb); if(!pb.cues.length) return;
@@ -1448,11 +1477,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // uDMX: дешёвые адаптеры с программным USB часто сбоят на длинных посылках. Программа сама подбирает способ:
 // 64 канала за раз → 8 каналов → по одному каналу (без блока данных, самый надёжный). Сбои просто повторяются.
 const UDMX_STEPS=[64,8,1];
+// в.55: «тихий режим» — шлём в uDMX только изменившиеся каналы, остальные обновляем по 8 штук раз в 0,4 с.
+// Некоторые uDMX сбивают DMX-сигнал на время каждой USB-посылки, и приборы мигают от постоянного потока.
+let UDMX_QUIET=true; try{ const q=localStorage.getItem('svet-udmx-quiet'); if(q!==null) UDMX_QUIET=q==='1' }catch(e){}
 async function udmxSend(){ const U=out, now=performance.now(); if(U.uStep==null) U.uStep=0; const N=UDMX_STEPS[U.uStep];
   const prev=U.uPrev||(U.uPrev=new Int16Array(513).fill(-1)); let ok=0, bad=0, sent=0; const budget=N===1?48:N===8?40:8;
   // сначала изменившиеся каналы, потом по кругу обновляем остальные
   const todo=[]; for(let c=1;c<=512;c++) if(dmx[c]!==prev[c]) todo.push(c);
-  U.uRot=U.uRot||1; for(let k=0;k<(N===1?16:64)&&todo.length<budget*N;k++){ const c=U.uRot; if(!todo.includes(c)) todo.push(c); U.uRot=U.uRot%512+1 }
+  const quiet=UDMX_QUIET; if(quiet&&!(now-(U.uRotT||0)>=400)){ if(!todo.length){ U.lastOk=now; return } } else { U.uRotT=now }
+  U.uRot=U.uRot||1; if(!(quiet&&U.uRotT!==now)) for(let k=0;k<(quiet?8:(N===1?16:64))&&todo.length<budget*N;k++){ const c=U.uRot; if(!todo.includes(c)) todo.push(c); U.uRot=U.uRot%512+1 }
   const starts=[]; for(const c of todo){ const st=N===1?c:Math.floor((c-1)/N)*N+1; if(!starts.includes(st)) starts.push(st); if(starts.length>=budget) break }
   for(const st of starts){ sent++;
     try{ let r; if(N===1) r=await U.usb.controlTransferOut({requestType:'vendor',recipient:'device',request:1,value:dmx[st],index:st-1});
@@ -2069,7 +2102,22 @@ function buildMonitor(){
 $('#testVal').oninput=e=>{testCh=+$('#testCh').value;testV=+e.target.value;$('#testV').textContent=testV};
 $('#testCh').oninput=()=>{testCh=+$('#testCh').value};
 $('#monLine').onchange=e=>{monLine=+e.target.value;buildMonitor()};
+$('#udmxQuiet').checked=UDMX_QUIET; $('#udmxQuiet').onchange=e=>{ UDMX_QUIET=e.target.checked; try{localStorage.setItem('svet-udmx-quiet',UDMX_QUIET?'1':'0')}catch(_){} toast(UDMX_QUIET?'Тихий режим uDMX включён: шлются только изменения.':'Тихий режим uDMX выключен: постоянная досылка всех каналов.') };
 $('#testOff').onclick=()=>{testCh=0;testV=0;$('#testVal').value=0;$('#testV').textContent='0'};
+// в.55: поиск адресов — перебор каналов по одному
+try{ SCAN.marks=JSON.parse(localStorage.getItem(KEY+'-scanmarks')||'[]') }catch(e){}
+function scanShow(){ $('#scNum').textContent=SCAN.ch; $('#scPause').textContent=SCAN.paused?'▶ Дальше':'⏸ Пауза'; const t=SCAN.marks.length?SCAN.marks.join(', '):'—'; $('#scMarks').textContent=t; $('#scMarks2').textContent=t; try{localStorage.setItem(KEY+'-scanmarks',JSON.stringify(SCAN.marks))}catch(e){} }
+function scanSet(c){ SCAN.ch=Math.max(SCAN.from,Math.min(SCAN.to,c)); SCAN.t0=performance.now(); scanShow() }
+function scanTick(){ const now=performance.now(); if(SCAN.paused){ SCAN.t0=now-(SCAN.pp||0); } else { SCAN.pp=now-SCAN.t0; if(now-SCAN.t0>=SCAN.dur){ if(SCAN.ch>=SCAN.to){ scanStop(true); return } scanSet(SCAN.ch+1) } } const bi=$('#scBarI'); if(bi) bi.style.width=Math.min(100,(now-SCAN.t0)/SCAN.dur*100)+'%' }
+function scanStart(){ SCAN.from=Math.max(1,Math.min(512,+$('#scFrom').value||1)); SCAN.to=Math.max(SCAN.from,Math.min(512,+$('#scTo').value||200)); SCAN.dur=Math.max(500,(+$('#scDur').value||2)*1000); SCAN.paused=false; SCAN.on=true; scanSet(SCAN.from); $('#scOv').style.display='flex'; if(out.kind==='demo') toast('Внимание: свет не подключён (демо). Подключите адаптер, иначе приборы не отреагируют.',6000) }
+function scanStop(done){ SCAN.on=false; $('#scOv').style.display='none'; buf(monLine).fill(0); if(done) toast('Поиск закончен. Отмечено: '+(SCAN.marks.join(', ')||'ничего'),8000) }
+function scanMark(){ if(!SCAN.marks.includes(SCAN.ch)) SCAN.marks.push(SCAN.ch); SCAN.marks.sort((a,b)=>a-b); scanShow() }
+$('#scGo').onclick=scanStart; $('#scStop').onclick=()=>scanStop(true); $('#scMark').onclick=scanMark;
+$('#scPrev').onclick=()=>scanSet(SCAN.ch-1); $('#scNext').onclick=()=>scanSet(SCAN.ch+1);
+$('#scPause').onclick=()=>{SCAN.paused=!SCAN.paused; scanShow()};
+$('#scClr').onclick=()=>{SCAN.marks=[]; scanShow()};
+addEventListener('keydown',e=>{ if(!SCAN.on) return; const k=e.key; if(k===' '){scanMark()} else if(k==='ArrowLeft'){scanSet(SCAN.ch-1)} else if(k==='ArrowRight'){scanSet(SCAN.ch+1)} else if(k==='p'||k==='P'||k==='з'||k==='З'){SCAN.paused=!SCAN.paused;scanShow()} else if(k==='Escape'){scanStop(true)} else return; e.preventDefault(); e.stopImmediatePropagation() },true);
+scanShow();
 
 // ---------- файлы шоу ----------
 $('#fileBtn').onclick=()=>{
