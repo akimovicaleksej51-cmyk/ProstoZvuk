@@ -411,7 +411,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.55</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.56</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -3032,7 +3032,9 @@ function setAudio(f,remember=true){
   // запоминаем файл в браузере, чтобы не выбирать его каждый раз
   if(remember&&f.size<400e6) IDB.set('audio:'+f.name,f).then(()=>IDB.set('audioLast',f.name)).catch(()=>{});
 }
+const AMEM=new Map();   // фонограммы, загруженные в этой сессии (на случай, если браузеру не хватило места)
 async function restoreAudio(name){ if(!name||TL.audioName===name) return false;
+  if(AMEM.has(name)){ setAudio(AMEM.get(name),false); toast('Фонограмма подключена: '+name); return true }
   try{ const f=await IDB.get('audio:'+name); if(f){ setAudio(f instanceof File?f:new File([f],name),false); toast('Фонограмма подключена: '+name); return true } }catch(e){} return false }
 $('#pAudio').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; if(!fs.length) return;
   if(fs.length>1){ // сразу все фонограммы концерта: сохраняем, каждый монтаж сам найдёт свою по имени файла
@@ -3092,7 +3094,7 @@ function fadeOutAudio(a,url,sec){ const v0=a.volume, t0=performance.now(); const
 function slMakeAudio(f,name){ if(!(f instanceof File)) f=new File([f],name); const url=URL.createObjectURL(f), audio=new Audio(url); audio.preload='auto'; try{audio.load()}catch(e){} return {name,file:f,url,audio} }
 async function slAudioFor(name){
   if(SL.pre&&SL.pre.name===name){ const p=SL.pre; SL.pre=null; return p }
-  let f=null; if(TL.audioFile&&TL.audioName===name) f=TL.audioFile; else { try{ f=await IDB.get('audio:'+name) }catch(e){} }
+  let f=null; if(TL.audioFile&&TL.audioName===name) f=TL.audioFile; else if(AMEM.has(name)) f=AMEM.get(name); else { try{ f=await IDB.get('audio:'+name) }catch(e){} }
   return f?slMakeAudio(f,name):null }
 // пока идёт номер — заранее готовим следующий: музыку и первые футажи
 function slPreload(i){ const r=slRec(SLD().items[i]), tok=++SL.preTok;
@@ -3945,13 +3947,30 @@ async function exportPack(){ const pe=$('#packProg'); try{ const files=[{name:'s
     const blob=await ZIP.make(files,p=>{ if(pe) pe.textContent=Math.round(p*100)+'%' }); if(pe) pe.textContent='';
     const nm=await saveBig('shou-'+new Date().toISOString().slice(0,10)+'.zip',blob); if(nm) toast(`Сохранено: «${nm}» — шоу, ${files.filter(f=>f.name.startsWith('media/')).length} видео/картинок, ${files.filter(f=>f.name.startsWith('audio/')).length} фонограмм.`+(miss?` Не найдено файлов: ${miss} — их нет в программе.`:''),8000) }
   catch(e){ if(pe) pe.textContent=''; toast('Не получилось сохранить: '+e.message,7000) } }
+// файлы, которые использует таймлайн
+function tlFiles(t){ const a=new Set(), m=new Set(); if(t.audioName) a.add(t.audioName);
+  try{ for(const L of Object.values((t.tracks&&t.tracks.layers)||{})) for(const b of (L||[])) if(b&&b.clip&&b.clip.file) m.add(b.clip.file) }catch(e){} return {a,m} }
+// старые версии того же таймлайна: «Звезда v14 — 1 часть» при наличии «Звезда v18 — 1 часть»
+function verKey(n){ const m=/^(.*?)\s*v(\d+)\s*(—.*)$/.exec(n||''); return m?{k:(m[1]+'|'+m[3]).trim(),v:+m[2]}:null }
+async function pruneOld(incoming){ const best={}; for(const t of TLS.concat(incoming||[])){ const q=verKey(t.name); if(q&&(!(q.k in best)||q.v>best[q.k])) best[q.k]=q.v }
+  const old=TLS.filter(t=>{ const q=verKey(t.name); return q&&q.v<best[q.k] }); if(!old.length) return 0;
+  if(!confirm(`В программе есть старые версии таймлайнов: ${old.length} (например «${old[0].name}»).\nУбрать их и их файлы, чтобы освободить место для новой версии?\nДругие шоу и файлы не трогаются.`)) return 0;
+  const keep={a:new Set(),m:new Set()}, rest=TLS.filter(t=>!old.includes(t)).concat(incoming||[]);
+  for(const t of rest){ const f=tlFiles(t); f.a.forEach(x=>keep.a.add(x)); f.m.forEach(x=>keep.m.add(x)) }
+  const dropA=new Set(), dropM=new Set(); for(const t of old){ const f=tlFiles(t); f.a.forEach(x=>{ if(!keep.a.has(x)) dropA.add(x) }); f.m.forEach(x=>{ if(!keep.m.has(x)) dropM.add(x) }) }
+  for(const n of dropA){ try{ await IDB.del('audio:'+n) }catch(e){} AMEM.delete(n) }
+  for(const n of dropM){ try{ await IDB.del('mf:'+n) }catch(e){} try{ for(const k of [...MSTORED]) if(k.startsWith(n+'|')) MSTORED.delete(k) }catch(e){} MF.delete(n); try{ MED().bin=MED().bin.filter(b=>b.file!==n) }catch(e){} }
+  TLS=TLS.filter(t=>!old.includes(t)); if(curTL&&!TLS.some(t=>t.id===curTL)) curTL=null; saveTLS(); renderTLList();
+  return old.length }
 async function importPack(file){ toast('Открываю архив…',30000); const ents=await ZIP.read(file), sj=ents.find(e=>e.name==='show.json'); if(!sj) throw new Error('в архиве нет show.json');
   const media=ents.filter(e=>e.name.startsWith('media/')).map(e=>new File([e.blob],e.name.slice(6))), aud=ents.filter(e=>e.name.startsWith('audio/'));
-  for(const a of aud){ const f=new File([a.blob],a.name.slice(6)); try{ await IDB.set('audio:'+f.name,f) }catch(e){} }
-  loadShow(fixShow(JSON.parse(await sj.blob.text())));
+  const s=fixShow(JSON.parse(await sj.blob.text()));
+  let pruned=0; try{ pruned=await pruneOld(Array.isArray(s.timelines)?s.timelines:[]) }catch(e){}
+  let afail=0; for(const a of aud){ const f=new File([a.blob],a.name.slice(6)); AMEM.set(f.name,f); try{ await IDB.set('audio:'+f.name,f) }catch(e){ afail++ } }
+  loadShow(s);
   if(media.length){ addFiles.explicit=true; addFiles(media); addFiles.explicit=false }
   const r=curRec(); if(r&&r.audioName){ TL.audioName=null; restoreAudio(r.audioName) }
-  toast(`Шоу открыто: ${media.length} видео/картинок и ${aud.length} фонограмм уже внутри программы.`,7000) }
+  toast(`Шоу открыто: ${media.length} видео/картинок и ${aud.length} фонограмм.`+(pruned?` Убрано старых версий: ${pruned}.`:'')+(afail?` ВНИМАНИЕ: браузеру не хватило места для ${afail} фонограмм — они играют до закрытия программы.`:''),9000) }
 
 // ---------- связь с «Просто Звук» ----------
 const LINK={ch:null,on:false,name:null,last:0};
