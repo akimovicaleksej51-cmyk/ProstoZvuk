@@ -411,7 +411,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.56</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.57</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -1044,7 +1044,7 @@ window.makeRenderer=function(root,opt){
     el.style.cssText='position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%';
     w.appendChild(el); applyProps(w,c);
     if(v){ el.muted=!!opt.muted; el.playsInline=true; el.preload='auto';
-      el.addEventListener('loadedmetadata',()=>{ let o=msg.offset||0; const d=el.duration; if(d&&isFinite(d)){ o=o*(c.speed||1); o=(c.loop||'loop')==='loop'?o%d:Math.min(o,Math.max(0,d-0.05)) } if(o>0.05) el.currentTime=o; el.playbackRate=c.speed||1 },{once:true});
+      const t0=performance.now(); el.addEventListener('loadedmetadata',()=>{ let o=msg.offset||0; const late=(performance.now()-t0)/1000; if(!msg.instant&&late>0.08&&(c.loop||'loop')!=='loop') o+=late; const d=el.duration; if(d&&isFinite(d)){ o=o*(c.speed||1); o=(c.loop||'loop')==='loop'?o%d:Math.min(o,Math.max(0,d-0.05)) } if(o>0.05) el.currentTime=o; el.playbackRate=c.speed||1 },{once:true});
       if(c.loop==='onceClear') el.addEventListener('ended',()=>{ if(L.cur===w){ L.cur=null; fadeOut(w,c.trans==='cut'?0:(c.dur==null?1:c.dur)) } });
       el.src=u; if((c.loop||'loop')==='loop') seamless(w,el); const p=el.play(); if(p) p.catch(()=>{ if(!el.muted){ el.muted=true; el.play().catch(()=>{}) } });
     } else el.src=u;
@@ -1071,6 +1071,10 @@ window.makeRenderer=function(root,opt){
     case 'clear': clear(m.layer,m.dur); break;
     case 'clearAll': for(const id of layers.keys()) clear(id,m.dur); break;
     case 'props': { const L=layers.get(m.layer); if(L&&L.cur) applyProps(L.cur,m.clip); break }
+    case 'sync': { const L=layers.get(m.layer), w=L&&L.cur; if(!w||w._dead||w._cid!==m.cid||w._vids) break; const e=med(w); if(!e||e.tagName!=='VIDEO'||e.readyState<1) break;
+      const d=e.duration; if(!d||!isFinite(d)) break; const tg=Math.min(m.t*(e.playbackRate||1),d-0.05); if(tg<0) break;
+      if(Math.abs(e.currentTime-tg)>0.2){ try{ e.currentTime=tg }catch(_){} }
+      if(e.paused&&!e.ended&&tg<d-0.1&&!m.paused) e.play().catch(()=>{}); break }
     case 'layerOpacity': { const L=layer(m.layer); L.el.style.transition='opacity .15s linear'; L.el.style.opacity=m.v; break }
     case 'master': master=m.v; shadeTo(m.fade==null?.15:m.fade); break;
     case 'black': black=!!m.on; shadeTo(m.fade==null?.6:m.fade); break;
@@ -3300,9 +3304,12 @@ function edTrigger(lid,b,offset,instant){
 function edApply(t,instant,force){
   const r=curRec(); if(!r||r.type!=='edit') return; edFix(r);
   edlSet(blockAt(r.tracks.light,t),instant);
+  if(!instant&&TL.mode==='play') t-=SYNC;   // сдвиг «свет раньше/позже» — только для света; экран идёт точно по фонограмме
   let ch=false;
   for(const l of MED().layers){ const b=blockAt(r.tracks.layers[l.id],t), cur=ML[l.id];
-    if(b){ if(!cur||cur.key!=='ed:'+b.id||(force&&b.clip.kind==='video')){ edTrigger(l.id,b,Math.max(0,(t-b.start+(b.off||0))/1000),instant); ch=true } }
+    if(b){ if(!cur||cur.key!=='ed:'+b.id||(force&&b.clip.kind==='video')){ edTrigger(l.id,b,Math.max(0,(t-b.start+(b.off||0))/1000),instant); ch=true }
+      else if(!instant&&TL.mode==='play'&&b.clip.kind!=='image'&&(b.clip.loop||'loop')!=='loop'){ const pn=performance.now(), el=(t-b.start)/1000;   // видео не отстаёт от звука: сверка раз в секунду
+        if(el>0.6&&(!cur.syncAt||pn-cur.syncAt>1000)){ cur.syncAt=pn; scrSend({type:'sync',layer:l.id,cid:(b.clip.id||'')+'|'+b.clip.file,t:Math.max(0,(t-b.start+(b.off||0))/1000)}) } } }
     else if(cur&&String(cur.key).startsWith('ed:')){ mClearLayer(l.id,instant) } }   // свои футажи (запущенные вручную) монтаж не убирает
   if(ch) renderLive();
 }
