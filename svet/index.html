@@ -411,7 +411,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.57</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.58</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -1072,8 +1072,10 @@ window.makeRenderer=function(root,opt){
     case 'clearAll': for(const id of layers.keys()) clear(id,m.dur); break;
     case 'props': { const L=layers.get(m.layer); if(L&&L.cur) applyProps(L.cur,m.clip); break }
     case 'sync': { const L=layers.get(m.layer), w=L&&L.cur; if(!w||w._dead||w._cid!==m.cid||w._vids) break; const e=med(w); if(!e||e.tagName!=='VIDEO'||e.readyState<1) break;
-      const d=e.duration; if(!d||!isFinite(d)) break; const tg=Math.min(m.t*(e.playbackRate||1),d-0.05); if(tg<0) break;
-      if(Math.abs(e.currentTime-tg)>0.2){ try{ e.currentTime=tg }catch(_){} }
+      const d=e.duration; if(!d||!isFinite(d)) break; const tg=Math.min(m.t*(w._rate||e.playbackRate||1),d-0.05); if(tg<0) break;
+      const dr=e.currentTime-tg, ad=Math.abs(dr), base=w._rate||1;   // мелкое расхождение — догоняем скоростью (без рывка), крупное — перескоком
+      if(ad>0.6&&(!w._seekAt||performance.now()-w._seekAt>4000)){ w._seekAt=performance.now(); try{ e.currentTime=tg }catch(_){} e.playbackRate=base }
+      else if(ad>0.08){ w._rate=w._rate||e.playbackRate||1; e.playbackRate=w._rate*(dr>0?0.94:1.06) } else if(w._rate){ e.playbackRate=w._rate }
       if(e.paused&&!e.ended&&tg<d-0.1&&!m.paused) e.play().catch(()=>{}); break }
     case 'layerOpacity': { const L=layer(m.layer); L.el.style.transition='opacity .15s linear'; L.el.style.opacity=m.v; break }
     case 'master': master=m.v; shadeTo(m.fade==null?.15:m.fade); break;
