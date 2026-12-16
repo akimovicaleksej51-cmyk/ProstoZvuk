@@ -359,6 +359,22 @@ button.go{background:var(--ok);border-color:var(--ok);color:#06140c}
 #showMode .sm-row button{min-height:76px;font-size:20px;font-weight:600;border-radius:14px}
 #showMode .sm-gm{display:grid;grid-template-columns:auto minmax(0,1fr) 64px;gap:14px;align-items:center;font-size:18px}
 #showMode .sm-gm input{height:36px}
+#smTrack{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+#smTrack[hidden]{display:none}
+#smTrack .smt-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:15px}
+#smCue{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#smPos{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+#smBar{position:relative;height:56px;border-radius:10px;background:rgba(127,127,127,.12);overflow:hidden;cursor:pointer;touch-action:none;user-select:none}
+#smBar .seg{position:absolute;top:0;bottom:22px;border-right:1px solid rgba(127,127,127,.35)}
+#smBar .seg.alt{background:rgba(127,127,127,.10)}
+#smBar .mk{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);opacity:.8}
+#smBar .mk span{position:absolute;bottom:3px;left:4px;font-size:11px;white-space:nowrap;color:var(--accent)}
+#smFill{position:absolute;left:0;top:0;bottom:0;background:var(--ok);opacity:.28;pointer-events:none}
+#smHead{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ok);pointer-events:none}
+#smGhost{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.9;pointer-events:none}
+#smGhost b{position:absolute;top:4px;left:6px;font-size:13px;background:rgba(0,0,0,.7);color:#fff;padding:1px 6px;border-radius:6px;white-space:nowrap}
+#smTrack .smt-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#smTrack .smt-btns button{min-height:48px;font-size:16px;border-radius:12px}
 #smList{display:flex;flex-wrap:wrap;gap:6px}
 #smList span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--muted)}
 #smList span.cur{background:var(--ok);border-color:var(--ok);color:#06140c;font-weight:600}
@@ -392,6 +408,11 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
     <div style="text-align:right"><div class="lb">до конца</div><div id="smLeft">—</div></div>
   </div>
   <div class="sm-next"><span class="lb">Дальше</span> <b id="smNext">—</b> <span id="smAuto" class="muted"></span></div>
+  <div id="smTrack" hidden>
+    <div class="smt-top"><span id="smCue">—</span><span id="smPos">00:00 / 00:00</span></div>
+    <div id="smBar" title="Нажмите или проведите, чтобы перейти к месту; переход — когда отпустите палец/кнопку"><div id="smSegs"></div><div id="smFill"></div><div id="smHead"></div><div id="smGhost" hidden><b></b></div></div>
+    <div class="smt-btns"><button id="smBack10">⟲ −10 с</button><button id="smPrevM">◀ к метке</button><button id="smNextM">к метке ▶</button><button id="smFwd10">+10 с ⟳</button></div>
+  </div>
   <button id="smGo" class="go">Следующий номер ▶<small>Enter или стрелка →</small></button>
   <div class="sm-row">
     <button id="smPause">❚❚ Пауза<small>клавиша P</small></button>
@@ -411,7 +432,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.58</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.59</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -3231,7 +3252,36 @@ $('#slFromGo').onclick=()=>{ let t=parseT($('#slFrom').value);
 $('#slFrom').onkeydown=e=>{ if(e.key==='Enter') $('#slFromGo').click() };
 $('#slRemote').onclick=()=>remSet(!REM.on);
 // режим «Шоу»: только большие кнопки
-function smSet(on){ $('#showMode').hidden=!on; slLastKey=''; try{ if(document.activeElement) document.activeElement.blur() }catch(e){} }
+function smSet(on){ $('#showMode').hidden=!on; slLastKey=''; smKey=''; try{ if(document.activeElement) document.activeElement.blur() }catch(e){} }
+// в.59: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
+let smKey='';
+function smJump(t){ if(TL.mode==='rec'||!tlTotal()) return; t=clamp(t,0,tlTotal()-200); const playing=TL.mode==='play';
+  seek(t); if(playing){ TL.t0=performance.now()-t; if(TL.audio){ TL.audio.currentTime=t/1000; TL.audio.play().catch(()=>{}) } } else TL.mode=TL.mode==='idle'?'pause':TL.mode; uiPlay(); slLastKey='' }
+function smMarks(r){ if(!r) return []; const m=(r.markers||[]).map(x=>({t:x.t,name:x.name})); return m.length?m:((r.tracks&&r.tracks.light)||[]).map(c=>({t:c.start,name:c.name})) }
+function smTrackFrame(){ const sm=$('#showMode'); if(!sm||sm.hidden) return; const r=curRec(), T=tlTotal(), tr=$('#smTrack');
+  if(!r||!T){ tr.hidden=true; return } tr.hidden=false;
+  const key=r.id+'|'+T+'|'+((r.tracks&&r.tracks.light)||[]).length+'|'+(r.markers||[]).length;
+  if(key!==smKey){ smKey=key; const L=(r.tracks&&r.tracks.light)||[], M=r.markers||[];
+    $('#smSegs').innerHTML=L.map((c,i)=>`<div class="seg${i%2?' alt':''}" style="left:${c.start/T*100}%;width:${Math.max(0,(c.end-c.start)/T*100)}%" title="${esc(c.name||'')}"></div>`).join('')
+      +M.map(m=>`<div class="mk" style="left:${m.t/T*100}%" title="${esc(m.name||'')}"><span>${esc(m.name||'')}</span></div>`).join('') }
+  const t=TL.mode==='play'?nowT():(TL.pausedAt||0), k=clamp(t/T)*100;
+  $('#smFill').style.width=k+'%'; $('#smHead').style.left=k+'%';
+  const pos=fmt(t)+' / '+fmt(T); if($('#smPos').textContent!==pos) $('#smPos').textContent=pos;
+  const L=(r.tracks&&r.tracks.light)||[]; let cue=''; for(const c of L){ if(c.start<=t&&t<c.end){ cue=c.name||''; break } }
+  const ct=cue||r.name||'—'; if($('#smCue').textContent!==ct) $('#smCue').textContent=ct }
+setInterval(()=>{ try{ smTrackFrame() }catch(e){} },120);
+(()=>{ const bar=$('#smBar'), gh=$('#smGhost'); let drag=false, tq=0;
+  const at=e=>{ const b=bar.getBoundingClientRect(); return clamp((e.clientX-b.left)/b.width)*tlTotal() };
+  const show=e=>{ tq=at(e); gh.hidden=false; gh.style.left=(tq/tlTotal()*100)+'%'; const r=curRec(); let nm=''; for(const c of ((r&&r.tracks&&r.tracks.light)||[])) if(c.start<=tq&&tq<c.end){ nm=c.name||''; break }
+    gh.querySelector('b').textContent=fmt(tq)+(nm?' · '+nm:''); gh.querySelector('b').style.transform=tq/tlTotal()>.6?'translateX(calc(-100% - 12px))':'' };
+  bar.onpointerdown=e=>{ if(!tlTotal()||TL.mode==='rec') return; drag=true; bar.setPointerCapture(e.pointerId); show(e) };
+  bar.onpointermove=e=>{ if(drag) show(e) };
+  bar.onpointerup=e=>{ if(!drag) return; drag=false; gh.hidden=true; smJump(tq) };
+  bar.onpointercancel=()=>{ drag=false; gh.hidden=true } })();
+$('#smBack10').onclick=()=>{ const t=TL.mode==='play'?nowT():(TL.pausedAt||0); smJump(t-10000) };
+$('#smFwd10').onclick=()=>{ const t=TL.mode==='play'?nowT():(TL.pausedAt||0); smJump(t+10000) };
+$('#smPrevM').onclick=()=>{ const t=(TL.mode==='play'?nowT():(TL.pausedAt||0))-1500, ms=smMarks(curRec()).filter(m=>m.t<t); smJump(ms.length?ms[ms.length-1].t:0) };
+$('#smNextM').onclick=()=>{ const t=(TL.mode==='play'?nowT():(TL.pausedAt||0))+300, m=smMarks(curRec()).find(m=>m.t>t); if(m) smJump(m.t); else toast('Дальше меток нет.') };
 $('#slShow').onclick=()=>{ if(!SLD().items.length){ toast('Сначала добавьте номера в очередь.'); return } smSet(true) };
 twoStep($('#smExit'),'Нажмите ещё раз, чтобы выйти',()=>smSet(false));
 $('#smPause').onclick=()=>{ if(TL.mode==='play'||TL.mode==='pause') pauseResume() };
