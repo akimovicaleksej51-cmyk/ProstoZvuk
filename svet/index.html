@@ -432,7 +432,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.59</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.60</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -3253,7 +3253,7 @@ $('#slFrom').onkeydown=e=>{ if(e.key==='Enter') $('#slFromGo').click() };
 $('#slRemote').onclick=()=>remSet(!REM.on);
 // режим «Шоу»: только большие кнопки
 function smSet(on){ $('#showMode').hidden=!on; slLastKey=''; smKey=''; try{ if(document.activeElement) document.activeElement.blur() }catch(e){} }
-// в.59: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
+// в.60: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
 let smKey='';
 function smJump(t){ if(TL.mode==='rec'||!tlTotal()) return; t=clamp(t,0,tlTotal()-200); const playing=TL.mode==='play';
   seek(t); if(playing){ TL.t0=performance.now()-t; if(TL.audio){ TL.audio.currentTime=t/1000; TL.audio.play().catch(()=>{}) } } else TL.mode=TL.mode==='idle'?'pause':TL.mode; uiPlay(); slLastKey='' }
@@ -4574,26 +4574,103 @@ function v3BuildRoom() {
   // колонки
   const spk = v3TexMat(v3Grille('grille'), 1, 1, { roughness: 0.7, bump: 0.8 });
   for (const s of [-1, 1]) {
-    v3Box(g, 0.6, 0.65, 0.6, s * (pw / 2 + 1.3), 0.33, -0.6, spk); v3Box(g, 0.55, 0.65, 0.45, s * (pw / 2 + 1.3), 0.98, -0.6, spk);
+    const sx = s * (pw / 2 + 1.3), sy = R.stageH;   // сабвуфер и три секции линейного массива — на сцене перед порталом
+    v3Box(g, 0.62, 0.78, 0.66, sx, sy + 0.39, -0.45, spk);
+    for (let i = 0; i < 3; i++) { const b = v3Box(g, 0.66, 0.21, 0.42, sx, sy + 0.9 + i * 0.22, -0.48 - i * 0.012, spk); b.rotation.x = 0.03 * (i - 1); }
+    v3Box(g, 0.7, 0.03, 0.5, sx, sy + 0.8, -0.47, v3Mat(0x111214, { metalness: 0.6, roughness: 0.4 }));
     const m = v3Box(g, 0.55, 0.32, 0.4, s * 1.5, sTop + 0.16, 0.5, spk); m.rotation.x = -0.4;
   }
-  // кресла: два блока с проходом, задние ряды на подъёме
-  const seatGeo = new T.BoxGeometry(0.48, 0.12, 0.45); seatGeo.translate(0, 0.42, -0.02);
-  const backGeo = new T.BoxGeometry(0.48, 0.5, 0.07); backGeo.translate(0, 0.68, -0.22);
-  const merged = v3Merge([seatGeo, backGeo]);
+  // кресла: два блока с проходом, задние ряды на подъёме. Подробно: мягкое сиденье и спинка (цвет — как в зале: голубые, серые, немного тёмных), чёрный каркас с подлокотниками
+  const seatGeo = new T.BoxGeometry(0.47, 0.11, 0.44); seatGeo.translate(0, 0.44, 0.0);
+  const seatFr = new T.BoxGeometry(0.43, 0.05, 0.40); seatFr.translate(0, 0.38, 0.0);
+  const backGeo = new T.BoxGeometry(0.47, 0.56, 0.09); backGeo.rotateX(-0.12); backGeo.translate(0, 0.78, -0.24);
+  const backTop = new T.CylinderGeometry(0.045, 0.045, 0.47, 10); backTop.rotateZ(Math.PI / 2); backTop.translate(0, 1.05, -0.27);
+  const merged = v3Merge([seatGeo, seatFr, backGeo, backTop]);
+  const armA = new T.BoxGeometry(0.05, 0.62, 0.06); armA.translate(0.27, 0.31, -0.2);
+  const armB = new T.BoxGeometry(0.05, 0.05, 0.42); armB.translate(0.27, 0.62, -0.02);
+  const armC = new T.BoxGeometry(0.05, 0.4, 0.05); armC.translate(0.27, 0.2, 0.15);
+  const frameGeo = v3Merge([armA, armB, armC]);
   const nS = R.rows * R.seats * 2; const inst = new T.InstancedMesh(merged, v3TexMat(v3Fabric('fabric'), 1, 1, { roughness: 1, bump: 0.5 }), nS);
-  const M = new T.Matrix4(), cA = new T.Color(0x5f6fae), cB = new T.Color(0x9a9ea8); let k = 0; V3.seats = [];
+  const fr = new T.InstancedMesh(frameGeo, v3Mat(0x1b1c20, { roughness: 0.5, metalness: 0.3 }), nS);
+  const M = new T.Matrix4(), cols = [new T.Color(0x7f8fd8), new T.Color(0xa7a9b0), new T.Color(0x4f5a5c)]; let k = 0; V3.seats = [];
+  const rr = v3Rnd(77);
   for (let r = 0; r < R.rows; r++) {
     const flat = R.rows - R.raked, z = -R.firstRow - r * R.rowGap, y = r < flat ? 0 : (r - flat + 1) * 0.32;
-    if (r >= flat) v3Box(g, R.hallW, y, R.rowGap, 0, y / 2, z + 0.1, woodRow, 'floor');
+    if (r >= flat) { v3Box(g, R.hallW, y, R.rowGap, 0, y / 2, z + 0.1, woodRow, 'floor'); v3Box(g, R.hallW, 0.03, 0.04, 0, y + 0.005, z + 0.1 + R.rowGap / 2, v3Mat(0xc9a04a, { roughness: 0.4, metalness: 0.5 })); }
     for (const side of [-1, 1]) for (let s = 0; s < R.seats; s++) {
       const x = side * (R.aisle / 2 + 0.3 + s * 0.56);
-      M.makeTranslation(x, y, z); inst.setMatrixAt(k, M); inst.setColorAt(k, (r + s) % 3 ? cA : cB);
+      M.makeTranslation(x, y, z); inst.setMatrixAt(k, M); fr.setMatrixAt(k, M);
+      const v = rr(); inst.setColorAt(k, v < 0.5 ? cols[0] : v < 0.9 ? cols[1] : cols[2]);
       V3.seats.push({ x, y, z, row: r + 1, seat: side < 0 ? R.seats - s : R.seats + s + 1 }); k++;
     }
   }
+  fr.castShadow = true; fr.receiveShadow = true; g.add(fr);
   inst.castShadow = true; inst.receiveShadow = true; inst.userData.seats = true; g.add(inst); V3.seatMesh = inst;
+  v3SchoolDetails(g, R);
   V3.dirty = true;
+}
+
+// ---------- подробности школьного зала (по фото): окна со шторами, двери, герб, кондиционеры, ступени на сцену, тыльная стена, место звукорежиссёра ----------
+function v3SchoolDetails(g, R) {
+  const T = THREE, W = R.hallW, Lh = R.hallL, Hh = R.hallH, zBack = -Lh, sTop = R.stageH, pw = R.portalW;
+  const gold = v3Mat(0xc9a04a, { roughness: 0.35, metalness: 0.6 }), black = v3Mat(0x121316, { roughness: 0.6 }), white = v3Mat(0xf2f2f4, { roughness: 0.8 });
+  // окна с ламбрекеном вдоль стены справа (если смотреть на сцену): синие и светлые шторы попеременно
+  { const x = -W / 2 + 0.14, z0 = -0.8, z1 = zBack + 1.0, h = Hh - 0.35, pat = [[0x1d4e9e, 1.0], [0xe9e7e2, 1.7], [0xe9e7e2, 1.7]]; let z = z0, i = 0;
+    v3Box(g, 0.04, 0.04, z0 - z1, x + 0.02, Hh - 0.22, (z0 + z1) / 2, black);
+    while (z - pat[i % 3][1] > z1 - 0.01) { const [c, w] = pat[i % 3]; v3Curtain(g, w, h, x, h / 2 + 0.05, z - w / 2, c, c === 0x1d4e9e ? 11 : 9, Math.PI / 2); z -= w + 0.02; i++; }
+    // батареи под окнами
+    for (let zz = -2; zz > zBack + 2; zz -= 3.6) v3Box(g, 0.08, 0.5, 1.6, -W / 2 + 0.05, 0.55, zz, white); }
+  // стена слева: две чёрные двустворчатые двери с табло «выход», выше — светлые вертикальные жалюзи на окнах в глубине зала
+  { const x = W / 2 - 0.02;
+    for (const zc of [-3.0, -5.0]) {
+      v3Box(g, 0.06, 2.25, 1.5, x - 0.03, 1.125, zc, v3Mat(0x2a2b30, { roughness: 0.4 }));
+      v3Box(g, 0.08, 2.3, 0.05, x - 0.05, 1.15, zc, black);
+      for (const d of [-0.35, 0.35]) v3Box(g, 0.06, 0.03, 0.18, x - 0.08, 1.05, zc + d * 0.4, v3Mat(0x9a9ca2, { metalness: 0.8, roughness: 0.3 }));
+      const ex = v3Box(g, 0.05, 0.16, 0.42, x - 0.04, 2.55, zc, new T.MeshBasicMaterial({ color: 0x2bd46a, toneMapped: false })); ex.castShadow = false;
+    }
+    const bl = v3TexMat(v3Canvas('blinds', (c, S) => { c.fillStyle = '#eceae6'; c.fillRect(0, 0, S, S); for (let i = 0; i < S; i += 32) { c.fillStyle = 'rgba(0,0,0,0.10)'; c.fillRect(i, 0, 3, S); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(i + 14, 0, 2, S); } }), 4, 1, { roughness: 0.9 });
+    v3Plane(g, Lh - 9.5, Hh - 1.2, x - 0.06, (Hh - 1.2) / 2 + 0.7, (-8.5 + zBack + 1) / 2, 0, -Math.PI / 2, bl);
+    const sp = v3Box(g, 0.14, 0.2, 0.14, x - 0.08, 2.9, -6.3, white); }
+  // тыльная стена — тёмно-синяя, дверь в углу, табло
+  { const rear = v3TexMat(v3Plaster('plasterRear', '64,70,104', 12), 3, 1, { roughness: 0.95 });
+    v3Plane(g, W - 0.02, Hh - 0.02, 0, Hh / 2, zBack + 0.02, 0, 0, rear);
+    v3Box(g, 1.0, 2.2, 0.06, W / 2 - 1.4, 1.1 + R.raked * 0.32, zBack + 0.05, v3Mat(0x2a2b30));
+    v3Box(g, 0.4, 0.15, 0.04, W / 2 - 1.4, 2.5 + R.raked * 0.32, zBack + 0.08, new T.MeshBasicMaterial({ color: 0x2bd46a, toneMapped: false })); }
+  // герб на стене у сцены (слева, если смотреть на сцену)
+  { const em = v3Canvas('emblem', (c, S) => { c.clearRect(0, 0, S, S);
+      c.fillStyle = '#3d8a3a'; c.beginPath(); const pts = [[.12,.42],[.22,.25],[.38,.2],[.52,.12],[.7,.18],[.86,.3],[.9,.5],[.82,.7],[.66,.82],[.45,.86],[.28,.8],[.15,.66]]; pts.forEach(([a, b], i) => i ? c.lineTo(a * S, b * S) : c.moveTo(a * S, b * S)); c.closePath(); c.fill();
+      c.lineWidth = S * 0.02; c.strokeStyle = '#d9b44a'; c.stroke();
+      c.fillStyle = '#d22730'; c.fillRect(S * .2, S * .34, S * .42, S * .2); c.fillStyle = '#2f9e44'; c.fillRect(S * .2, S * .54, S * .42, S * .1);
+      c.fillStyle = '#ffffff'; c.fillRect(S * .2, S * .34, S * .06, S * .3); c.fillStyle = '#d22730'; for (let i = 0; i < 6; i++) c.fillRect(S * .21, S * (.35 + i * .048), S * .04, S * .02);
+      c.fillStyle = '#e9e3c8'; c.fillRect(S * .66, S * .3, S * .16, S * .4); c.fillStyle = 'rgba(80,80,80,.6)'; for (let i = 0; i < 9; i++) c.fillRect(S * .68, S * (.33 + i * .04), S * .12, S * .012);
+      c.fillStyle = '#d9b44a'; c.beginPath(); c.arc(S * .5, S * .2, S * .07, 0, 7); c.fill(); });
+    const m = new T.Mesh(new T.PlaneGeometry(1.25, 1.25), new T.MeshStandardMaterial({ map: (() => { const t = new T.CanvasTexture(em); t.encoding = T.sRGBEncoding; return t; })(), transparent: true, roughness: 0.6 }));
+    m.position.set(pw / 2 + 1.55, sTop + 2.85, 0.08); m.rotation.y = Math.PI; g.add(m); }
+  // проём за кулисы слева у портала, с синей шторой
+  { v3Box(g, 1.0, 2.2, 0.05, pw / 2 + 0.75, sTop + 1.1, 0.07, v3Mat(0x1c1d22));
+    v3Curtain(g, 0.95, 2.2, pw / 2 + 0.75, sTop + 1.1, 0.02, 0x1a3f9a, 14); }
+  // золотой кант по краю сцены, лючки для кабелей
+  v3Box(g, R.stageW, 0.035, 0.04, 0, sTop - 0.02, -0.005, gold);
+  for (const x of [-2.6, 2.6]) v3Box(g, 0.55, 0.012, 0.28, x, sTop + 0.006, 0.45, v3Mat(0x3a3b40, { metalness: 0.7, roughness: 0.35 }));
+  // ступени на сцену по краям (с золотым кантом)
+  for (const sd of [-1, 1]) { const n = Math.max(3, Math.round(sTop / 0.18)), hS = sTop / n;
+    for (let i = 0; i < n; i++) { const zz = -0.3 * (n - i) + 0.15, yy = hS * (i + 1);
+      v3Box(g, 1.2, yy, 0.3, sd * (R.stageW / 2 - 0.75), yy / 2, zz, v3TexMat(v3Wood('oak', [196, 150, 98], 64, 300, 900, .16, 21), 0.6, 0.2, { roughness: 0.45 }), 'floor');
+      v3Box(g, 1.2, 0.02, 0.04, sd * (R.stageW / 2 - 0.75), yy, zz - 0.14, gold); } }
+  // кассетные кондиционеры и вентрешётки на потолке
+  for (const [x, z] of [[-4.5, -1.2], [4.5, -1.2], [-4.5, -9], [4.5, -9], [0, -15]]) {
+    const ac = v3Canvas('aircon', (c, S) => { c.fillStyle = '#f1f1f3'; c.fillRect(0, 0, S, S); c.fillStyle = '#c9cacd'; c.fillRect(S * .3, S * .3, S * .4, S * .4);
+      for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(60,62,68,.55)'; c.fillRect(S * .32, S * (.32 + i * .026), S * .36, S * .008); }
+      c.fillStyle = '#4c4e54'; c.fillRect(S * .12, S * .08, S * .76, S * .07); c.fillRect(S * .12, S * .85, S * .76, S * .07); c.fillRect(S * .08, S * .12, S * .07, S * .76); c.fillRect(S * .85, S * .12, S * .07, S * .76); });
+    const acm = new T.MeshStandardMaterial({ map: (() => { const t = new T.CanvasTexture(ac); t.encoding = T.sRGBEncoding; return t; })(), roughness: 0.7 });
+    v3Plane(g, 0.9, 0.9, x, Hh - 0.02, z, Math.PI / 2, 0, acm); }
+  // место звукорежиссёра в центре на подъёме: стол, ноутбук, цветы
+  { const flat = R.rows - R.raked, zr = -R.firstRow - flat * R.rowGap + 0.2, yr = 0.32;
+    v3Box(g, 1.7, 0.05, 0.7, 0, yr + 0.75, zr, v3Mat(0xd8c7a6, { roughness: 0.5 })); v3Box(g, 1.7, 0.7, 0.05, 0, yr + 0.38, zr + 0.33, v3Mat(0xd8c7a6));
+    const lp = v3Box(g, 0.34, 0.22, 0.02, -0.3, yr + 0.89, zr - 0.08, black); lp.rotation.x = 0.25; v3Box(g, 0.5, 0.06, 0.32, 0.25, yr + 0.81, zr, black);
+    for (const x of [-0.6, 0.65]) { v3Box(g, 0.25, 0.25, 0.25, x, yr + 0.12, zr - 0.5, v3Mat(0x6a4a33)); const pl = new T.Mesh(new T.SphereGeometry(0.28, 10, 8), v3Mat(0x2f6b2e, { roughness: 0.9 })); pl.position.set(x, yr + 0.45, zr - 0.5); pl.scale.y = 0.7; g.add(pl); } }
+  // светлый плинтус по периметру
+  for (const sd of [-1, 1]) v3Box(g, 0.02, 0.08, Lh, sd * (W / 2 - 0.01), 0.04, zBack / 2, v3Mat(0xe6e2dc));
 }
 // LED-экран (если он есть на этой площадке)
 function v3Screen3D(g, R, sTop) {
