@@ -432,7 +432,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.62</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.63</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -2768,11 +2768,51 @@ function remState(){ const m=MED(), order=remOrder(), names={}, files={};
   for(const k of order){ const c=m.cells[k]; names[k]=c.name||String(c.file).replace(/\.[^.]+$/,''); files[k]=c.file }
   const live=Object.values(ML).map(x=>x.key).filter(k=>order.includes(k));
   if(REM.cur&&!live.includes(REM.cur)) REM.cur=live[live.length-1]||null; if(!REM.cur&&live.length) REM.cur=live[live.length-1];
-  let sl=null; try{ sl=slInfo() }catch(e){} let lt=null; try{ lt=remLight() }catch(e){} return {type:'state',order,names,files,live,cur:REM.cur,black:!!M.black,paused:!!scrPaused,master:M.master,sl,lt} }
-// в.62: пульт света на планшете — фейдеры сцен, мастер, блэкаут, номера (монтажи)
+  let sl=null; try{ sl=slInfo() }catch(e){} let lt=null; try{ lt=remLight() }catch(e){} let pg=null; try{ pg=remProg() }catch(e){} return {type:'state',order,names,files,live,cur:REM.cur,black:!!M.black,paused:!!scrPaused,master:M.master,sl,lt,pg} }
+// в.63: пульт света на планшете — фейдеры сцен, мастер, блэкаут, номера (монтажи)
 function remLight(){ const pbs=show.playbacks.map((pb,i)=>{ const r=rt(pb); return {i,name:pb.name,n:pb.cues.length,cur:r.cur,cue:(pb.cues[r.cur]||{}).name||'',lv:Math.round(r.level*100),fl:!!r.flash,mode:pb.mode} });
   const r=curRec(), tl={mode:TL.mode,t:Math.round((TL.mode==='play'?nowT():TL.pausedAt)/250)*250,dur:r?tlTotal():0};
   return {pbs,gm:Math.round(gm*100),bo:!!blackout,full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl} }
+// в.63: программер с планшета (макет «Просто Свет — планшет»: Цвет / Позиция / Луч / Эффект / Сцены)
+const RPU=[];   // «Отменить» на планшете
+function rpPush(x){ RPU.push(x||{prog:JSON.stringify(prog),fx:JSON.stringify(progFx),sel:[...sel]}); if(RPU.length>40) RPU.shift() }
+const RP_SKIP=/не трогать|сброс|сегмент|фон:|макрос|эффект|режим|скорость реж|управлен/i;
+function remProg(){ let R=null; try{ R=v3Data().room }catch(e){}
+  const fx=show.fixtures.map(f=>{ let c=null, k='par'; try{ c=headCfg(f); k=v3Kind(f) }catch(e){} return {id:f.id,name:f.name,k,x:c?+c.x.toFixed(2):0,y:c?+c.y.toFixed(2):3,z:c?+c.z.toFixed(2):2,h:attrsOf(f).some(a=>a.k==='pan')} });
+  const live={}; for(const f of show.fixtures){ const v=finalVals[f.id]||{}, w=v.white||0; let hit=null;
+    if(v.pan!=null){ try{ const c=headCfg(f); if(c&&R){ const h=headHit(c,v.pan,v.tilt,R); if(h) hit=[+h.x.toFixed(2),+h.z.toFixed(2)] } }catch(e){} }
+    const rgb='red' in v?[Math.min(1,(v.red||0)+w*.8),Math.min(1,(v.green||0)+w*.8),Math.min(1,(v.blue||0)+w*.8)]:null;
+    live[f.id]=[Math.round((v.dim||0)*100)/100, rgb?rgb.map(x=>Math.round(x*100)/100):null, hit, v.zoom!=null?Math.round(v.zoom*100)/100:null] }
+  const sf=selFix(), ak=new Map(); for(const f of sf) for(const a of attrsOf(f)) if(ATTR[a.a]&&ATTR[a.a].g==='beam'&&!(a.a==='raw'&&RP_SKIP.test(a.label))&&!ak.has(a.k)) ak.set(a.k,a);
+  const attrs=[...ak.values()].map(a=>({k:a.k,l:a.label,v:Math.round(curVal(a.k)*100)/100}));
+  const pal=show.palettes.filter(p=>p.g==='col').map(p=>{ const v=p.vals._||Object.values(p.vals)[0]||{}; return {id:p.id,n:p.name,c:[v.red||0,v.green||0,v.blue||0]} });
+  return {room:R?{w:R.stageW,d:R.stageD,h:R.stageH}:{w:10,d:6,h:.9},fx,live,sel:[...sel],groups:show.groups.map(g=>({id:g.id,n:g.name,ids:g.ids})),attrs,
+    dim:sf.length?Math.round(curVal('dim')*100)/100:0, pfx:progFx.map(x=>({id:x.id,t:x.type,n:FXT[x.type]?FXT[x.type].n:x.type,sp:x.speed,sz:x.size,c:x.fixtures.length})),
+    np:Object.keys(prog).length, pal, pts:show.tabPoints||[], undo:RPU.length, fxt:Object.keys(FXT).map(k=>[k,FXT[k].n]) } }
+function rpCol(m){ const sf=selFix(); if(!sf.length) return; rpPush();
+  for(const f of sf){ const ks=attrsOf(f).map(a=>a.k), o=(prog[f.id]||(prog[f.id]={}));
+    if(ks.includes('red')){ o.red=m.r; o.green=m.g; o.blue=m.b; if(ks.includes('white')) o.white=m.w||0; if(ks.includes('amber')) o.amber=m.a||0; if(ks.includes('uv')) o.uv=m.u||0 }
+    else { const ci=attrsOf(f).find(a=>a.a==='raw'&&/CTO|тёпл|темп/i.test(a.label)); if(ci&&m.cto!=null) o[ci.k]=m.cto }
+    if((o.dim??finalVals[f.id]?.dim??0)<.05) o.dim=REM.lastDim||1 }
+  updProgInfo() }
+function rpAim(m){ const hs=heads(); if(!hs.length) return 0; rpPush(); const R=v3Data().room, n=hs.length;
+  const order=hs.map(f=>({f,x:(headCfg(f)||{}).x||0})).sort((a,b)=>b.x-a.x);
+  let miss=0; order.forEach((o,i)=>{ const f=o.f, p=headCfg(f); const off=m.fan&&n>1?((n-1)/2-i)*Math.min(1.6,(R.stageW*.8)/(n-1)):0;
+    const T={x:Math.max(-R.stageW/2,Math.min(R.stageW/2,m.x+off)),z:m.z}, cur={pan:prog[f.id]?.pan??finalVals[f.id]?.pan??.5,tilt:prog[f.id]?.tilt??finalVals[f.id]?.tilt??.5};
+    const r=headAimC(p,T,cur,R); if(!r||r.far>.3) miss++; if(!r) return; const q=(prog[f.id]||(prog[f.id]={})); q.pan=r.pan; q.tilt=r.tilt;
+    if(q.dim==null&&(finalVals[f.id]?.dim??0)<.05) q.dim=REM.lastDim||1 });
+  updProgInfo(); return miss }
+function rpRec(m){ if(!Object.keys(prog).length&&!progFx.length){ toast('Нечего записывать: выберите приборы и настройте свет.'); return }
+  const pb=show.playbacks[+m.i]; if(!pb) return; const s=snapshotProg(), r=rt(pb), cue={name:(m.name||'').trim()||('Сцена '+(pb.cues.length+1)),fade:pb.fade??1,values:s.values,fx:s.fx};
+  let at=pb.cues.length, how='в конец';
+  if(m.how==='after'&&pb.cues.length){ at=Math.max(r.cur,0)+1; how='после текущей' }
+  if(m.how==='replace'&&pb.cues.length){ at=Math.max(r.cur,0); RPU.push({rec:pb.id,at,old:pb.cues[at]}); pb.cues[at]=cue; how='вместо текущей' }
+  else { pb.cues.splice(at,0,cue); RPU.push({rec:pb.id,at,old:null}) }
+  if(/^Фейдер \d+$/.test(pb.name)&&m.name) pb.name=m.name;
+  show.example=false; save(); pbDirty=true; try{renderPbs()}catch(e){} toast(`С планшета записано: «${pb.name}», сцена ${at+1} (${how}).`) }
+function rpUndo(){ const x=RPU.pop(); if(!x) return;
+  if(x.rec){ const pb=show.playbacks.find(p=>p.id===x.rec); if(pb){ if(x.old) pb.cues[x.at]=x.old; else pb.cues.splice(x.at,1); save(); pbDirty=true; try{renderPbs()}catch(e){} toast('Запись сцены отменена.') } return }
+  prog=JSON.parse(x.prog); progFx=JSON.parse(x.fx); sel.clear(); x.sel.forEach(id=>sel.add(id)); selChanged() }
 function remPbGo(pb){ go(pb) }   // (в remCmd имя go занято переходом экрана)
 function remPbLevel(i,v){ const pb=show.playbacks[i]; if(!pb) return; const r=rt(pb), was=r.level; r.level=Math.max(0,Math.min(1,v));
   if(was===0&&r.level>0){ r.ts=performance.now(); if(r.cur<0){r.cur=0;r.prev=null;r.fd=0} } lastPb=pb; updPbLive(); try{midiOut('pb:'+i,r.level)}catch(e){} }
@@ -2804,7 +2844,22 @@ function remCmd(m){ const order=remOrder(); let i=order.indexOf(REM.cur);
     case 'tlSel': if(TLS.some(t=>t.id===m.id)) selectTL(m.id,true); break;
     case 'tlPlay': if(TL.mode==='pause') pauseResume(); else if(TL.mode!=='play') $('#pStart').click(); break;
     case 'tlPause': if(TL.mode==='play') pauseResume(); break;
-    case 'tlStop': $('#pStop').click(); break; }
+    case 'tlStop': $('#pStop').click(); break;
+    case 'pSel': { rpPush(); if(m.how!=='add'&&m.how!=='toggle') sel.clear(); for(const id of m.ids||[]){ if(m.how==='toggle'&&sel.has(id)) sel.delete(id); else if(fixById(id)) sel.add(id) } selChanged(); break }
+    case 'pCol': rpCol(m); renderProg(); break;
+    case 'pDim': { if(!sel.size) break; if(!m.drag) rpPush(); const v=Math.max(0,Math.min(1,+m.v||0)); REM.lastDim=v||REM.lastDim; setProg('dim',v); renderProg(); break }
+    case 'pAim': { const miss=rpAim(m); renderProg(); if(miss) toast('Часть голов не дотягивается до этой точки.'); break }
+    case 'pAttr': { if(!sel.size) break; if(!m.drag) rpPush(); setProg(m.k,Math.max(0,Math.min(1,+m.v||0))); renderProg(); break }
+    case 'pFx': { const ids=[...sel]; if(!ids.length||!FXT[m.t]) break; rpPush(); progFx.push({id:uid(),type:m.t,fixtures:ids,speed:FXT[m.t].speed,size:FXT[m.t].size,spread:FXT[m.t].spread});
+      if(FXT[m.t].g==='int') for(const id of ids){ if((prog[id]?.dim??finalVals[id]?.dim??0)<.05) (prog[id]||(prog[id]={})).dim=1 } renderProg(); break }
+    case 'pFxSet': { const x=progFx.find(q=>q.id===m.id); if(x){ x[m.k]=m.k==='speed'?Math.max(1,Math.min(400,+m.v||1)):Math.max(0,Math.min(1,+m.v||0)) } renderProg(); break }
+    case 'pFxDel': rpPush(); progFx=progFx.filter(q=>q.id!==m.id); renderProg(); break;
+    case 'pClear': rpPush(); prog={}; progFx=[]; renderProg(); break;
+    case 'pUndo': rpUndo(); renderProg(); break;
+    case 'pRec': rpRec(m); break;
+    case 'pPalSave': { const v={red:+m.r||0,green:+m.g||0,blue:+m.b||0}; show.palettes.push({id:uid(),name:(m.name||'Мой цвет').slice(0,30),g:'col',vals:{_:v}}); save(); try{renderProg()}catch(e){} break }
+    case 'pPtSave': { show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); show.tabPoints.push({n:(m.name||'Точка').slice(0,24),x:+m.x||0,z:+m.z||0}); save(); break }
+    case 'pPtDel': show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); save(); break; }
   setTimeout(()=>remSend(),30) }
 function remUi(){ try{ remUi0() }finally{ const b=$('#mRemote'), box=$('#remBox'), b2=$('#slRemote'), box2=$('#slRemBox'); if(b&&b2){ b2.classList.toggle('primary',REM.on); b2.textContent=b.textContent } if(box&&box2){ box2.hidden=box.hidden; box2.innerHTML=box.innerHTML } } }
 function remUi0(){ const b=$('#mRemote'); if(!b) return; const ok=REM.ws&&REM.ws.readyState===1;
@@ -3270,7 +3325,7 @@ $('#slFrom').onkeydown=e=>{ if(e.key==='Enter') $('#slFromGo').click() };
 $('#slRemote').onclick=()=>remSet(!REM.on);
 // режим «Шоу»: только большие кнопки
 function smSet(on){ $('#showMode').hidden=!on; slLastKey=''; smKey=''; try{ if(document.activeElement) document.activeElement.blur() }catch(e){} }
-// в.62: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
+// в.63: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
 let smKey='';
 function smJump(t){ if(TL.mode==='rec'||!tlTotal()) return; t=clamp(t,0,tlTotal()-200); const playing=TL.mode==='play';
   seek(t); if(playing){ TL.t0=performance.now()-t; if(TL.audio){ TL.audio.currentTime=t/1000; TL.audio.play().catch(()=>{}) } } else TL.mode=TL.mode==='idle'?'pause':TL.mode; uiPlay(); slLastKey='' }
@@ -4038,7 +4093,7 @@ async function pruneOld(incoming){ const best={}; for(const t of TLS.concat(inco
   for(const n of dropM){ try{ await IDB.del('mf:'+n) }catch(e){} try{ for(const k of [...MSTORED]) if(k.startsWith(n+'|')) MSTORED.delete(k) }catch(e){} MF.delete(n); try{ MED().bin=MED().bin.filter(b=>b.file!==n) }catch(e){} }
   TLS=TLS.filter(t=>!old.includes(t)); if(curTL&&!TLS.some(t=>t.id===curTL)) curTL=null; saveTLS(); renderTLList();
   return old.length }
-// в.62: готовый световой номер (timeline.json): добавляется к открытому шоу, приборы ищутся по линии и адресу DMX, как при импорте сцен из Titan. Шоу, фейдеры и экран не трогаются.
+// в.63: готовый световой номер (timeline.json): добавляется к открытому шоу, приборы ищутся по линии и адресу DMX, как при импорте сцен из Titan. Шоу, фейдеры и экран не трогаются.
 function importLightTL(D){ if(!D||D.kind!=='svet-timeline'||!Array.isArray(D.blocks)) throw new Error('это не световой номер');
   const miss=new Set(); const fxc=x=>({id:uid(),type:x.type,fixtures:x.fx.map(k=>{const f=t81Fix(k); if(!f) miss.add(k); return f}).filter(Boolean).map(f=>f.id),speed:x.speed,size:x.size,spread:x.spread,t0:x.t0||0});
   const light=D.blocks.map(b=>{ const values={}; for(const k in b.v){ const f=t81Fix(k); if(!f){miss.add(k);continue} const o=t81Vals(f,b.v[k]); if(Object.keys(o).length) values[f.id]=o }
