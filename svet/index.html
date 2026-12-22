@@ -432,7 +432,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.60</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.61</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -2173,7 +2173,7 @@ $('#fileBtn').onclick=()=>{
   $('#mLoad').onclick=()=>{try{loadShow(fixShow(JSON.parse($('#mTxt').value)));$('#modal').hidden=true}catch(e){toast('Текст не похож на шоу: '+e.message)}};
 };
 $('#modal').onclick=e=>{if(e.target.id==='modal') $('#modal').hidden=true};
-$('#fileIn').onchange=async e=>{const f=e.target.files[0]; if(!f) return; if(/\.zip$/i.test(f.name)){ try{ await importPack(f); $('#modal').hidden=true }catch(err){ toast('Архив не открылся: '+err.message,7000) } e.target.value=''; return } try{loadShow(fixShow(JSON.parse(await f.text())));$('#modal').hidden=true;toast('Шоу «'+f.name+'» открыто.')}catch(err){toast('Файл не открылся: '+err.message)} e.target.value=''};
+$('#fileIn').onchange=async e=>{const f=e.target.files[0]; if(!f) return; if(/\.zip$/i.test(f.name)){ try{ await importPack(f); $('#modal').hidden=true }catch(err){ toast('Архив не открылся: '+err.message,7000) } e.target.value=''; return } try{ const J=JSON.parse(await f.text()); if(J&&J.kind==='svet-timeline'){ const r=importLightTL(J); $('#modal').hidden=true; toast(`Световой номер «${J.name}» добавлен: ${r.n} сцен. Подключите фонограмму «${J.audio}».`+(r.miss.length?` Не нашлись приборы: ${r.miss.join(', ')}.`:''),9000) } else { loadShow(fixShow(J));$('#modal').hidden=true;toast('Шоу «'+f.name+'» открыто.') } }catch(err){toast('Файл не открылся: '+err.message)} e.target.value=''};
 function loadShow(s){ try{ if(Array.isArray(s.timelines)){ mergeTimelines(s.timelines); delete s.timelines } if(s.timeline&&s.timeline.events){ mergeTimelines([legacyTL(s.timeline)]); delete s.timeline } }catch(e){}  if(typeof TL!=='undefined'&&TL.mode!=='idle'){try{TL.audio&&TL.audio.pause()}catch(e){} TL.mode='idle'} show=s; prog={}; progFx=[]; sel.clear(); for(const k in RT) delete RT[k]; lastPb=null; save(); renderAll()}
 
 // ---------- MIDI-пульт ----------
@@ -3253,7 +3253,7 @@ $('#slFrom').onkeydown=e=>{ if(e.key==='Enter') $('#slFromGo').click() };
 $('#slRemote').onclick=()=>remSet(!REM.on);
 // режим «Шоу»: только большие кнопки
 function smSet(on){ $('#showMode').hidden=!on; slLastKey=''; smKey=''; try{ if(document.activeElement) document.activeElement.blur() }catch(e){} }
-// в.60: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
+// в.61: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
 let smKey='';
 function smJump(t){ if(TL.mode==='rec'||!tlTotal()) return; t=clamp(t,0,tlTotal()-200); const playing=TL.mode==='play';
   seek(t); if(playing){ TL.t0=performance.now()-t; if(TL.audio){ TL.audio.currentTime=t/1000; TL.audio.play().catch(()=>{}) } } else TL.mode=TL.mode==='idle'?'pause':TL.mode; uiPlay(); slLastKey='' }
@@ -4021,7 +4021,22 @@ async function pruneOld(incoming){ const best={}; for(const t of TLS.concat(inco
   for(const n of dropM){ try{ await IDB.del('mf:'+n) }catch(e){} try{ for(const k of [...MSTORED]) if(k.startsWith(n+'|')) MSTORED.delete(k) }catch(e){} MF.delete(n); try{ MED().bin=MED().bin.filter(b=>b.file!==n) }catch(e){} }
   TLS=TLS.filter(t=>!old.includes(t)); if(curTL&&!TLS.some(t=>t.id===curTL)) curTL=null; saveTLS(); renderTLList();
   return old.length }
-async function importPack(file){ toast('Открываю архив…',30000); const ents=await ZIP.read(file), sj=ents.find(e=>e.name==='show.json'); if(!sj) throw new Error('в архиве нет show.json');
+// в.61: готовый световой номер (timeline.json): добавляется к открытому шоу, приборы ищутся по линии и адресу DMX, как при импорте сцен из Titan. Шоу, фейдеры и экран не трогаются.
+function importLightTL(D){ if(!D||D.kind!=='svet-timeline'||!Array.isArray(D.blocks)) throw new Error('это не световой номер');
+  const miss=new Set(); const fxc=x=>({id:uid(),type:x.type,fixtures:x.fx.map(k=>{const f=t81Fix(k); if(!f) miss.add(k); return f}).filter(Boolean).map(f=>f.id),speed:x.speed,size:x.size,spread:x.spread,t0:x.t0||0});
+  const light=D.blocks.map(b=>{ const values={}; for(const k in b.v){ const f=t81Fix(k); if(!f){miss.add(k);continue} const o=t81Vals(f,b.v[k]); if(Object.keys(o).length) values[f.id]=o }
+    return {id:uid(),start:b.s,end:b.e,name:b.n,values,fx:(b.fx||[]).map(fxc).filter(x=>x.fixtures.length),fade:b.f} });
+  const old=TLS.filter(t=>t.name===D.name); if(old.length&&confirm(`Номер «${D.name}» уже есть. Заменить его новой версией?`)) TLS=TLS.filter(t=>t.name!==D.name);
+  const rec={id:uid(),name:D.name,type:'edit',created:Date.now(),dur:D.dur,audioName:D.audio,events:[],markers:(D.markers||[]).map(m=>({id:uid(),t:m.t,name:m.n})),tracks:{light,layers:{}}};
+  TLS.push(rec); curTL=rec.id; saveTLS(); try{ renderTLList(); uiPlay() }catch(e){}
+  return {n:light.length,miss:[...miss]} }
+async function importPack(file){ toast('Открываю архив…',30000); const ents=await ZIP.read(file), tj=ents.find(e=>e.name==='timeline.json');
+  if(tj){ const D=JSON.parse(await tj.blob.text()); let afail=0;
+    for(const a of ents.filter(e=>e.name.startsWith('audio/'))){ const f=new File([a.blob],a.name.slice(6)); AMEM.set(f.name,f); try{ await IDB.set('audio:'+f.name,f) }catch(e){ afail++ } }
+    const r=importLightTL(D); const rec=curRec(); if(rec&&rec.audioName){ TL.audioName=null; restoreAudio(rec.audioName) }
+    try{ openTab('edit') }catch(e){}
+    toast(`Световой номер «${D.name}» добавлен: ${r.n} сцен, музыка подключена. Ваше шоу, фейдеры и экран не тронуты.`+(r.miss.length?` Не нашлись приборы по адресам: ${r.miss.join(', ')}.`:'')+(afail?' Музыка играет до закрытия программы (браузеру не хватило места).':''),10000); return }
+  const sj=ents.find(e=>e.name==='show.json'); if(!sj) throw new Error('в архиве нет show.json');
   const media=ents.filter(e=>e.name.startsWith('media/')).map(e=>new File([e.blob],e.name.slice(6))), aud=ents.filter(e=>e.name.startsWith('audio/'));
   const s=fixShow(JSON.parse(await sj.blob.text()));
   let pruned=0; try{ pruned=await pruneOld(Array.isArray(s.timelines)?s.timelines:[]) }catch(e){}
