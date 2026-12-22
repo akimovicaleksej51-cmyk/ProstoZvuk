@@ -2772,7 +2772,7 @@ function remState(){ const m=MED(), order=remOrder(), names={}, files={};
 // в.63: пульт света на планшете — фейдеры сцен, мастер, блэкаут, номера (монтажи)
 function remLight(){ const pbs=show.playbacks.map((pb,i)=>{ const r=rt(pb); return {i,name:pb.name,n:pb.cues.length,cur:r.cur,cue:(pb.cues[r.cur]||{}).name||'',lv:Math.round(r.level*100),fl:!!r.flash,mode:pb.mode} });
   const r=curRec(), tl={mode:TL.mode,t:Math.round((TL.mode==='play'?nowT():TL.pausedAt)/250)*250,dur:r?tlTotal():0};
-  return {pbs,gm:Math.round(gm*100),bo:!!blackout,full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl} }
+  return {pbs,gm:Math.round(gm*100),bo:!!blackout,sb:(typeof standby!=='undefined'&&standby),full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl} }
 // в.63: программер с планшета (макет «Просто Свет — планшет»: Цвет / Позиция / Луч / Эффект / Сцены)
 const RPU=[];   // «Отменить» на планшете
 function rpPush(x){ RPU.push(x||{prog:JSON.stringify(prog),fx:JSON.stringify(progFx),sel:[...sel]}); if(RPU.length>40) RPU.shift() }
@@ -2857,6 +2857,7 @@ function remCmd(m){ const order=remOrder(); let i=order.indexOf(REM.cur);
     case 'pClear': rpPush(); prog={}; progFx=[]; renderProg(); break;
     case 'pUndo': rpUndo(); renderProg(); break;
     case 'pRec': rpRec(m); break;
+    case 'standby': $('#standbyBtn').click(); break;
     case 'pPalSave': { const v={red:+m.r||0,green:+m.g||0,blue:+m.b||0}; show.palettes.push({id:uid(),name:(m.name||'Мой цвет').slice(0,30),g:'col',vals:{_:v}}); save(); try{renderProg()}catch(e){} break }
     case 'pPtSave': { show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); show.tabPoints.push({n:(m.name||'Точка').slice(0,24),x:+m.x||0,z:+m.z||0}); save(); break }
     case 'pPtDel': show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); save(); break; }
