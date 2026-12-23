@@ -144,7 +144,12 @@ def _fetch_one(url, rel, check, when):
         req = urllib.request.Request(SITE + url + '?t=' + str(int(__import__('time').time())), headers={'Cache-Control': 'no-cache', 'User-Agent': 'ProstoSvet-pult'})
         body = urllib.request.urlopen(req, timeout=8).read()
     except Exception:
-        return False
+        # на Mac у Python часто нет своих сертификатов — тогда качаем системным curl (проверка сертификата остаётся)
+        try:
+            import subprocess
+            body = subprocess.run(['curl', '-fsSL', '--max-time', '10', SITE + url + '?t=' + str(int(__import__('time').time()))], capture_output=True, timeout=15).stdout
+        except Exception:
+            return False
     if len(body) < 1000: return False
     if check == 'py':
         try: compile(body.decode('utf-8'), rel, 'exec')       # битый файл не ставим
