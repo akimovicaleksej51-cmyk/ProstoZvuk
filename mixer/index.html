@@ -102,10 +102,21 @@ canvas.mini{width:100%;height:32px;border-radius:7px;background:#121317;border:1
 @media (max-height:720px){.top{height:48px}.top .btn,.mg{padding-top:7px;padding-bottom:7px}#connbar{padding:5px 10px;font-size:13px}#connbar .btn{padding:6px 12px}.tabs{height:54px;padding:4px 8px 6px}.tab small{font-size:9.5px}
   .strips,.fixed{padding-top:5px;padding-bottom:4px}.st{gap:4px;padding:4px}.st canvas.mini,.st .fxd,.st .lowhide{display:none}.st .b{padding-top:7px;padding-bottom:7px;font-size:12px}.st .selb{font-size:11px}.st .fxb{font-size:10.5px}#eq{height:180px}.card{padding:8px 10px}}
 @media (max-height:600px){.name{min-height:25px;padding:4px 2px}.st{gap:3px}.st .b{padding-top:5px;padding-bottom:5px}.dyn span{padding:2px 0}}
+/* шоу, код, снимки, личные мониторы, поиск свиста */
+body.live #bSave,body.live .ph48{display:none}
+#livePill{background:#e5483a;color:#fff;border-radius:999px;padding:5px 11px;font-weight:700;font-size:12px;white-space:nowrap}#livePill.hidden{display:none}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.tools .btn{text-align:center;padding:14px 8px;font-weight:600;line-height:1.25;white-space:normal}
+.big{width:min(760px,94vw)!important;max-width:none!important;max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.dg{border:1px solid #33343c;border-radius:10px;margin-bottom:8px;overflow:hidden}.dg>.t{display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer}.dg .ck{width:26px;height:26px;border-radius:7px;border:2px solid #6b6c74;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800}.dg.on .ck{background:#2f8f58;border-color:#2f8f58;color:#fff}
+.dg .l{border-top:1px solid #2a2b31;padding:4px 12px 8px 50px;font-size:13px}.dg .l div{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.dg .l span:last-child{color:#b9b9c0;text-align:right;white-space:nowrap}.dg .l b{color:#ffd84a;font-weight:600}
+.qr{background:#fff;padding:12px;border-radius:12px;display:inline-block;line-height:0}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.kp div{height:58px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#24252b;font-size:22px;font-weight:600;cursor:pointer}
+.fbr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #2a2b31}.fbr b{font-size:18px;min-width:92px}.fbr .sub{flex:1}
 </style></head><body>
 <div id="app">
   <div class="top">
     <div class="pill" id="conn"><span class="dot" id="cdot"></span><b id="cmodel">Пульт</b><span id="ctext" class="sub">поиск…</span></div>
+    <span id="livePill" class="hidden">Идёт шоу</span>
     <div class="pill" id="presetPill">Пресет: <b id="presetName">—</b></div>
     <div class="btn" id="bSave">Сохранить пресет</div><div class="btn" id="bPresets">Пресеты ▾</div>
     <div style="flex:1"></div>
@@ -204,15 +215,26 @@ function setP(a,v,{noUndo=false}={}){
 function undo(){ const u=UNDO.pop(); if(!u){toast('Нечего отменять');return} if(u.old===undefined){toast('Нечего отменять');return}
   P[u.a]=u.old; fire(u.a); send({type:'set',a:u.a,v:[u.old],t:typeOf(u.a)}); toast('Отменено') }
 // ---- связь с мостом ----
-let ws=null, ME=null, DEMO=false, online=false;
+let ws=null, ME=null, DEMO=false, online=false, SHOW=false;
+// код доступа: внутри планшета «Просто Свет» приходит от него, отдельно — спрашиваем один раз и запоминаем
+let TOK=''; { const h=location.hash.match(/t=([0-9a-f]+)/); try{ TOK=h?h[1]:localStorage.getItem('pultTok')||''; if(h) history.replaceState(null,'',location.pathname) }catch(e){} }
+let PINOV=null;
+function gotAuth(m){ if(m.ok){ TOK=m.token; try{ localStorage.setItem('pultTok',TOK) }catch(e){} if(PINOV){ PINOV.remove(); PINOV=null } requestAll(); send({type:'presets'}); return }
+  if(m.need&&TOK&&!PINOV){ send({type:'auth',token:TOK}); return }
+  if(m.old){ TOK=''; try{ localStorage.removeItem('pultTok') }catch(e){} }
+  if(!PINOV){ let v=''; document.querySelectorAll('.ov').forEach(o=>o.remove()); CONN_OPEN=false; PINOV=overlay('<div class="h"><span>Код пульта</span></div><div class="sub" id="pm">Код поставлен в программе «Просто Свет» на ноутбуке.</div><div id="pv" style="height:40px;font-size:30px;letter-spacing:10px;text-align:center"></div><div class="kp">'+['1','2','3','4','5','6','7','8','9','⌫','0','ОК'].map(x=>`<div data-k="${x}">${x}</div>`).join('')+'</div>');
+    PINOV.onclick=e=>{ const k=e.target.dataset&&e.target.dataset.k; if(!k) return; if(k==='⌫') v=v.slice(0,-1); else if(k==='ОК'){ if(v.length>=4) send({type:'auth',pin:v}); v='' } else if(v.length<12) v+=k; PINOV.querySelector('#pv').textContent='•'.repeat(v.length) } }
+  if(!m.need&&!m.old) PINOV.querySelector('#pm').textContent=m.wait?'Слишком много попыток. Подождите '+m.wait+' с.':'Код не подошёл, попробуйте ещё раз.' }
 function send(o){ if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)) }
 function connect(){
   if(location.protocol==='file:'){ startDemo(); return }
   try{ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws') }catch(e){ setTimeout(connect,2000); return }
-  ws.onopen=()=>{ setConn('wait','мост на связи, жду пульт…'); requestAll(); send({type:'presets'}) };
+  ws.onopen=()=>{ if(TOK) send({type:'auth',token:TOK}); setConn('wait','мост на связи, жду пульт…'); requestAll(); send({type:'presets'}) };
   ws.onclose=()=>{ setConn('bad','нет связи с мостом'); ws=null; online=false; LASTST=null; updConnBar(); setTimeout(connect,2000) };
   ws.onmessage=e=>{ const m=JSON.parse(e.data);
-    if(m.type==='status'){ if(m.you) ME=m.you; const was=online; online=m.online; STATUS_IP=m.ip||''; LASTST=m; updConnBar(); if(CONN_OPEN) drawConn();
+    if(m.type==='auth'){ gotAuth(m); return }
+    if(/^(snap|mons)/.test(m.type)){ onTool(m); return }
+    if(m.type==='status'){ SHOW=!!m.show; document.body.classList.toggle('live',SHOW); $('#livePill').classList.toggle('hidden',!SHOW); if(m.you) ME=m.you; const was=online; online=m.online; STATUS_IP=m.ip||''; LASTST=m; updConnBar(); if(CONN_OPEN) drawConn();
       if(m.x32!==undefined&&(!!m.x32!==X32||(m.v||1)!==BRV)){ X32=!!m.x32; BRV=m.v||1; MODEL.nbus=X2()?16:6; if(X2()){ LAYER=LAYER==='send'?'main':LAYER } buildTabs(); buildStrips(); requestAll(); if(X32&&BRV<2) toast('Для мониторов и схемы X32 закройте окно «Пульт микшера» на ноутбуке и запустите ярлык «Просто Свет» ещё раз') }
       if(m.info&&m.info.model) setModel(m.info.model);
       setConn(m.online?'ok':'wait', m.online?(m.info.name||m.ip||''):(m.ip?'пульт не отвечает ('+m.ip+')':'ищу пульт в сети…'));
@@ -281,7 +303,7 @@ function buildTabs(){ const el=$('#tabs'); el.innerHTML='';
   layers().forEach(t=>{ const d=document.createElement('div'); d.className='tab'+(t.send?' send':'')+(LAYER===t.id?' on':''); d.innerHTML=`${t.t}<small>${t.s}</small>`;
     d.onclick=()=>{ if(t.id==='send'){ chooseSendBus(); return } if(t.id==='sch'){ openScheme(); return } if(t.id==='set'){ openSettings(); return } LAYER=t.id; SENDFX=0; buildTabs(); buildStrips() }; el.appendChild(d) }) }
 function chooseSendBus(){
-  if(X2()){ const all=monList(); menu('Чей монитор настраиваем?',all.map(b=>[busName(b)+(jackOf(b)?'  ·  '+jackOf(b):''),()=>openMix(b)])); return }
+  if(X2()){ const all=monList(); menu('Чей монитор настраиваем?',all.map(b=>[busName(b)+(jackOf(b)?'  ·  '+jackOf(b):''),()=>openMix(b)]).concat([['📱 Дать артисту управлять своим монитором с телефона',()=>openMons()]])); return }
   const items=[]; [CFG.pairA,CFG.pairB].filter((p,i,a)=>a.indexOf(p)===i).forEach(p=>items.push([nameOf('/bus/'+p)||('Выход '+p+'–'+(p+1))+' (пара)',()=>{SENDBUS=p;SENDFX=0;LAYER='send';buildTabs();buildStrips()}])); for(let b=1;b<=MODEL.nbus;b++) if(!CFG.hideBus.includes(b)) items.push([busName(b),()=>{SENDBUS=b;SENDFX=0;LAYER='send';buildTabs();buildStrips()}]);
   menu('Чей микс строим фейдерами?',items) }
 function stripList(){
@@ -563,7 +585,7 @@ function paneComp(pane,o){ const b=o.base; const t=document.createElement('div')
 function paneIn(pane,o){ const h='/headamp/'+pad2(o.n);
   row(pane,'Усиление',h+'/gain',{fmt:x=>(x*72-12).toFixed(1)+' дБ',color:'#e0a23a'});
   const t=document.createElement('div'); t.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:6px 0'; pane.appendChild(t);
-  toggle(t,'+48 В (фантом)',h+'/phantom',{warn:true,confirmMsg:'Включить фантомное питание +48 В на канале '+o.n+'? Нужно только для конденсаторных микрофонов. Перед включением уберите громкость канала.'});
+  toggle(t,'+48 В (фантом)',h+'/phantom',{warn:true,confirmMsg:'Включить фантомное питание +48 В на канале '+o.n+'? Нужно только для конденсаторных микрофонов. Перед включением уберите громкость канала.'}).classList.add('ph48');
   toggle(t,'Срез низа',o.base+'/preamp/hpon'); toggle(t,'Переворот фазы',o.base+'/preamp/invert');
   row(pane,'Срез ниже',o.base+'/preamp/hpf',{fmt:x=>fmtF(hpF(x)),color:'#e0603a'});
   pane.insertAdjacentHTML('beforeend','<div class="sub">Совет: усиление ставьте так, чтобы при громком пении индикатор доходил до жёлтого, но не до красного.</div>') }
@@ -600,7 +622,8 @@ function hint(id,cls,ic,title,text,act,actFn){ if(DISMISS[id]&&performance.now()
   if(h){ h.t=t; h.title=title; h.text=text; return } HINTS.unshift({id,cls,ic,title,text,act,actFn,t}); if(HINTS.length>4) HINTS.pop(); renderHints() }
 function renderHints(){ const el=$('#hints'); if(!el) return; const now=performance.now();
   for(let i=HINTS.length-1;i>=0;i--) if(now-HINTS[i].t>15000) HINTS.splice(i,1);
-  el.innerHTML='<div class="h"><span>Подсказки пульта</span><span class="sub">слушает звук</span></div>'+(HINTS.length?'':'<div class="sub">Пока всё в порядке. Если что-то начнёт перегружаться, свистеть или резать слух, здесь появится совет и кнопка, чтобы поправить.</div>');
+  el.innerHTML='<div class="h"><span>Подсказки пульта</span><span class="btn" id="hFb" style="padding:5px 10px;font-size:12px">Поиск свиста</span></div>'+(HINTS.length?'':'<div class="sub">Пока всё в порядке. Если что-то начнёт перегружаться, свистеть или резать слух, здесь появится совет и кнопка, чтобы поправить.</div>');
+  el.querySelector('#hFb').onclick=openFb;
   HINTS.forEach(h=>{ const d=document.createElement('div'); d.className='tip '+h.cls; d.innerHTML=`<span class="ic">${h.ic}</span><div><b>${esc(h.title)}</b><br>${esc(h.text)}</div>`;
     if(h.act){ const g=document.createElement('span'); g.className='go'; g.textContent=h.act; g.onclick=()=>{ h.actFn(); HINTS.splice(HINTS.indexOf(h),1); DISMISS[h.id]=performance.now()+20000; renderHints() }; d.appendChild(g) }
     const x=document.createElement('span'); x.className='x'; x.textContent='×'; x.onclick=()=>{ HINTS.splice(HINTS.indexOf(h),1); DISMISS[h.id]=performance.now()+120000; renderHints() }; d.appendChild(x); el.appendChild(d) }) }
@@ -620,9 +643,12 @@ function analyse(){ const v=RTA, n=v.length, now=performance.now(); if(!n) retur
   // заводка: узкий пик, который выделяется над соседями и держится
   let best=-1,bestP=0;
   for(let i=6;i<n-3;i++){ let s=0,k=0; for(let j=i-5;j<=i+5;j++){ if(Math.abs(j-i)>1){ s+=v[j]; k++ } } const prom=v[i]-s/k; if(v[i]>-35&&prom>13&&prom>bestP){ bestP=prom; best=i } }
+  // у ноты есть обертоны (октава, квинта выше), у свиста — почти чистый тон: такие пики пропускаем
+  if(best>=0){ const near=d=>{ let m=-99; for(let j=best+d-1;j<=best+d+1;j++) if(j>=3&&j<n-3) m=Math.max(m,v[j]-(v[j-3]+v[j+3])/2); return m }, lv=d=>v[best+d]??-99;
+    if([10,-10,16].some(d=>near(d)>9&&lv(d)>v[best]-14)) best=-1 }
   for(const k in peakHist) if(Math.abs(k-best)>1) delete peakHist[k];
-  if(best>=0){ peakHist[best]=peakHist[best]||now; if(now-peakHist[best]>1200){ const f=20*Math.pow(1000,best/(n-1)); FB={f,t:now};
-      hint('fb','o','~','Похоже на заводку около '+fmtF(f),'Звук «свистит» на одной частоте. Можно вырезать узкую полосу в общем звуке.','Вырезать',()=>notchMain(f)) } }
+  if(best>=0){ peakHist[best]=peakHist[best]||now; if(now-peakHist[best]>1200){ const f=20*Math.pow(1000,best/(n-1)); FB={f,t:now}; fbLog(f,v[best]);
+      hint('fb','o','~','Похоже на заводку около '+fmtF(f),'Звук «свистит» на одной частоте. Можно вырезать узкую полосу в общем звуке или в мониторе.','Вырезать…',()=>fbWhere(f)) } }
   else if(FB&&now-FB.t>3000) FB=null;
   // сибилянты: резкие всплески 5–9 кГц относительно середины
   const band=(a,b)=>{ let s=0,k=0; for(let i=0;i<n;i++){ const f=20*Math.pow(1000,i/(n-1)); if(f>=a&&f<=b){ s+=Math.pow(10,v[i]/10); k++ } } return 10*Math.log10(s/Math.max(1,k)+1e-12) };
@@ -632,10 +658,72 @@ function analyse(){ const v=RTA, n=v.length, now=performance.now(); if(!n) retur
     hint('sib','y','S','Резкие «с» и «ш» (5–9 кГц)','Звук режет слух на шипящих.'+(o?' Срезать 7 кГц на канале «'+(nameOf(o.base)||o.def)+'».':' Выберите канал вокала и нажмите ещё раз.'),o?'Срезать':null,()=>{ eqBand(o,4,2,7000,-4,3); setP(o.base+'/eq/on',1); EQSEL=4; renderSide() }) }
 }
 let SIB=[];
-function notchMain(f){ // ищем свободную полосу эквалайзера MAIN
-  let free=null; for(let b=6;b>=1;b--){ const g=eqG(P['/lr/eq/'+b+'/g']??.5); if(Math.abs(g)<.3){ free=b; break } }
-  if(!free){ toast('На MAIN заняты все 6 полос эквалайзера — освободите одну'); return }
-  const p='/lr/eq/'+free+'/'; setP(p+'type',2); setP(p+'f',eqFx(f)); setP(p+'g',eqGx(-6)); setP(p+'q',eqQx(8)); setP('/lr/eq/on',1); toast('На MAIN вырезано '+fmtF(f)+' (−6 дБ, узко). Отменить — «↶ Отменить».') }
+const FBL=[], CUTS=[];   // что слышали и что вырезали
+function fbLog(f,l){ const now=performance.now(), x=FBL.find(q=>Math.abs(Math.log2(q.f/f))<.12); if(x){ if(now-x.t>3000) x.n++; x.t=now; x.l=Math.max(x.l,l) } else { FBL.unshift({f,l,n:1,t:now}); if(FBL.length>8) FBL.pop() } if(FBUP) FBUP() }
+function notch(base,f,where){ let nb=null, old=null;
+  for(let b=1;b<=6;b++){ const p=base+'/eq/'+b+'/', g=eqG(P[p+'g']??.5); if(g<-.3&&eqQ(P[p+'q']??.5)>4&&Math.abs(Math.log2(eqF(P[p+'f']??.5)/f))<.15) nb=b }
+  if(nb) old=eqG(P[base+'/eq/'+nb+'/g']); else for(let b=6;b>=1;b--) if(Math.abs(eqG(P[base+'/eq/'+b+'/g']??.5))<.3){ nb=b; break }
+  if(!nb){ toast('В «'+where+'» заняты все 6 полос эквалайзера — освободите одну'); return }
+  const p=base+'/eq/'+nb+'/', was=['type','f','g','q'].map(k=>[p+k,P[p+k]]).concat([[base+'/eq/on',P[base+'/eq/on']]]), g=old!=null?Math.max(-12,old-3):-6;
+  setP(p+'type',2); setP(p+'f',eqFx(f)); setP(p+'g',eqGx(g)); setP(p+'q',eqQx(8)); if(P[base+'/eq/on']!==1) setP(base+'/eq/on',1);
+  CUTS.unshift({f,g,where,was}); toast('«'+where+'»: вырезано '+fmtF(f)+' ('+String(g.toFixed(0)).replace('-','−')+' дБ, узко)'); if(FBUP) FBUP() }
+function fbWhere(f){ const L=[['Общий звук (зал)',()=>notch('/lr',f,'Общий звук')]]; (X2()?monList():Array.from({length:MODEL.nbus},(_,i)=>i+1).filter(b=>!CFG.hideBus.includes(b))).forEach(b=>L.push(['Монитор: '+busName(b),()=>notch('/bus/'+b,f,busName(b))])); menu('Где вырезать '+fmtF(f)+'?',L) }
+let FBUP=null;
+function openFb(){ document.querySelectorAll('.ov').forEach(o=>o.remove());
+  const ov=overlay('<div class="h"><span>Поиск свиста</span><span class="btn" id="fx">Закрыть</span></div><canvas id="fbc" style="width:100%;height:170px;border-radius:10px;display:block"></canvas><div class="sub" id="fbs" style="margin:8px 0"></div><div id="fbl"></div><div id="fbd"></div>'+(X32?'<div class="sub" style="margin-top:12px">Пульт показывает анализатор того источника, который выбран на самом X32 (экран METERS → RTA). Чтобы искать свист в мониторе, выберите там эту шину или включите её SOLO.</div>':''));
+  ov.querySelector('.pop').classList.add('big'); const cv=ov.querySelector('#fbc'); let iv=0;
+  const close=()=>{ clearInterval(iv); FBUP=null; ov.remove() }; ov.onclick=e=>{ if(e.target===ov) close() }; ov.querySelector('#fx').onclick=close;
+  FBUP=()=>{ const now=performance.now(), l=ov.querySelector('#fbl'), d=ov.querySelector('#fbd'); l.innerHTML=FBL.length?'':'<div class="sub">Свиста пока не слышно. Медленно поднимайте громкость микрофона: как только начнёт свистеть, частота появится здесь.</div>';
+    FBL.forEach(q=>{ const r=document.createElement('div'); r.className='fbr'; const a=Math.round((now-q.t)/1000); r.innerHTML=`<b>${fmtF(q.f)}</b><span class="sub">${a<3?'свистит сейчас':a<60?a+' с назад':Math.round(a/60)+' мин назад'}${q.n>1?' · повторялся: '+q.n:''}</span><span class="btn blue">Вырезать…</span>`; r.lastChild.onclick=()=>fbWhere(q.f); l.appendChild(r) });
+    d.innerHTML=CUTS.length?'<div class="sub" style="margin-top:14px">Что вырезано сейчас</div>':''; CUTS.forEach((c,i)=>{ const r=document.createElement('div'); r.className='fbr'; r.innerHTML=`<b>${fmtF(c.f)}</b><span class="sub">${esc(c.where)}, ${String(c.g.toFixed(0)).replace('-','−')} дБ</span><span class="btn">Вернуть</span>`; r.lastChild.onclick=()=>{ c.was.forEach(([a,v])=>{ if(v!==undefined&&P[a]!==v) setP(a,v) }); CUTS.splice(i,1); FBUP() }; d.appendChild(r) }) };
+  const draw=()=>{ if(!cv.isConnected){ close(); return } const w=cv.clientWidth,h=cv.clientHeight,k=devicePixelRatio||1; cv.width=w*k; cv.height=h*k; const g=cv.getContext('2d'); g.scale(k,k); g.fillStyle='#0e0f12'; g.fillRect(0,0,w,h); g.fillStyle='#7d7e86'; g.font='11px sans-serif'; [100,300,1000,3000,10000].forEach(f=>{ g.fillRect(eqFx(f)*w,0,1,h-16); g.fillText(fmtF(f),eqFx(f)*w-14,h-3) });
+    if(RTA_S){ const n=RTA_S.length, bw=w/n; for(let i=0;i<n;i++){ const y=Math.max(0,Math.min(1,(RTA_S[i]+80)/75))*(h-18), f=20*Math.pow(1000,i/(n-1)); g.fillStyle=FB&&Math.abs(Math.log2(f/FB.f))<.08?'#ff5b5b':'#3fb6ff'; g.fillRect(i*bw,h-18-y,bw-1,y) } }
+    ov.querySelector('#fbs').innerHTML=!RTA_S?'Анализатор пульта пока молчит.':FB?'<b style="color:#ff8a8a;font-size:16px">Свистит около '+fmtF(FB.f)+'</b>':'Слушаю…' };
+  iv=setInterval(draw,80); const t2=setInterval(()=>{ if(!FBUP){ clearInterval(t2); return } FBUP() },2000); draw(); FBUP() }
+// ================= снимок всего пульта =================
+let SNAPS=[], SNOV=null, SNBUSY='';
+const snBody=h=>{ if(SNOV&&SNOV.isConnected){ SNOV.querySelector('#sn').innerHTML=h; return SNOV.querySelector('#sn') } return null };
+function openSnaps(){ if(LASTST&&(LASTST.v||1)<3){ toast('Эта функция заработает после перезапуска: запустите на ноутбуке ярлык «Просто Свет» ещё раз'); return } if(DEMO){ toast('В демо снимков нет: нужен настоящий пульт'); return } document.querySelectorAll('.ov').forEach(o=>o.remove()); SNOV=overlay('<div class="h"><span id="snT">Снимок всего пульта</span><span class="btn" id="snX">Закрыть</span></div><div id="sn"></div>'); SNOV.querySelector('.pop').classList.add('big'); SNOV.querySelector('#snX').onclick=()=>SNOV.remove(); snHome(); send({type:'snaps'}) }
+function snHome(){ const b=snBody('<div class="sub" style="margin-bottom:10px">Запоминает весь пульт: громкости, mute, мониторы, эквалайзеры, гейты, компрессоры, эффекты, усиление, имена. Раскладку разъёмов (routing) не трогает. Сохранение на пульте ничего не меняет.</div><div style="display:flex;gap:8px;margin-bottom:14px"><input id="snN" maxlength="40" placeholder="Например: Концерт 28 декабря, после саундчека" style="flex:1"><div class="btn blue" id="snS">Сохранить всё</div></div><div class="lst" id="snL"></div>'); if(!b) return; SNOV.querySelector('#snT').textContent='Снимок всего пульта';
+  b.querySelector('#snS').onclick=()=>{ const n=b.querySelector('#snN').value.trim()||'Снимок '+new Date().toLocaleDateString('ru'); send({type:'snap_save',name:n}); snBusy('Читаю пульт',0) }; snDraw() }
+function snDraw(){ const l=SNOV&&SNOV.querySelector('#snL'); if(!l) return; l.innerHTML=SNAPS.length?'':'<div class="sub">Снимков пока нет.</div>';
+  SNAPS.forEach(x=>{ const d=document.createElement('div'); d.innerHTML=`<span><b>${esc(x.name)}</b><br><span class="sub">${esc(x.time)}${x.auto?' · сделан сам, для отмены':''}</span></span><span style="display:flex;gap:6px"><span class="btn blue" data-l>Вернуть…</span><span class="btn" data-d>🗑</span></span>`; l.appendChild(d);
+    d.querySelector('[data-l]').onclick=()=>{ send({type:'snap_diff',id:x.id}); snBusy('Сравниваю с тем, что сейчас на пульте',0) }; d.querySelector('[data-d]').onclick=()=>{ if(confirm('Удалить снимок «'+x.name+'»?')) send({type:'snap_del',id:x.id}) } }) }
+function snBusy(t,p){ snBody(`<div style="padding:34px 0;text-align:center"><b>${esc(t)}…</b><div style="height:10px;border-radius:5px;background:#24252b;margin:16px auto 8px;max-width:340px;overflow:hidden"><div style="height:100%;width:${p}%;background:#4c8dff"></div></div><span class="sub">Это несколько секунд. На пульте ничего не меняется.</span></div>`) }
+function snDiff(m){ const G=m.groups; if(!G.length){ const b=snBody('<div style="padding:30px 0;text-align:center"><b>Всё совпадает.</b><br><span class="sub">На пульте сейчас ровно то же, что в снимке «'+esc(m.name)+'».</span></div><div class="btn" id="snB" style="text-align:center">Назад</div>'); if(b) b.querySelector('#snB').onclick=snHome; return }
+  const on=new Set(G.filter(g=>!g.risk).map(g=>g.g)); const b=snBody('<div class="sub" style="margin-bottom:10px">Вот что изменится, если вернуть снимок «'+esc(m.name)+'» от '+esc(m.time)+'. '+(m.miss?'Не удалось сравнить значений: '+m.miss+' — их возврат не тронет. ':'')+'Снимите галочку с того, что трогать не надо. Нажмите на строку, чтобы увидеть подробности.</div><div id="snG"></div><div style="position:sticky;bottom:-1px;background:inherit;padding-top:10px;display:flex;gap:8px"><div class="b" id="snB" style="flex:1">Не менять ничего</div><div class="b" id="snA" style="flex:2;background:#2e5fd0;border-color:#2e5fd0"></div></div>'); if(!b) return;
+  SNOV.querySelector('#snT').textContent='Что изменится'; const box=b.querySelector('#snG');
+  const upA=()=>{ const n=G.filter(g=>on.has(g.g)).reduce((s,g)=>s+g.items.length,0); b.querySelector('#snA').textContent=n?'Вернуть на пульт · '+n:'Ничего не выбрано' };
+  G.forEach(g=>{ const d=document.createElement('div'); d.className='dg'+(on.has(g.g)?' on':''); d.innerHTML=`<div class="t"><span class="ck">${on.has(g.g)?'✓':''}</span><span style="flex:1"><b>${esc(g.t)}</b>${g.risk?' <span style="color:#ff9b8f;font-size:12px">усиление и +48 В — возможен хлопок</span>':''}<br><span class="sub">${g.items.slice(0,3).map(i=>esc(i[0])).join(', ')}${g.items.length>3?' и ещё '+(g.items.length-3):''}</span></span><span class="sub">${g.items.length} ▾</span></div>`; box.appendChild(d);
+    d.querySelector('.ck').onclick=e=>{ e.stopPropagation(); on.has(g.g)?on.delete(g.g):on.add(g.g); d.classList.toggle('on',on.has(g.g)); e.currentTarget.textContent=on.has(g.g)?'✓':''; upA() };
+    d.querySelector('.t').onclick=()=>{ const l=d.querySelector('.l'); if(l){ l.remove(); return } const q=document.createElement('div'); q.className='l'; q.innerHTML=g.items.map(i=>`<div><span>${esc(i[0])}</span><span>${esc(i[1])} → <b>${esc(i[2])}</b></span></div>`).join(''); d.appendChild(q) } });
+  upA(); b.querySelector('#snB').onclick=snHome;
+  b.querySelector('#snA').onclick=()=>{ if(!on.size) return; if(!confirm((SHOW?'ИДЁТ ШОУ. ':'')+'Записать это на пульт? Громкости изменятся сразу, скачком.')) return; send({type:'snap_apply',id:m.id,groups:[...on]}); snBody('<div style="padding:40px 0;text-align:center"><b>Возвращаю настройки на пульт и проверяю…</b></div>') } }
+function onTool(m){ if(m.type==='snaps'){ SNAPS=m.list; snDraw() } else if(m.type==='snapbusy') snBusy(m.t,m.p); else if(m.type==='snapsaved'){ toast('Снимок сохранён, значений: '+m.n+(m.miss?'. Не ответил на '+m.miss+' — скорее всего, этого нет в вашей прошивке':'')); snHome() } else if(m.type==='snapdiff') snDiff(m); else if(m.type==='snaperr'){ toast(m.t); snHome() }
+  else if(m.type==='snapdone'){ const b=snBody(`<div style="padding:22px 0;text-align:center"><b>${m.nbad?'Вернулось не всё':'Готово'}</b><br><span class="sub">Записано и проверено значений: ${m.n}.${m.nbad?' Пульт не принял: '+m.nbad+'.<br>'+m.bad.map(esc).join('<br>'):''}</span></div><div style="display:flex;gap:8px"><div class="b" id="snU" style="flex:1">Вернуть как было до этого</div><div class="b" id="snB" style="flex:1">К списку снимков</div></div>`); if(b){ b.querySelector('#snB').onclick=snHome; b.querySelector('#snU').onclick=()=>{ send({type:'snap_diff',id:m.back}); snBusy('Сравниваю',0) } } }
+  else if(m.type==='mons'){ MONS=m.list; drawMons() } }
+// ================= личные мониторы артистов =================
+let MONS=[], MNOV=null;
+function openMons(){ if(LASTST&&(LASTST.v||1)<3){ toast('Эта функция заработает после перезапуска: запустите на ноутбуке ярлык «Просто Свет» ещё раз'); return } if(DEMO){ toast('В демо личных мониторов нет: нужен настоящий пульт'); return } document.querySelectorAll('.ov').forEach(o=>o.remove()); MNOV=overlay('<div class="h"><span>Личные мониторы артистов</span><span class="btn" id="mnX">Закрыть</span></div><div class="sub" style="margin-bottom:12px">Артист открывает ссылку на своём телефоне и сам делает себе громче или тише — только в своём мониторе. Зал, чужие мониторы и остальной пульт ему недоступны. Телефон должен быть в этой же сети.</div><div id="mnL"></div><div class="btn blue" id="mnA" style="text-align:center;margin-top:12px">+ Дать доступ артисту</div>'); MNOV.querySelector('.pop').classList.add('big'); MNOV.querySelector('#mnX').onclick=()=>MNOV.remove();
+  MNOV.querySelector('#mnA').onclick=()=>{ const L=X2()?monList():Array.from({length:MODEL.nbus},(_,i)=>i+1).filter(b=>!CFG.hideBus.includes(b)); menu('Чей это монитор?',L.map(b=>[busName(b)+(jackOf(b)?'  ·  '+jackOf(b):''),()=>{ const n=prompt('Как подписать на телефоне артиста?',busName(b)); if(n===null) return; send({type:'mon_add',bus:b,name:n.trim()||busName(b),max:.75}) }])) }; drawMons(); send({type:'mons'}) }
+function drawMons(){ const l=MNOV&&MNOV.isConnected&&MNOV.querySelector('#mnL'); if(!l) return; l.innerHTML=MONS.length?'':'<div class="sub">Пока никому доступ не дан.</div>';
+  MONS.forEach(x=>{ const u=location.protocol+'//'+(/^(localhost|127\.)/.test(location.hostname)&&LASTST&&LASTST.my&&LASTST.my[0]?LASTST.my[0]+':'+location.port:location.host)+'/me?k='+x.key; const d=document.createElement('div'); d.className='fbr'; d.style.flexWrap='wrap'; d.innerHTML=`<b style="min-width:0">${esc(x.name)}</b><span class="sub">${esc(busName(x.bus))}, не громче ${fmtDb(f2db(x.max))} дБ${x.on?' · <span style="color:#5fd38a">открыт на телефоне</span>':''}</span><span class="btn" data-q>QR-код</span><span class="btn" data-d>Забрать доступ</span><div class="q" style="width:100%;text-align:center" hidden><div class="qr"></div><div class="sub" style="margin-top:8px;user-select:text;-webkit-user-select:text">${esc(u)}</div></div>`; l.appendChild(d);
+    d.querySelector('[data-q]').onclick=()=>{ const q=d.querySelector('.q'); q.hidden=!q.hidden; if(!q.hidden) q.querySelector('.qr').innerHTML=qrSvg(u,220) }; d.querySelector('[data-d]').onclick=()=>{ if(confirm('Забрать доступ у «'+x.name+'»? Ссылка перестанет работать.')) send({type:'mon_del',key:x.key}) } }) }
+// QR-код без сторонних библиотек: байтовый режим, коррекция L, версии 1–6
+function qrSvg(text,size){ const D=[...new TextEncoder().encode(text)], CAP=[19,34,55,80,108,136], EC=[7,10,15,20,26,18], BL=[1,1,1,1,1,2]; let v=1; while(v<=6&&D.length+2>CAP[v-1]) v++; if(v>6) return '';
+  const bits=[]; const put=(x,n)=>{ for(let i=n-1;i>=0;i--) bits.push(x>>i&1) }; put(4,4); put(D.length,8); D.forEach(b=>put(b,8)); const T=CAP[v-1]*8; for(let i=0;i<4&&bits.length<T;i++) bits.push(0); while(bits.length%8) bits.push(0); for(let i=0;bits.length<T;i++) put(i%2?17:236,8);
+  const cw=[]; for(let i=0;i<bits.length;i+=8) cw.push(parseInt(bits.slice(i,i+8).join(''),2));
+  const ex=[],lg=[]; let x=1; for(let i=0;i<255;i++){ ex[i]=x; lg[x]=i; x<<=1; if(x&256) x^=285 } const mul=(a,b)=>a&&b?ex[(lg[a]+lg[b])%255]:0;
+  const ne=EC[v-1]; let gen=[1]; for(let i=0;i<ne;i++){ const g=gen.concat([0]); for(let j=0;j<gen.length;j++) g[j+1]^=mul(gen[j],ex[i]); gen=g }
+  const nb=BL[v-1], len=cw.length/nb, db=[], eb=[]; for(let b=0;b<nb;b++){ const d=cw.slice(b*len,(b+1)*len), r=d.concat(Array(ne).fill(0)); for(let i=0;i<d.length;i++){ const c=r[i]; if(c) for(let j=0;j<gen.length;j++) r[i+j]^=mul(gen[j],c) } db.push(d); eb.push(r.slice(d.length)) }
+  const all=[]; for(let i=0;i<len;i++) db.forEach(d=>all.push(d[i])); for(let i=0;i<ne;i++) eb.forEach(e=>all.push(e[i]));
+  const n=17+4*v, M=Array.from({length:n},()=>Array(n).fill(null)); const set=(r,c,val)=>{ if(r>=0&&c>=0&&r<n&&c<n) M[r][c]=val?3:2 };
+  [[0,0],[0,n-7],[n-7,0]].forEach(([r,c])=>{ for(let i=-1;i<8;i++) for(let j=-1;j<8;j++) set(r+i,c+j,i>=0&&i<7&&j>=0&&j<7&&(i%6===0||j%6===0||i>1&&i<5&&j>1&&j<5)) });
+  if(v>1){ const p=n-7; for(let i=-2;i<3;i++) for(let j=-2;j<3;j++) set(p+i,p+j,Math.max(Math.abs(i),Math.abs(j))!==1) } for(let i=8;i<n-8;i++){ set(6,i,i%2===0); set(i,6,i%2===0) }
+  // формат: коррекция L, маска 0
+  let f=8<<10; for(let i=14;i>=10;i--) if(f>>i&1) f^=0x537<<(i-10); f=(8<<10|f)^0x5412; for(let i=0;i<15;i++){ const b=f>>i&1; if(i<6) set(i,8,b); else if(i<8) set(i+1,8,b); else set(n-15+i,8,b); if(i<8) set(8,n-1-i,b); else if(i<9) set(8,7,b); else set(8,14-i,b) } set(n-8,8,1);
+  let k=0, up=true; for(let c=n-1;c>0;c-=2){ if(c===6) c--; for(let i=0;i<n;i++){ const r=up?n-1-i:i; for(let q=0;q<2;q++) if(M[r][c-q]===null){ const b=k<all.length*8?all[k>>3]>>(7-k%8)&1:0; k++; M[r][c-q]=b^((r+c-q)%2===0?1:0) } } up=!up }
+  let path=''; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(M[r][c]&1) path+=`M${c+2} ${r+2}h1v1h-1z`; return `<svg width="${size}" height="${size}" viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges"><path d="${path}"/></svg>` }
 // ================= мелочи интерфейса =================
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200) }
 function overlay(html){ const ov=document.createElement('div'); ov.className='ov'; ov.innerHTML=`<div class="pop">${html}</div>`; ov.onclick=e=>{ if(e.target===ov) ov.remove() }; document.body.appendChild(ov); return ov }
@@ -660,7 +748,7 @@ $('#bSave').onclick=()=>{ const ov=overlay(`<div class="h"><span>Сохрани�
     PRESET_CUR=n; localStorage.setItem('xr-preset',n); $('#presetName').textContent=n; ov.remove(); toast('Пресет «'+n+'» сохранён') } };
 $('#bPresets').onclick=()=>{ PRESETS_OPEN=true; if(!DEMO) send({type:'presets'}); openPresets() };
 function openPresets(){ document.querySelectorAll('.ov').forEach(o=>o.remove());
-  const ov=overlay(`<div class="h"><span>Пресеты</span><span class="sub">общие для всех планшетов</span></div><div class="lst"></div>`); ov.addEventListener('click',e=>{ if(e.target===ov) PRESETS_OPEN=false });
+  const ov=overlay(`<div class="h"><span>Пресеты</span><span class="sub">общие для всех планшетов</span></div><div class="btn" id="toSn" style="margin-bottom:10px;text-align:center">Снимок всего пульта: сохранить или вернуть всё</div><div class="lst"></div>`); ov.querySelector('#toSn').onclick=()=>{ PRESETS_OPEN=false; ov.remove(); openSnaps() }; ov.addEventListener('click',e=>{ if(e.target===ov) PRESETS_OPEN=false });
   const l=ov.querySelector('.lst'); if(!PRESETS.length) l.innerHTML='<div class="sub">Пока нет пресетов. Настройте пульт и нажмите «Сохранить пресет».</div>';
   PRESETS.slice().reverse().forEach(p=>{ const d=document.createElement('div'); d.innerHTML=`<span><b>${esc(p.name)}</b><br><span class="sub">${esc(p.time||'')}</span></span><span style="display:flex;gap:6px"><span class="btn blue" data-l>Загрузить</span><span class="btn" data-d>🗑</span></span>`; l.appendChild(d);
     d.querySelector('[data-l]').onclick=()=>{ if(!confirm('Загрузить пресет «'+p.name+'»? Текущие настройки пульта заменятся.')) return; loadPreset(p); ov.remove(); PRESETS_OPEN=false };
@@ -677,6 +765,7 @@ let LOCKED=false; const LOCK_OK=a=>/\/mix\/(fader|on)$/.test(a)&&!a.startsWith('
 $('#bLock').onclick=()=>{ if(!LOCKED){ LOCKED=true; document.body.classList.add('locked'); $('#bLock').textContent='🔒'; toast('Замок: можно двигать только громкости каналов и mute') } else { if(CFG.pin){ const p=prompt('Код для снятия замка'); if(p!==CFG.pin){ toast('Неверный код'); return } } LOCKED=false; document.body.classList.remove('locked'); $('#bLock').textContent='🔓' } };
 // ---------- настройки ----------
 function openSettings(){ const ov=overlay(`<div class="h"><span>Настройки</span></div>
+  <div class="tools"><div class="btn" id="tSnap">Снимок всего пульта</div><div class="btn" id="tMon">Личные мониторы артистов</div><div class="btn" id="tFb">Поиск свиста</div></div>
   <div class="btn" id="sconn" style="margin-bottom:12px">Подключение к пульту…</div>
   <div class="sub">Какие эффекты пульта стоят рядом с MAIN</div>
   <div class="row"><span class="n">Холл</span><div class="chips" id="shall"></div></div><div class="row"><span class="n">Делей</span><div class="chips" id="sdel"></div></div>
@@ -697,6 +786,7 @@ function openSettings(){ const ov=overlay(`<div class="h"><span>Настройк
   const mx=ov.querySelector('#smax'); const dm=()=>{ mx.innerHTML=''; [[-6,'−6'],[-3,'−3'],[0,'0'],[6,'без огр.']].forEach(([v,t])=>{ const s=document.createElement('span'); s.textContent=t; if(CFG.maxMain===v) s.className='on'; s.onclick=()=>{CFG.maxMain=v;dm()}; mx.appendChild(s) }) }; dm();
   const sb=ov.querySelector('#sbus'); const db_=()=>{ sb.innerHTML=''; for(let b=1;b<=6;b++){ const s=document.createElement('span'); s.textContent=busName(b); if(!CFG.hideBus.includes(b)) s.className='on'; s.onclick=()=>{ CFG.hideBus=CFG.hideBus.includes(b)?CFG.hideBus.filter(x=>x!==b):CFG.hideBus.concat(b); db_() }; sb.appendChild(s) } }; db_();
   if(X32){ ['#sia','#sib','#sic','#spa','#spb'].forEach(q=>ov.querySelector(q).closest('.row').remove()); sb.previousElementSibling.remove(); sb.remove(); ov.querySelectorAll('.sub').forEach(e=>{ if(/^Стерео-/.test(e.textContent)) e.remove() }) }
+  ov.querySelector('#tSnap').onclick=()=>{ ov.remove(); openSnaps() }; ov.querySelector('#tMon').onclick=()=>{ ov.remove(); openMons() }; ov.querySelector('#tFb').onclick=()=>{ ov.remove(); openFb() };
   ov.querySelector('#sconn').onclick=()=>{ ov.remove(); openConn() };
   ov.querySelector('#sok').onclick=()=>{ CFG.pin=ov.querySelector('#spin').value.trim(); saveCfg(); ov.remove(); buildTabs(); buildStrips(); renderSide() };
   ov.querySelector('#sdemo').onclick=()=>{ if(DEMO) location.reload(); else { ov.remove(); startDemo() } } }
@@ -767,11 +857,11 @@ addEventListener('resize',()=>{ buildStrips(); renderSide() });
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 connect();
-updConnBar(); if(location.protocol!=='file:') setTimeout(()=>{ if(!online&&!DEMO) openConn() },3000);
+updConnBar(); if(location.protocol!=='file:') setTimeout(()=>{ if(!online&&!DEMO&&!PINOV) openConn() },3000);
 
 // автообновление страницы: мост раздаёт свежую версию, страница перезагружается, когда никто не держит палец на экране
 (function(){ if(location.protocol==='file:') return; let V=null, T=0;
   addEventListener('pointerdown',()=>T++,true); addEventListener('pointerup',()=>T=Math.max(0,T-1),true); addEventListener('pointercancel',()=>T=0,true);
-  const chk=()=>fetch('/ver',{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(!V){V=j.v;return} if(j.v!==V){ if(T||document.querySelector('.ov')){ setTimeout(chk,4000); return } location.reload() } }).catch(()=>{});
+  const chk=()=>fetch('/ver',{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(!V){V=j.v;return} if(j.v!==V){ if(j.show) return; if(T||document.querySelector('.ov')){ setTimeout(chk,4000); return } location.reload() } }).catch(()=>{});
   chk(); setInterval(chk,30000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk() }) })();
 </script></body></html>

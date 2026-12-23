@@ -7,6 +7,23 @@ $TitanPath  = ''              # пусто = найти Titan автоматич
 $ErrorActionPreference = 'SilentlyContinue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $here
+# мост, запущенный раньше, чем обновились его файлы, перезапускаем (но не во время режима «Идёт шоу»)
+function Test-ShowOn {
+  try {
+    $st = Get-Content (Join-Path $here 'pult_state.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (-not $st.show) { return $false }
+    $now = ([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalSeconds
+    return (($now - [double]$st.show) -lt 50400)
+  } catch { return $false }
+}
+function Test-Old($proc, $files) {
+  if (Test-ShowOn) { return $false }
+  foreach ($q in $proc) { foreach ($f in $files) {
+    $i = Get-Item $f -ErrorAction SilentlyContinue
+    if ($i -and $q.CreationDate -and $i.LastWriteTime -gt $q.CreationDate) { return $true }
+  } }
+  return $false
+}
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
 Say '=== Просто Свет ===' 'Cyan'
 
@@ -34,6 +51,12 @@ else {
   Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*artnet_bridge*' -and $_.CommandLine -notlike "*$here*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Say 'Остановлен старый мост из прошлой папки.' 'Yellow' }
   Start-Sleep -Milliseconds 300
   $running = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*artnet_bridge*' -and $_.CommandLine -like "*$here*" }
+  if ($running -and (Test-Old $running @("$here\artnet_bridge.py", "$here\pult_hub.py"))) {
+    $running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Start-Sleep -Milliseconds 700
+    $running = $null
+    Say 'Вышло обновление моста — перезапускаю его.' 'Yellow'
+  }
   if ($running) { Say 'Мост уже запущен.' 'Green' }
   else {
     & $py -c "import websockets" 2>$null
@@ -48,6 +71,12 @@ else {
 $mx = Join-Path $here 'mixer\xair_bridge.py'
 if ($py -and (Test-Path $mx)) {
   $mrun = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*xair_bridge*' }
+  if ($mrun -and (Test-Old $mrun @($mx))) {
+    $mrun | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Start-Sleep -Milliseconds 700
+    $mrun = $null
+    Say 'Вышло обновление пульта микшера — перезапускаю его.' 'Yellow'
+  }
   if (-not $mrun) { Start-Process -FilePath $py -ArgumentList "-u `"$mx`"" -WorkingDirectory (Join-Path $here 'mixer') -WindowStyle Minimized; Say 'Пульт микшера запущен (окно на панели задач).' 'Green' }
 } elseif ($py) { Say 'Пульт микшера скачается с сайта и запустится со следующего раза.' 'Yellow' }
 

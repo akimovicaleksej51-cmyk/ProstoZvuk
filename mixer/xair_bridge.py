@@ -12,7 +12,7 @@
   * хранит пресеты в файле presets.json рядом с собой.
 Нужен только Python 3.8+ — ничего доустанавливать не надо.
 """
-import asyncio, base64, hashlib, json, math, os, re, socket, struct, sys, time, mimetypes
+import asyncio, base64, hashlib, hmac, json, math, secrets, os, re, socket, struct, sys, time, mimetypes
 
 HTTP_PORT = 8790
 MIXER_PORT = 10024          # X Air; X32 отвечает на 10023 — мост определяет сам
@@ -20,6 +20,8 @@ XAIR_PORT, X32_PORT = 10024, 10023
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRESETS = os.path.join(HERE, 'presets.json')
 META = os.path.join(HERE, 'names.json')
+SNAPS = os.path.join(HERE, 'snapshots')
+MONS = os.path.join(HERE, 'monitors.json')
 WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
 # ---------------- OSC ----------------
@@ -270,12 +272,118 @@ def x32_floats(blob):
     vals = struct.unpack('<%df' % n, blob[4:4 + 4 * n])
     return [round(20 * math.log10(v), 1) if v > 1e-5 else -90.0 for v in vals]
 
+def x32_rta(blob):
+    """Анализатор X32 (/meters/15): int32 количество + 100 значений int16, 1/256 дБ."""
+    n = (len(blob) - 4) // 2
+    if n < 20: return []
+    v = struct.unpack('<%dh' % n, blob[4:4 + 2 * n])
+    if max(v) > 2560: v = struct.unpack('>%dh' % n, blob[4:4 + 2 * n])
+    return [round(max(-128.0, min(10.0, x / 256.0)), 1) for x in v[:100]]
+
+# ---------------- код доступа и «Идёт шоу»: общий файл с пультом света ----------------
+_PS = {'t': None, 'd': {}}; FAILS = {}
+def pult_state():
+    for f in (os.path.join(os.path.dirname(HERE), 'pult_state.json'), os.path.join(HERE, 'pult_state.json')):
+        try: t = (f, os.stat(f).st_mtime_ns)
+        except OSError: continue
+        if _PS['t'] != t: _PS['d'] = load_json(f, {}); _PS['t'] = t
+        return _PS['d']
+    return {}
+def show_on(): t = pult_state().get('show') or 0; return bool(t) and 0 <= time.time() - t < 14 * 3600
+def need_pin(): return bool(pult_state().get('pin'))
+def pin_token(): d = pult_state(); return hmac.new(d.get('secret', '').encode(), d.get('pin', '').encode(), 'sha256').hexdigest()[:40]
+def pin_ok(pin): d = pult_state(); return hmac.compare_digest(hashlib.pbkdf2_hmac('sha256', str(pin)[:12].encode(), d.get('salt', '').encode(), 60000).hex(), d.get('pin', ''))
+def is_local(peer): return peer in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+def desk_allowed(peer, origin):
+    """Программой «Просто Свет» может представиться только этот же компьютер и только с её страницы."""
+    if not is_local(peer): return False
+    if not origin or origin in ('https://akimovicaleksej51-cmyk.github.io', 'null', 'file://'): return True
+    return origin.split('://', 1)[-1].split(':')[0] in ('localhost', '127.0.0.1')
+
+# ---------------- снимок всего пульта ----------------
+def snap_addrs(x32, raw):
+    A = []; add = lambda p, xs: A.extend(p + x for x in xs)
+    eq = lambda n: ['/eq/on'] + ['/eq/%d/%s' % (b, k) for b in range(1, n + 1) for k in ('type', 'f', 'g', 'q')]
+    dyn = ['/dyn/' + k for k in ('on', 'mode', 'det', 'env', 'thr', 'ratio', 'knee', 'mgain', 'attack', 'hold', 'release', 'mix', 'auto', 'pos', 'keysrc', 'filter/on', 'filter/type', 'filter/f')]
+    gate = ['/gate/' + k for k in ('on', 'mode', 'thr', 'range', 'attack', 'hold', 'release', 'keysrc', 'filter/on', 'filter/type', 'filter/f')]
+    if x32:
+        mix = ['/mix/on', '/mix/fader', '/mix/st', '/mix/pan', '/mix/mono', '/mix/mlevel']
+        sends = ['/mix/%02d/%s' % (b, k) for b in range(1, 17) for k in (('on', 'level', 'pan', 'type') if b % 2 else ('on', 'level'))]
+        for c in range(1, 33): add('/ch/%02d' % c, ['/config/name', '/config/color', '/grp/dca', '/grp/mute', '/preamp/trim', '/preamp/invert', '/preamp/hpon', '/preamp/hpslope', '/preamp/hpf', '/delay/on', '/delay/time', '/insert/on', '/insert/pos', '/insert/sel'] + gate + dyn + eq(4) + mix + sends)
+        for i in range(1, 9): add('/auxin/%02d' % i, ['/config/name', '/config/color', '/grp/dca', '/grp/mute', '/preamp/trim', '/preamp/invert'] + eq(4) + mix + sends)
+        for i in range(1, 9): add('/fxrtn/%02d' % i, ['/config/name', '/config/color', '/grp/dca', '/grp/mute'] + eq(4) + mix + sends)
+        msend = ['/mix/%02d/%s' % (b, k) for b in range(1, 7) for k in (('on', 'level', 'pan', 'type') if b % 2 else ('on', 'level'))]
+        for b in range(1, 17): add('/bus/%02d' % b, ['/config/name', '/config/color', '/grp/dca', '/grp/mute', '/insert/on', '/insert/pos', '/insert/sel'] + dyn + eq(6) + mix + msend)
+        for m in range(1, 7): add('/mtx/%02d' % m, ['/config/name', '/config/color', '/preamp/invert', '/insert/on', '/insert/pos', '/insert/sel'] + dyn + eq(6) + ['/mix/on', '/mix/fader'])
+        for m in ('/main/st', '/main/m'): add(m, ['/config/name', '/config/color', '/insert/on', '/insert/pos', '/insert/sel'] + dyn + eq(6) + ['/mix/on', '/mix/fader', '/mix/pan'] + msend)
+        for d in range(1, 9): add('/dca/%d' % d, ['/on', '/fader', '/config/name', '/config/color'])
+        A += ['/config/mute/%d' % i for i in range(1, 7)]
+        for i in sorted({int(raw.get('/-ha/%02d/index' % c, -1)) for c in range(32)}): 
+            if 0 <= i <= 127: add('/headamp/%03d' % i, ['/gain', '/phantom'])
+        for f in range(1, 9): add('/fx/%d' % f, ['/type'] + ['/par/%02d' % k for k in range(1, 65 if f <= 4 else 33)])
+    else:
+        mix = ['/mix/on', '/mix/fader', '/mix/lr', '/mix/pan']
+        sends = ['/mix/%02d/%s' % (b, k) for b in range(1, 11) for k in (('level', 'pan', 'tap') if b < 7 and b % 2 else ('level', 'tap') if b < 7 or b > 6 else ())]
+        dyn = [x for x in dyn if 'pos' not in x]
+        for c in range(1, 17): add('/ch/%02d' % c, ['/config/name', '/config/color', '/grp/dca', '/grp/mute', '/preamp/rtntrim', '/preamp/rtnsw', '/preamp/invert', '/preamp/hpon', '/preamp/hpf', '/insert/on', '/insert/fxslot'] + gate + dyn + eq(4) + mix + sends); add('/headamp/%02d' % c, ['/gain', '/phantom'])
+        for r in ('/rtn/aux', '/rtn/1', '/rtn/2', '/rtn/3', '/rtn/4'): add(r, ['/config/name', '/config/color', '/grp/dca', '/grp/mute', '/preamp/rtntrim', '/preamp/rtnsw'] + eq(4) + mix + sends)
+        for b in range(1, 7): add('/bus/%d' % b, ['/config/name', '/config/color', '/grp/dca', '/grp/mute', '/insert/on', '/insert/fxslot'] + dyn + eq(6) + mix)
+        for b in range(1, 5): add('/fxsend/%d' % b, ['/config/name', '/config/color', '/grp/dca', '/grp/mute', '/mix/on', '/mix/fader'])
+        add('/lr', ['/config/name', '/insert/on', '/insert/fxslot'] + dyn + eq(6) + ['/mix/on', '/mix/fader', '/mix/pan'])
+        for d in range(1, 5): add('/dca/%d' % d, ['/on', '/fader', '/config/name', '/config/color'])
+        A += ['/config/mute/%d' % i for i in range(1, 5)]
+        for f in range(1, 5): add('/fx/%d' % f, ['/type'] + ['/par/%02d' % k for k in range(1, 65)])
+    return A
+
+PAR = [(r'^/mix/fader$|^/fader$', 'громкость'), (r'^/mix/on$|^/on$', 'звук'), (r'^/mix/pan$', 'панорама'), (r'^/mix/(st|lr)$', 'идёт в зал'), (r'^/mix/mono$', 'идёт в центр'), (r'^/mix/mlevel$', 'уровень в центр'),
+       (r'^/config/name$', 'имя'), (r'^/config/color$', 'цвет'), (r'^/grp/dca$', 'группы DCA'), (r'^/grp/mute$', 'группы mute'), (r'^/preamp/hpon$', 'срез низа'), (r'^/preamp/hpf$', 'частота среза низа'),
+       (r'^/preamp/(trim|rtntrim)$', 'подстройка входа'), (r'^/preamp/invert$', 'переворот фазы'), (r'^/gain$', 'усиление'), (r'^/phantom$', '+48 В'), (r'^/eq/on$', 'эквалайзер'), (r'^/gate/on$', 'гейт'), (r'^/gate/thr$', 'порог гейта'), (r'^/gate/', 'настройки гейта'),
+       (r'^/dyn/on$', 'компрессор'), (r'^/dyn/thr$', 'порог компрессора'), (r'^/dyn/mgain$', 'добавка компрессора'), (r'^/dyn/', 'настройки компрессора'), (r'^/insert/', 'разрыв (insert)'), (r'^/delay/', 'задержка'), (r'^/type$', 'вид эффекта'), (r'^/par/(\d\d)$', 'параметр')]
+
+def snap_split(a):
+    """адрес → (группа, остаток)"""
+    m = re.match(r'^(/(?:ch|auxin|fxrtn|bus|mtx|dca|fx|headamp|rtn|fxsend)/[^/]+|/main/st|/main/m|/lr|/config/mute)(/.*)$', a)
+    return (m.group(1), m.group(2)) if m else (a, '')
+
+def snap_value(rest, v, grp=''):
+    if v is None: return '?'
+    if isinstance(v, str): return '«%s»' % v if v else 'пусто'
+    db = lambda x: '−∞' if x is None or x <= -90 else ('%+.1f дБ' % x).replace('-', '−')
+    if re.search(r'/(fader|level|mlevel)$', rest): return db(lvl(v))
+    if rest in ('/mix/on', '/on') or re.search(r'/mix/\d\d/on$', rest): return 'открыт' if v else 'MUTE'
+    if grp == '/config/mute': return 'включена' if v else 'выключена'
+    if re.search(r'/(on|hpon|st|lr|mono|invert|phantom|auto)$', rest): return 'вкл' if v else 'выкл'
+    if rest.endswith('/pan') and isinstance(v, float): p = round((v - .5) * 200); return 'центр' if not p else ('влево %d' % -p if p < 0 else 'вправо %d' % p)
+    if rest == '/gain': return db(round(v * 72 - 12, 1))
+    if rest == '/preamp/hpf': return '%d Гц' % round(20 * 20 ** v)
+    if re.search(r'^/eq/\d/f$', rest): return '%d Гц' % round(20 * 1000 ** v)
+    if re.search(r'^/eq/\d/g$', rest): return db(round(v * 30 - 15, 1))
+    if re.search(r'^/eq/\d/q$', rest): return 'Q %.1f' % (10 * .03 ** v)
+    if rest == '/gate/thr': return db(round(v * 80 - 80, 1))
+    if rest == '/dyn/thr': return db(round(v * 60 - 60, 1))
+    if rest in ('/grp/dca', '/grp/mute'): return ', '.join(str(i + 1) for i in range(8) if int(v) >> i & 1) or 'нет'
+    return ('%.2f' % v).rstrip('0').rstrip('.') if isinstance(v, float) else str(v)
+
+def snap_label(rest, busname):
+    m = re.match(r'^/mix/(\d\d)/(on|level|pan|type|tap)$', rest)
+    if m: return ('в «%s»: ' % busname(int(m.group(1)))) + {'on': 'звук', 'level': 'громкость', 'pan': 'панорама', 'type': 'откуда берётся', 'tap': 'откуда берётся'}[m.group(2)]
+    m = re.match(r'^/eq/(\d)/(type|f|g|q)$', rest)
+    if m: return 'эквалайзер, полоса %s: %s' % (m.group(1), {'type': 'вид', 'f': 'частота', 'g': 'громкость', 'q': 'ширина'}[m.group(2)])
+    for rx, t in PAR:
+        m = re.match(rx, rest)
+        if m: return t + (' ' + str(int(m.group(1))) if t == 'параметр' else '')
+    return rest.strip('/')
+
+def snap_same(a, b):
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)): return abs(a - b) < .0007
+    return a == b
+
 # ---------------- состояние ----------------
 class Bridge:
     def __init__(self, ip=None):
         self.ip = ip; self.info = {}; self.clients = set(); self.last_rx = 0
         self.port = XAIR_PORT; self.x32 = False; self.map = X32Map(); self.xm = {}; self.raw = {}; self.scheme = None; self.scanning = False
-        self.sel = 1; self.cache = {}; self.meter_t = {}; self.found = {}
+        self.sel = 1; self.cache = {}; self.meter_t = {}; self.found = {}; self.grab = None; self.rx = {}; self.snapping = False; self.mons = load_json(MONS, {}); self.desk_last = ''
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         self.sock.bind(('0.0.0.0', 0)); self.sock.setblocking(False)
@@ -300,14 +408,19 @@ class Bridge:
 
     def status(self):
         found = [f for f in self.found.values() if time.time() - f['t'] < 30]
-        return {'type': 'status', 'ip': self.ip, 'info': self.info, 'found': found, 'my': my_ips(), 'x32': self.x32, 'v': 2,
+        return {'type': 'status', 'ip': self.ip, 'info': self.info, 'found': found, 'my': my_ips(), 'x32': self.x32, 'v': 3, 'show': show_on(),
                 'online': bool(self.ip) and time.time() - self.last_rx < 12}
 
     async def broadcast(self, obj):
         msg = json.dumps(obj, ensure_ascii=False)
         for c in list(self.clients):
+            if c.role != 'ctl' or not c.auth: continue       # артистам и непрошедшим код общие данные не идут
             try: await c.send_text(msg)
             except Exception: self.clients.discard(c)
+
+    async def tell(self, ws, obj):
+        try: await ws.send_text(json.dumps(obj, ensure_ascii=False))
+        except Exception: self.clients.discard(ws)
 
     async def udp_loop(self):
         br = self
@@ -339,6 +452,12 @@ class Bridge:
             return
         if src != self.ip: return
         self.last_rx = time.time()
+        if self.x32 and addr == '/meters/15':
+            now = time.time()
+            if now - self.meter_t.get(addr, 0) >= 0.045 and args and isinstance(args[0], (bytes, bytearray)):
+                self.meter_t[addr] = now; v = x32_rta(args[0])
+                if v: await self.broadcast({'type': 'm', 'id': '/meters/4', 'v': v})    # для страницы анализатор X32 и X Air выглядит одинаково
+            return
         if self.x32 and addr.startswith('/meters/'):
             if args and isinstance(args[0], (bytes, bytearray)):
                 await self.x32_meters(addr, x32_floats(args[0]))
@@ -352,7 +471,11 @@ class Bridge:
             return
         vals = [a if not isinstance(a, (bytes, bytearray)) else base64.b64encode(a).decode() for a in args]
         if self.x32 and vals: self.raw[addr] = vals[0]
+        grabbed = self.grab is not None and addr in self.grab
+        if grabbed and vals: self.grab[addr] = vals[0]
         for ua in (self.map.from_mixer(addr, args) if self.x32 else [addr]):
+            self.rx[ua] = time.time()
+            if grabbed and self.cache.get(ua) == vals: continue      # снимок читает тысячи значений — не гоняем то, что не изменилось
             self.cache[ua] = vals
             await self.broadcast({'type': 'p', 'a': ua, 'v': vals})
 
@@ -407,7 +530,7 @@ class Bridge:
                 self.send('/xremote')
                 self.send('/xinfo')
             if self.ip and self.x32:
-                for mid in ('/meters/0', '/meters/2'):
+                for mid in ('/meters/0', '/meters/2', '/meters/15'):
                     try: self.sock.sendto(osc_msg('/meters', mid), (self.ip, self.port))
                     except OSError: pass
             elif self.ip:
@@ -417,6 +540,9 @@ class Bridge:
                 self.send('/meters', '/meters/6')         # гейты и компрессоры
                 self.send('/meters', '/meters/0', int(self.sel) - 1)  # выбранный канал
             n += 1
+            if need_pin():
+                for c in list(self.clients):
+                    if c.role == 'ctl' and c.auth and not is_local(c.peer) and c.tok != pin_token(): c.auth = False; await self.tell(c, {'type': 'auth', 'ok': False, 'need': True})
             await self.broadcast(self.status())
             await asyncio.sleep(4)
 
@@ -439,8 +565,208 @@ class Bridge:
             for ua in self.map.from_mixer(xa, v):                    # тот же параметр под другим именем (шина = посыл на эффект)
                 if ua != addr: self.cache[ua] = v; await self.broadcast({'type': 'p', 'a': ua, 'v': v})
 
+    def online(self): return bool(self.ip) and time.time() - self.last_rx < 12
+
+    async def try_auth(self, ws, obj):
+        n, until = FAILS.get(ws.peer, (0, 0)); now = time.time()
+        if obj.get('token'): ok = hmac.compare_digest(str(obj['token']).encode(), pin_token().encode())
+        elif now < until: await self.tell(ws, {'type': 'auth', 'ok': False, 'wait': int(until - now) + 1}); return
+        else:
+            ok = await asyncio.get_running_loop().run_in_executor(None, pin_ok, obj.get('pin', ''))
+            if not ok: n += 1; FAILS[ws.peer] = (n, now + min(600, 30 * 2 ** (n - 5)) if n >= 5 else 0)
+        if not ok: await self.tell(ws, {'type': 'auth', 'ok': False, 'old': bool(obj.get('token'))}); return
+        FAILS.pop(ws.peer, None); ws.auth = True; ws.tok = pin_token()
+        await self.tell(ws, {'type': 'auth', 'ok': True, 'token': ws.tok}); await hello(self, ws)
+
+    # ---- микрофоны номера: команда программы «Просто Свет» ----
+    async def do_mics(self, ws, obj):
+        chs = lambda k: [int(n) for n in obj.get(k, []) if 1 <= int(n) <= 16]
+        want = {'/ch/%02d/mix/on' % n: 0 for n in chs('close')}; want.update({'/ch/%02d/mix/on' % n: 1 for n in chs('open')})
+        if not self.online(): await self.tell(ws, {'type': 'micsres', 'ok': False, 'err': 'микшер не на связи'}); return
+        self.mics_n = n = getattr(self, 'mics_n', 0) + 1
+        left = sorted(want, key=lambda a: -want[a])          # сначала открываем, потом закрываем
+        for _ in range(3):
+            for a in left: await self.apply(None, a, [want[a]], 'i')
+            await asyncio.sleep(0.1); t0 = time.time()
+            for a in left: self.send(a)                       # переспрашиваем пульт: дошло ли
+            await asyncio.sleep(0.35)
+            if self.mics_n != n: return                       # уже нажали следующий номер
+            left = [a for a in left if self.rx.get(a, 0) < t0 or (self.cache.get(a) or [None])[0] != want[a]]
+            if not left: break
+        bad = ', '.join(str(int(a[4:6])) for a in left)
+        print('Микрофоны номера: открыты %s, закрыты %s%s' % (chs('open') or '—', chs('close') or '—', '. НЕ ПОДТВЕРЖДЕНЫ: ' + bad if bad else ''), flush=True)
+        await self.tell(ws, {'type': 'micsres', 'ok': not left, 'err': 'не подтвердились каналы ' + bad if bad else ''})
+
+    def desk_state(self):
+        m = load_json(META, {}); g = lambda a: (self.cache.get(a) or [None])[0]
+        return {'type': 'desk', 'online': self.online(), 'model': self.info.get('model', ''),
+                'ch': [{'name': m.get('/ch/%02d' % c) or g('/ch/%02d/config/name' % c) or '', 'on': g('/ch/%02d/mix/on' % c)} for c in range(1, 17)]}
+
+    # ---- снимок всего пульта ----
+    async def read_native(self, addrs, ws=None, what=''):
+        self.grab = dict.fromkeys(addrs); total = len(addrs)
+        try:
+            for rnd in range(5):
+                left = [a for a in addrs if self.grab[a] is None]
+                if not left: break
+                for i, a in enumerate(left):
+                    try: self.sock.sendto(osc_msg(a), (self.ip, self.port))
+                    except OSError: pass
+                    if i % 10 == 9: await asyncio.sleep(0.01)
+                    if ws and i % 400 == 399: await self.tell(ws, {'type': 'snapbusy', 't': what, 'p': round(100 * sum(1 for v in self.grab.values() if v is not None) / total)})
+                await asyncio.sleep(0.35)
+            return {a: v for a, v in self.grab.items() if v is not None}
+        finally: self.grab = None
+
+    def snap_list(self):
+        out = []
+        try: fs = sorted(os.listdir(SNAPS), reverse=True)
+        except OSError: fs = []
+        for f in fs:
+            if f.endswith('.json'):
+                d = load_json(os.path.join(SNAPS, f), None)
+                if d: out.append({'id': f[:-5], 'name': d.get('name', ''), 'time': d.get('time', ''), 'n': len(d.get('v', {})), 'model': d.get('model', ''), 'auto': d.get('auto', False)})
+        return {'type': 'snaps', 'list': out}
+
+    def snap_store(self, name, vals, auto=False):
+        os.makedirs(SNAPS, exist_ok=True); sid = time.strftime('%Y%m%d-%H%M%S') + '-' + secrets.token_hex(2)
+        save_json(os.path.join(SNAPS, sid + '.json'), {'name': name, 'time': time.strftime('%d.%m.%Y %H:%M'), 'model': self.info.get('model', ''), 'x32': self.x32, 'auto': auto, 'v': vals, 'meta': load_json(META, {})})
+        if auto:
+            for x in [x for x in self.snap_list()['list'] if x['auto']][8:]:
+                try: os.remove(os.path.join(SNAPS, x['id'] + '.json'))
+                except OSError: pass
+        return sid
+
+    def snap_titles(self, vals):
+        meta = load_json(META, {}); g = lambda a: str(vals.get(a) or '').strip()
+        kinds = {'ch': 'Канал', 'auxin': 'AUX-вход', 'fxrtn': 'Возврат эффекта', 'bus': 'Шина', 'mtx': 'Матрица', 'dca': 'DCA', 'fx': 'Эффект', 'rtn': 'Возврат эффекта', 'fxsend': 'Посыл на эффект'}
+        def title(grp):
+            if grp in ('/main/st', '/lr'): return 'Общий выход (зал)'
+            if grp == '/main/m': return 'Центральный выход'
+            if grp == '/config/mute': return 'Группы mute'
+            if grp.startswith('/headamp/'):
+                i = int(grp.split('/')[2]); c = next((c for c in range(1, 33) if self.raw.get('/-ha/%02d/index' % (c - 1)) == i), None) if self.x32 else i
+                return 'Микрофонный вход канала %s' % c if c else 'Микрофонный вход %d' % (i + 1)
+            k, n = grp.strip('/').split('/')[:2]; nm = meta.get('/ch/' + n if k == 'ch' else '/bus/%d' % int(n) if k == 'bus' else '-') or g(grp + '/config/name')
+            return kinds.get(k, k) + ' ' + n.lstrip('0') + (' «%s»' % nm if nm else '')
+        def bus(b):
+            p = '/bus/%02d' % b if self.x32 else '/bus/%d' % b
+            if not self.x32 and b > 6: return 'эффект %d' % (b - 6)
+            return meta.get('/bus/%d' % b) or g(p + '/config/name') or 'шина %d' % b
+        return title, bus
+
+    async def snap_cmd(self, ws, t, obj):
+        if t == 'snaps': await self.tell(ws, self.snap_list()); return
+        sid = re.sub(r'[^0-9a-f-]', '', str(obj.get('id', ''))); path = os.path.join(SNAPS, sid + '.json')
+        if t == 'snap_del':
+            if sid and os.path.isfile(path): os.remove(path)
+            await self.broadcast(self.snap_list()); return
+        err = 'Пульт сейчас не на связи.' if not self.online() else 'Пульт ещё читается, подождите пару секунд.' if self.scanning or self.snapping else ''
+        if err: await self.tell(ws, {'type': 'snaperr', 't': err}); return
+        self.snapping = True
+        try:
+            if t == 'snap_save':
+                q = snap_addrs(self.x32, self.raw); v = await self.read_native(q, ws, 'Читаю пульт')
+                if len(v) < len(q) * .7 or time.time() - self.last_rx > 1.5: await self.tell(ws, {'type': 'snaperr', 't': 'Пульт ответил только на %d из %d вопросов — снимок не сохранён. Проверьте связь.' % (len(v), len(q))}); return
+                self.snap_store(str(obj.get('name', '')).strip()[:40] or 'Снимок', v)
+                await self.broadcast(self.snap_list()); await self.tell(ws, {'type': 'snapsaved', 'n': len(v), 'miss': len(q) - len(v)})
+            elif t == 'snap_diff':
+                d = load_json(path, None)
+                if not d or bool(d.get('x32')) != self.x32: await self.tell(ws, {'type': 'snaperr', 't': 'Этот снимок сделан с другого пульта.' if d else 'Снимок не найден.'}); return
+                cur = await self.read_native(list(d['v']), ws, 'Сравниваю')
+                if time.time() - self.last_rx > 1.5: await self.tell(ws, {'type': 'snaperr', 't': 'Связь с пультом пропала во время чтения. Проверьте кабель и попробуйте ещё раз.'}); return
+                title, bus = self.snap_titles(cur); G = {}
+                for a, v in d['v'].items():
+                    if a not in cur or snap_same(v, cur[a]): continue
+                    grp, rest = snap_split(a); G.setdefault(grp, []).append([a, snap_label(rest, bus), snap_value(rest, cur[a], grp), snap_value(rest, v, grp)] if grp != '/config/mute' else [a, 'группа ' + rest[1:], snap_value(rest, cur[a], grp), snap_value(rest, v, grp)])
+                miss = sum(1 for a in d['v'] if a not in cur)
+                ws.pend = {'id': sid, 't': time.time(), 'name': d.get('name', ''), 'cur': cur, 'want': d['v'], 'g': {g: [x[0] for x in L] for g, L in G.items()}}
+                await self.tell(ws, {'type': 'snapdiff', 'id': sid, 'name': d.get('name', ''), 'time': d.get('time', ''), 'miss': miss,
+                                     'groups': [{'g': g, 't': title(g), 'risk': g.startswith('/headamp/'), 'main': g in ('/main/st', '/lr'), 'items': [x[1:] for x in L]} for g, L in G.items()]})
+            elif t == 'snap_apply':
+                p = getattr(ws, 'pend', None)
+                if not p or p['id'] != sid or time.time() - p['t'] > 900: await self.tell(ws, {'type': 'snaperr', 't': 'Сравнение устарело. Откройте снимок ещё раз.'}); return
+                todo = [a for g in obj.get('groups', []) for a in p['g'].get(g, [])]
+                if not todo: await self.tell(ws, {'type': 'snaperr', 't': 'Ничего не выбрано.'}); return
+                back = self.snap_store('До возврата «%s»' % p['name'], p['cur'], auto=True)     # чтобы можно было вернуть как было
+                mute = lambda a: bool(re.search(r'^/(?!config).*(?<!eq)(?<!gate)(?<!dyn)(?<!filter)(?<!insert)(?<!delay)/on$', a))
+                order = lambda a: 0 if mute(a) and not p['want'][a] else 1 if re.search(r'^/fx/\d/type$', a) else 3 if mute(a) else 2   # сначала глушим, в конце открываем
+                todo.sort(key=order); last = 0
+                for i, a in enumerate(todo):
+                    if order(a) == 2 and last == 1: await asyncio.sleep(0.3)      # эффект успевает смениться
+                    last = order(a); self.sock.sendto(osc_msg(a, p['want'][a]), (self.ip, self.port))
+                    if i % 10 == 9: await asyncio.sleep(0.012)
+                await asyncio.sleep(0.2)
+                for _ in range(2):
+                    got = await self.read_native(todo); bad = [a for a in todo if a not in got or not snap_same(got[a], p['want'][a])]
+                    if not bad: break
+                    for i, a in enumerate(bad):
+                        self.sock.sendto(osc_msg(a, p['want'][a]), (self.ip, self.port))
+                        if i % 10 == 9: await asyncio.sleep(0.012)
+                    await asyncio.sleep(0.15)
+                ws.pend = None; title, bus = self.snap_titles(p['cur'])
+                print('Снимок «%s» возвращён: %d значений, не принято %d' % (p['name'], len(todo) - len(bad), len(bad)), flush=True)
+                await self.tell(ws, {'type': 'snapdone', 'n': len(todo) - len(bad), 'back': back, 'bad': [title(snap_split(a)[0]) + ': ' + snap_label(snap_split(a)[1], bus) for a in bad[:12]], 'nbad': len(bad)})
+                await self.broadcast(self.snap_list()); await self.broadcast({'type': 'reget'})
+        finally: self.snapping = False
+
+    # ---- личный монитор: артист видит и меняет только свою шину ----
+    def send_addr(self, c, b): return ('/ch/%02d/bus/%02d/level' if self.x32 else '/ch/%02d/mix/%02d/level') % (c, b)
+    def mon_list(self): return {'type': 'mons', 'list': [dict(m, key=k, on=sum(1 for c in self.clients if c.role == 'me' and c.key == k)) for k, m in self.mons.items()]}
+    async def mon_cmd(self, ws, t, obj):
+        if t == 'mon_add':
+            b = int(obj.get('bus', 0))
+            if 1 <= b <= (16 if self.x32 else 6):
+                self.mons[secrets.token_urlsafe(6)] = {'bus': b, 'name': str(obj.get('name', ''))[:30] or 'Монитор %d' % b, 'max': max(.3, min(1.0, float(obj.get('max', .75))))}
+        elif t == 'mon_del':
+            k = str(obj.get('key', '')); self.mons.pop(k, None)
+            for c in [c for c in self.clients if c.role == 'me' and c.key == k]:
+                await self.tell(c, {'type': 'gone'}); c.w.close()
+        if t != 'mons': save_json(MONS, self.mons)
+        await self.broadcast(self.mon_list())
+    def me_state(self, ws):
+        m = self.mons.get(ws.key)
+        if not m: return {'type': 'gone'}
+        g = lambda a, d=None: (self.cache.get(a) or [d])[0]; meta = load_json(META, {}); b = m['bus']; ch = []
+        for c in range(1, 17):
+            x = self.scheme['ch'][c - 1] if self.scheme else None; nm = meta.get('/ch/%02d' % c) or g('/ch/%02d/config/name' % c) or ''; v = g(self.send_addr(c, b))
+            if v is None or not (nm or v > .02) or x and x['si'] == 0: continue
+            on = g('/ch/%02d/bus/%02d/on' % (c, b), 1) if self.x32 else 1
+            ch.append({'n': c, 'name': nm or 'Канал %d' % c, 'v': round(v, 4), 'on': bool(on) and g('/ch/%02d/mix/on' % c, 1) != 0})
+        return {'type': 'me', 'name': m['name'], 'max': m['max'], 'online': self.online(), 'bus': {'v': g('/bus/%d/mix/fader' % b), 'on': g('/bus/%d/mix/on' % b, 1)}, 'ch': ch}
+    async def me_msg(self, ws, obj):
+        m = self.mons.get(ws.key)
+        if not m or obj.get('type') != 'set' or not self.online(): return
+        n = int(obj.get('n', -1)); v = max(0.0, min(float(m['max']), float(obj.get('v', 0))))
+        if v != v: return
+        if n == 0: a = '/bus/%d/mix/fader' % m['bus']
+        elif 1 <= n <= 16: a = self.send_addr(n, m['bus'])
+        else: return
+        await self.apply(ws, a, [v], 'f')
+    async def small_push(self):
+        """раз в 150 мс — изменения артистам, раз в секунду — программе «Просто Свет»"""
+        n = 0
+        while True:
+            await asyncio.sleep(0.15); n += 1
+            for c in list(self.clients):
+                try:
+                    if c.role == 'me': st = self.me_state(c)
+                    elif c.role == 'desk' and n % 6 == 0: st = self.desk_state()
+                    else: continue
+                    js = json.dumps(st, ensure_ascii=False)
+                    if js != c.last: c.last = js; await c.send_text(js)
+                except Exception: self.clients.discard(c)
+
     async def on_client_msg(self, ws, obj):
         t = obj.get('type')
+        if ws.role == 'me': await self.me_msg(ws, obj); return
+        if ws.role == 'desk':
+            if t == 'mics': asyncio.ensure_future(self.do_mics(ws, obj))
+            return
+        if t == 'auth': await self.try_auth(ws, obj); return
+        if not ws.auth: return
+        if t.startswith('snap'): asyncio.ensure_future(self.snap_cmd(ws, t, obj)); return
+        if t in ('mons', 'mon_add', 'mon_del'): await self.mon_cmd(ws, t, obj); return
         if t == 'set':                       # {type:set, a:'/ch/01/mix/fader', v:[0.75], t:'f'}
             await self.apply(ws, obj['a'], obj.get('v', []), obj.get('t', ''))
         elif t == 'setmany':                 # {type:setmany, list:[[адрес, значение, тип], ...]}
@@ -478,6 +804,12 @@ class Bridge:
             pr = [p for p in load_presets() if p.get('name') != obj['name']]
             save_presets(pr); await self.broadcast({'type': 'presets', 'list': pr})
 
+async def hello(br, ws):
+    await ws.send_text(json.dumps(dict(br.status(), you=id(ws)), ensure_ascii=False))
+    await ws.send_text(json.dumps({'type': 'metaall', 'm': load_json(META, {})}, ensure_ascii=False))
+    if br.scheme: await ws.send_text(json.dumps({'type': 'scheme', 'm': br.scheme}, ensure_ascii=False))
+    if br.cache: await ws.send_text(json.dumps({'type': 'cache', 'p': br.cache}, ensure_ascii=False))
+
 def load_json(path, dflt):
     try:
         with open(path, encoding='utf-8') as f: return json.load(f)
@@ -500,6 +832,7 @@ def save_presets(pr):
 
 # ---------------- HTTP + WebSocket (без сторонних библиотек) ----------------
 class WS:
+    role, key, auth, last, peer, tok = 'ctl', '', True, '', '?', ''
     def __init__(self, r, w): self.r, self.w = r, w; self.lock = asyncio.Lock()
     async def send_text(self, s):
         b = s.encode('utf-8'); n = len(b)
@@ -510,6 +843,7 @@ class WS:
         h = await self.r.readexactly(2); op = h[0] & 15; n = h[1] & 127
         if n == 126: n = struct.unpack('>H', await self.r.readexactly(2))[0]
         elif n == 127: n = struct.unpack('>Q', await self.r.readexactly(8))[0]
+        if n > 8 * 1024 * 1024: raise ConnectionError
         mask = await self.r.readexactly(4) if h[1] & 128 else b'\0\0\0\0'
         data = bytearray(await self.r.readexactly(n))
         for i in range(n): data[i] ^= mask[i % 4]
@@ -526,12 +860,28 @@ async def handle(reader, writer, br):
         acc = base64.b64encode(hashlib.sha1((hdr['sec-websocket-key'] + WS_MAGIC).encode()).digest()).decode()
         writer.write(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                       'Sec-WebSocket-Accept: %s\r\n\r\n' % acc).encode()); await writer.drain()
-        ws = WS(reader, writer); br.clients.add(ws)
+        ws = WS(reader, writer); ws.peer = (writer.get_extra_info('peername') or ('?',))[0]
+        q = dict(x.split('=', 1) for x in path.partition('?')[2].split('&') if '=' in x)
+        if q.get('role') == 'desk':
+            if not desk_allowed(ws.peer, hdr.get('origin', '')): writer.close(); return
+            ws.role = 'desk'
+        elif 'me' in q:
+            ws.role = 'me'; ws.key = q['me']
+            if ws.key not in br.mons:
+                await ws.send_text('{"type":"gone"}'); writer.close(); return
+        else: ws.auth = not need_pin() or is_local(ws.peer)
+        br.clients.add(ws)
         try:
-            await ws.send_text(json.dumps(dict(br.status(), you=id(ws)), ensure_ascii=False))
-            await ws.send_text(json.dumps({'type': 'metaall', 'm': load_json(META, {})}, ensure_ascii=False))
-            if br.scheme: await ws.send_text(json.dumps({'type': 'scheme', 'm': br.scheme}, ensure_ascii=False))
-            if br.cache: await ws.send_text(json.dumps({'type': 'cache', 'p': br.cache}, ensure_ascii=False))
+            if ws.role == 'ctl':
+                if ws.auth: await hello(br, ws)
+                else: await ws.send_text(json.dumps({'type': 'auth', 'ok': False, 'need': True}))
+            elif ws.role == 'desk': await ws.send_text(json.dumps(br.status(), ensure_ascii=False))
+            else:
+                b = br.mons[ws.key]['bus']; br.send('/bus/%d/mix/fader' % b); br.send('/bus/%d/mix/on' % b)
+                for c in range(1, 17): br.send(br.send_addr(c, b)); br.send('/ch/%02d/config/name' % c); br.send('/ch/%02d/mix/on' % c)
+                if br.x32:
+                    for c in range(1, 17): br.send('/ch/%02d/bus/%02d/on' % (c, b))
+                await br.broadcast(br.mon_list())
             while True:
                 op, data = await ws.recv()
                 if op == 8: break
@@ -542,13 +892,14 @@ async def handle(reader, writer, br):
         except (asyncio.IncompleteReadError, ConnectionError): pass
         finally:
             br.clients.discard(ws); writer.close()
+            if ws.role == 'me': await br.broadcast(br.mon_list())
         return
     p = path.split('?')[0]
     if p == '/ver':   # версия страницы — планшет перезагружает её, когда она обновилась
         try:
             with open(os.path.join(HERE, 'index.html'), 'rb') as fh: v = hashlib.sha1(fh.read()).hexdigest()[:10]
         except OSError: v = '0'
-        b = json.dumps({'v': v}).encode()
+        b = json.dumps({'v': v, 'show': show_on()}).encode()
         writer.write(('HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nContent-Length: %d\r\n\r\n' % len(b)).encode() + b)
         try: await writer.drain()
         except Exception: pass
@@ -559,7 +910,14 @@ async def handle(reader, writer, br):
         try: await writer.drain()
         except Exception: pass
         writer.close(); return
+    if p == '/me':
+        b = ME_PAGE.encode('utf-8')
+        writer.write(('HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: %d\r\n\r\n' % len(b)).encode() + b)
+        try: await writer.drain()
+        except Exception: pass
+        writer.close(); return
     if p in ('/', ''): p = '/index.html'
+    if p != '/index.html': p = '/-'          # наружу отдаём только страницу: рядом лежат ключи личных мониторов и снимки
     f = os.path.normpath(os.path.join(HERE, p.lstrip('/')))
     if not f.startswith(HERE) or not os.path.isfile(f):
         writer.write(b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n')
@@ -582,6 +940,30 @@ def my_ips():
     except Exception: pass
     return sorted(i for i in ips if not i.startswith('127.'))
 
+ME_PAGE = r"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101114"><title>Мой монитор</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#101114;color:#ecebe6;font:16px/1.35 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+main{max-width:560px;margin:auto}h1{font-size:24px;margin:0 0 4px}.s{color:#a6a6ae;font-size:14px;margin:0 0 18px}.st{padding:10px 14px;border-radius:12px;background:#3a1714;color:#ffc4ba;margin-bottom:14px}.st[hidden]{display:none}
+.r{margin-bottom:12px}.t{display:flex;justify-content:space-between;margin-bottom:5px;font-weight:600}.t span{color:#a6a6ae;font-weight:500;font-variant-numeric:tabular-nums}
+.b{height:56px;border-radius:14px;background:#1b1d22;border:1px solid #2c2e35;position:relative;overflow:hidden;touch-action:pan-y}.b i{position:absolute;inset:0 auto 0 0;background:#2f6a4a}.b b{position:absolute;top:8px;bottom:8px;width:5px;border-radius:3px;background:#dff5e7;margin-left:-12px}
+.m .b{height:68px}.m .b i{background:#8a6223}.off{opacity:.45}h2{font-size:15px;color:#a6a6ae;font-weight:600;margin:24px 0 10px}</style></head><body><main><h1 id="n">Мой монитор</h1><p class="s">Меняется только то, что слышите вы. В зале ничего не изменится. Ведите пальцем вправо — громче, влево — тише.</p><div class="st" id="st">Подключаюсь…</div><div class="m" id="m"></div><h2 id="h" hidden>Кого слышно</h2><div id="c"></div></main><script>
+var $=function(i){return document.getElementById(i)},K=(location.search.match(/[?&]k=([^&]+)/)||[])[1]||'',ws,S=null,R={},gone=0;
+function db(f){if(f<=0)return '−∞';var d=f>=.5?f*40-30:f>=.25?f*80-50:f>=.0625?f*160-70:f*480-90;return (d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(0)+' дБ'}
+function say(t){$('st').textContent=t;$('st').hidden=!t}
+function conn(){ws=new WebSocket('ws://'+location.host+'/ws?me='+encodeURIComponent(K));ws.onmessage=function(e){var m=JSON.parse(e.data);if(m.type==='gone'){gone=1;say('Эта ссылка больше не работает. Попросите у звукорежиссёра новую.');$('m').innerHTML=$('c').innerHTML='';$('h').hidden=true;return}if(m.type==='me'){S=m;draw()}};
+ws.onclose=function(){if(!gone){say('Связь пропала, подключаюсь снова…');setTimeout(conn,1500)}}}
+function row(id,box){if(R[id])return R[id];var d=document.createElement('div');d.className='r';d.innerHTML='<div class="t"><b></b><span></span></div><div class="b"><i></i><b></b></div>';box.appendChild(d);
+ var o={d:d,n:d.querySelector('.t b'),v:d.querySelector('.t span'),b:d.querySelector('.b'),i:d.querySelector('.b i'),k:d.querySelector('.b b'),val:0,hold:0};R[id]=o;var p=null,x0,v0,on=0,t=0;
+ function put(v){o.val=v;show(o)}function tx(f){var n=Date.now();if(!f&&n-t<50)return;t=n;o.hold=n;if(ws.readyState===1)ws.send(JSON.stringify({type:'set',n:+id,v:o.val}))}
+ o.b.addEventListener('pointerdown',function(e){p=e.pointerId;x0=e.clientX;v0=o.val;on=0});
+ o.b.addEventListener('pointermove',function(e){if(e.pointerId!==p)return;var dx=e.clientX-x0;if(!on){if(Math.abs(dx)<8)return;on=1;try{o.b.setPointerCapture(p)}catch(_){}x0=e.clientX;dx=0}put(Math.max(0,Math.min(S.max,v0+dx/o.b.clientWidth*S.max)));tx()});
+ function up(e){if(e.pointerId!==p)return;p=null;if(on)tx(1);on=0}o.b.addEventListener('pointerup',up);o.b.addEventListener('pointercancel',up);return o}
+function show(o){var w=Math.min(100,o.val/S.max*100);o.i.style.width=w+'%';o.k.style.left=Math.max(6,w)+'%';o.v.textContent=o.dis||db(o.val)}
+function draw(){$('n').textContent=S.name;say(S.online?(S.bus.on===0?'Ваш монитор сейчас выключен на пульте.':''):'Пульт звука не отвечает.');
+ var n=Date.now(),a=row(0,$('m'));a.n.textContent='Весь мой монитор';if(n-a.hold>700){a.val=S.bus.v||0;show(a)}
+ var seen={0:1};S.ch.forEach(function(c){seen[c.n]=1;var o=row(c.n,$('c'));o.n.textContent=c.name;o.dis=c.on?'':'выключен';o.d.className='r'+(c.on?'':' off');if(n-o.hold>700)o.val=c.v;show(o)});
+ for(var k in R)if(!seen[k]){R[k].d.remove();delete R[k]}$('h').hidden=!S.ch.length}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&!gone&&(!ws||ws.readyState>1))conn()});conn()</script></body></html>"""
+
 async def main():
     ip = sys.argv[1] if len(sys.argv) > 1 else None
     br = Bridge(ip)
@@ -594,7 +976,7 @@ async def main():
     print(' На этом компьютере:  http://localhost:%d' % HTTP_PORT)
     print(' Пульт: ' + (ip or 'ищу в сети автоматически…'))
     print('=' * 60)
-    asyncio.create_task(br.udp_loop()); asyncio.create_task(br.keepalive())
+    asyncio.create_task(br.udp_loop()); asyncio.create_task(br.keepalive()); asyncio.create_task(br.small_push())
     async with srv: await srv.serve_forever()
 
 if __name__ == '__main__':
