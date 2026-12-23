@@ -400,6 +400,7 @@ details.panel summary{cursor:pointer}
 #v3Mon:hover{opacity:1}
 body.v3dark #v3Wrap{border-color:#000}body.v3dark #v3Hud{opacity:0}body.v3dark #v3Mon{opacity:.08}body.v3dark #v3Mon:hover{opacity:.9}
 body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opacity:1}
+.qg{font-size:12px;color:var(--muted,#999);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.06em}.qrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.qb{display:flex;align-items:center;gap:8px;text-align:left;min-height:46px;padding:6px 10px}.qb i{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid #0006}.qb.on{outline:2px solid var(--accent);background:var(--panel2)}
 </style>
 
 <div id="showMode" hidden role="dialog" aria-label="Режим «Шоу»">
@@ -432,7 +433,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.63</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.64</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -628,6 +629,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
       <div id="pals" class="stack" style="gap:6px"></div>
     </div>
   </div>
+  <div class="panel" style="margin-top:14px"><h2>★ Готовые сцены — просто нажмите</h2><div class="how" style="margin-bottom:8px">30 готовых картинок света для всего зала: нажали — свет плавно перешёл. Яркость всего — мастер наверху. Ваши фейдеры работают поверх.</div><div id="qBox"></div></div>
   <div class="panel" style="margin-top:14px">
     <h2>Фейдеры — ваши сцены</h2>
     <div class="how" style="margin-bottom:10px">«Записать» — сохраняет текущую настройку как новую сцену (кью) в этот фейдер. Поднимите фейдер — сцена появится. <b>GO</b> — следующая сцена, <b>◀</b> — предыдущая. «Чейз» — сцены переключаются сами по кругу. <b>Вспышка</b> — сцена горит, пока держите кнопку.</div>
@@ -1351,7 +1353,7 @@ function compute(now){
   const vals={};
   for(const f of show.fixtures) vals[f.id]=defaults(f);
   // фейдеры
-  const live=show.playbacks.map(pb=>({pb,r:rt(pb)})).filter(x=>(x.r.flash?1:x.r.level)>0&&x.pb.cues.length).sort((a,b)=>a.r.ts-b.r.ts);
+  const live=(QPB.cues.length?show.playbacks.concat([QPB]):show.playbacks).map(pb=>({pb,r:rt(pb)})).filter(x=>(x.r.flash?1:x.r.level)>0&&x.pb.cues.length).sort((a,b)=>a.r.ts-b.r.ts);
   const fxl=[];
   for(const {pb,r} of live){ const c=pb.cues[r.cur]; if(pb.mode!=='chase'&&c&&c.follow!=null&&r.cur<pb.cues.length-1){ const k=r.cur+':'+r.fs; if(r.fk!==k&&now-r.fs>=(r.fd||0)+c.follow*1000){ r.fk=k; go(pb,true,now); pbDirty=true } } }
   for(const {pb,r} of live){
@@ -1898,6 +1900,76 @@ function renderPals(){
   el.querySelectorAll('[data-paldel]').forEach(b=>twoStep(b,'?',()=>{show.palettes=show.palettes.filter(x=>x.id!==b.dataset.paldel);save();renderPals()}));
 }
 
+
+// ===================== в.64: 30 ГОТОВЫХ СЦЕН (для тех, кто не умеет программировать свет) =====================
+// Сцены описаны по типам приборов (PAR / френели / Wash / Beam), головы наводятся на точки сцены по вашей калибровке.
+const QC={warm:[1,.55,.2,.5,.6],cold:[.75,.88,1,.7],white:[1,1,1,1],red:[1,0,0],crimson:[.85,0,.12],blue:[0,.1,1],navy:[0,.03,.6],royal:[0,.25,1,.05],violet:[.5,0,1],lavender:[.7,.4,1,.15],
+  green:[0,1,.1],teal:[0,.8,.5],gold:[1,.65,.05,0,.7],amber:[1,.4,0,0,1],pink:[1,.25,.55],cyan:[0,.85,1],ice:[.3,.7,1,.3],orange:[1,.3,0,0,.5],magenta:[1,0,.6],uv:[.25,0,1,0,0,1],indigo:[.2,0,.9,0,0,.6]};
+const QS=[
+ // ---- общий свет ----
+ {n:'Тёплый общий свет',g:'Общий свет',c:'#ffb36b',f:2,par:{c:'warm',d:.8},fr:{d:.75,cold:0,z:.3},wash:{c:'warm',d:.8,z:1,aim:[[0,.45]]}},
+ {n:'Холодный общий свет',g:'Общий свет',c:'#cfe3ff',f:2,par:{c:'cold',d:.8},fr:{d:.75,cold:1,z:.3},wash:{c:'cold',d:.8,z:1,aim:[[0,.45]]}},
+ {n:'Яркий белый на всю сцену',g:'Общий свет',c:'#ffffff',f:1,par:{c:'white',d:1},fr:{d:1,cold:1,z:.2},wash:{c:'white',d:1,z:1,aim:[[.5,.4],[.15,.4],[-.15,.4],[-.5,.4]]}},
+ {n:'Мягкий полумрак',g:'Общий свет',c:'#7a5636',f:3,par:{c:'warm',d:.25},fr:{d:.3,cold:0,z:.3}},
+ {n:'Ведущий у микрофона',g:'Общий свет',c:'#ffd9a8',f:1.5,fr:{d:.85,cold:0,z:.6,only:[1,2]},wash:{c:'warm',d:.7,z:.35,aim:[[0,.12]],only:[1,2]},par:{c:'warm',d:.12}},
+ {n:'Дежурный (между номерами)',g:'Общий свет',c:'#9fb4d6',f:2,fr:{d:.25,cold:1,z:.3},par:{c:'navy',d:.15}},
+ // ---- цвет ----
+ {n:'Синий вечер',g:'Цвет',c:'#1f3cff',f:2,par:{c:'blue',d:.85},wash:{c:'royal',d:.8,z:.8,aim:[[0,.5]]}},
+ {n:'Красный',g:'Цвет',c:'#ff1a1a',f:1.5,par:{c:'red',d:.9},wash:{c:'crimson',d:.8,z:.8,aim:[[0,.5]]}},
+ {n:'Фиолетовый',g:'Цвет',c:'#8a2bff',f:2,par:{c:'violet',d:.85},wash:{c:'lavender',d:.8,z:.8,aim:[[0,.5]]}},
+ {n:'Зелёный лес',g:'Цвет',c:'#19d45a',f:2,par:{c:'green',d:.85},wash:{c:'teal',d:.75,z:.8,aim:[[0,.5]]}},
+ {n:'Золотой',g:'Цвет',c:'#ffb21a',f:2,par:{c:'gold',d:.9},wash:{c:'amber',d:.8,z:.8,aim:[[0,.45]]},fr:{d:.35,cold:0,z:.3}},
+ {n:'Розовый',g:'Цвет',c:'#ff4f9a',f:2,par:{c:'pink',d:.85},wash:{c:'lavender',d:.75,z:.8,aim:[[0,.5]]}},
+ {n:'Море (бирюза, волна)',g:'Цвет',c:'#12c8e6',f:2,par:{c:'cyan',d:.85},wash:{c:'blue',d:.7,z:.9,aim:[[0,.5]]},fx:[{t:'wave',on:'par',sp:12,sz:.6,spr:1}]},
+ {n:'Ночь (ультрафиолет)',g:'Цвет',c:'#4b16c9',f:3,par:{c:'uv',d:.8},wash:{c:'indigo',d:.4,z:.9,aim:[[0,.5]]}},
+ // ---- сочетания ----
+ {n:'Новогодний: красный + зелёный',g:'Сочетания',c:'linear-gradient(90deg,#ff1a1a 50%,#19d45a 50%)',f:1.5,par:{c:['red','green'],d:.9},wash:{c:'gold',d:.8,z:.8,aim:[[0,.45]]}},
+ {n:'Зима: синий + белый',g:'Сочетания',c:'linear-gradient(90deg,#1f3cff 50%,#e8f2ff 50%)',f:1.5,par:{c:['blue','cold'],d:.85},wash:{c:'ice',d:.8,z:.8,aim:[[0,.45]]}},
+ {n:'Красный + синий',g:'Сочетания',c:'linear-gradient(90deg,#ff1a1a 50%,#1f3cff 50%)',f:1.5,par:{c:['red','blue'],d:.9},wash:{c:'violet',d:.7,z:.8,aim:[[0,.45]]}},
+ {n:'Закат: оранжевый + малиновый',g:'Сочетания',c:'linear-gradient(90deg,#ff6a00 50%,#ff1a8c 50%)',f:2,par:{c:['orange','magenta'],d:.9},wash:{c:'amber',d:.8,z:.8,aim:[[0,.45]]}},
+ {n:'Фиолетовый + золотой',g:'Сочетания',c:'linear-gradient(90deg,#8a2bff 50%,#ffb21a 50%)',f:2,par:{c:['violet','gold'],d:.85},wash:{c:'lavender',d:.75,z:.8,aim:[[0,.45]]}},
+ {n:'Бирюза + розовый',g:'Сочетания',c:'linear-gradient(90deg,#12c8e6 50%,#ff4f9a 50%)',f:2,par:{c:['cyan','pink'],d:.85},wash:{c:'ice',d:.7,z:.8,aim:[[0,.45]]}},
+ // ---- лучи и акценты ----
+ {n:'Солист в центре (луч)',g:'Лучи',c:'radial-gradient(circle,#fff 25%,#0a1440 60%)',f:1.5,wash:{c:'cold',d:1,z:0,aim:[[0,.3]],only:[1,2]},par:{c:'navy',d:.12},fr:{d:.25,cold:1,z:.7,only:[1,2]}},
+ {n:'Два солиста (слева и справа)',g:'Лучи',c:'radial-gradient(circle at 30%,#ffd9a8 18%,transparent 30%),radial-gradient(circle at 70%,#ffd9a8 18%,#1a1208 30%)',f:1.5,wash:{c:'warm',d:1,z:.15,aim:[[.45,.3],[.45,.3],[-.45,.3],[-.45,.3]]},par:{c:'warm',d:.12}},
+ {n:'Тёплое пятно для танца',g:'Лучи',c:'radial-gradient(circle,#ffc070 35%,#3a1d08 70%)',f:1.5,wash:{c:'warm',d:1,z:.6,aim:[[0,.4]]},par:{c:'amber',d:.45}},
+ {n:'Лучи веером в зал',g:'Лучи',c:'linear-gradient(160deg,#0b1d66,#fff 50%,#0b1d66)',f:1,beam:{d:1,focus:.3,aim:[[.8,-1],[.27,-1],[-.27,-1],[-.8,-1]]},par:{c:'blue',d:.4}},
+ {n:'Лучи накрест',g:'Лучи',c:'linear-gradient(45deg,#0b1d66 40%,#fff 50%,#0b1d66 60%)',f:1,beam:{d:1,focus:.3,aim:[[-.5,.35],[-.15,.35],[.15,.35],[.5,.35]]},par:{c:'blue',d:.3},wash:{c:'royal',d:.6,z:.4,aim:[[0,.6]]}},
+ // ---- движение и эффекты ----
+ {n:'Дискотека (радуга + лучи по кругу)',g:'Движение',c:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)',f:.5,par:{c:'white',d:1},wash:{c:'white',d:1,z:.6,aim:[[.4,.4],[.15,.4],[-.15,.4],[-.4,.4]]},beam:{d:1,focus:.3,prism:1,rot:.5,aim:[[.5,-1],[.15,-1],[-.15,-1],[-.5,-1]]},
+   fx:[{t:'rainbow',on:'par',sp:15,sz:1,spr:.5},{t:'rainbow',on:'wash',sp:10,sz:1,spr:.5},{t:'circle',on:'beam',sp:24,sz:.18,spr:.5},{t:'circle',on:'wash',sp:15,sz:.12,spr:.5}]},
+ {n:'Бегущий огонь',g:'Движение',c:'linear-gradient(90deg,#0a1a66,#fff,#0a1a66)',f:.5,par:{c:'cold',d:1},wash:{c:'royal',d:.5,z:.8,aim:[[0,.5]]},fx:[{t:'chase',on:'par',sp:120,sz:.85,spr:1}]},
+ {n:'Синяя волна',g:'Движение',c:'linear-gradient(90deg,#000a40,#2f6bff,#000a40)',f:1,par:{c:'blue',d:1},wash:{c:'ice',d:.6,z:.8,aim:[[0,.5]]},fx:[{t:'wave',on:'par',sp:30,sz:.8,spr:1},{t:'sway',on:'wash',sp:10,sz:.12,spr:.5}]},
+ {n:'Медленное качание (лирика)',g:'Движение',c:'linear-gradient(90deg,#3a1466,#b07aff,#3a1466)',f:2,par:{c:'violet',d:.4},wash:{c:'lavender',d:.85,z:.3,aim:[[0,.4]]},fx:[{t:'sway',on:'wash',sp:8,sz:.12,spr:.5},{t:'wave',on:'par',sp:8,sz:.5,spr:1}]},
+ {n:'Строб (бело, 2 вспышки в сек.)',g:'Движение',c:'repeating-linear-gradient(90deg,#fff 0 8px,#222 8px 16px)',f:0,par:{c:'white',d:1},fx:[{t:'strobe',on:'par',sp:120,sz:1,spr:0}]}
+];
+const QPB={id:'__quick',name:'Готовые сцены',cues:[],mode:'list',bpm:60,fade:1}; let QCUR=-1;
+function qCol(name,d){ const c=QC[name]||QC.white; return {dim:d,red:c[0],green:c[1],blue:c[2],white:c[3]||0,amber:c[4]||0,uv:c[5]||0} }
+function qNum(f){ const m=String(f.name).match(/(\d+)\s*$/); return m?+m[1]:0 }
+function qBuild(i){ const S=QS[i]; if(!S) return {name:'Темнота',fade:1.5,values:{},fx:[]};
+  let R={stageW:12,stageD:6}; try{ R=v3Data().room }catch(e){}
+  const kinds={par:[],fr:[],wash:[],beam:[]}; for(const f of show.fixtures){ let k='par'; try{ k=v3Kind(f) }catch(e){} (kinds[k==='fresnel'?'fr':k]||kinds.par).push(f) }
+  const byX=a=>a.slice().sort((p,q)=>{ let a1=0,b1=0; try{ a1=headCfg(p).x; b1=headCfg(q).x }catch(e){} return (b1-a1)||(qNum(p)-qNum(q)) });
+  kinds.wash=byX(kinds.wash); kinds.beam=byX(kinds.beam); kinds.fr=byX(kinds.fr); kinds.par.sort((a,b)=>qNum(a)-qNum(b));
+  const values={}, has=(f,k)=>attrsOf(f).some(a=>a.k===k), put=(f,o)=>{ const v={}; for(const k in o){ if(k[0]==='#'){ Object.assign(v,t81Vals(f,{[k]:o[k]})); continue } if(has(f,k)) v[k]=o[k] } values[f.id]=Object.assign(values[f.id]||{},v) };
+  const pt=a=>({x:a[0]*R.stageW/2*.8, z:a[1]<0?a[1]*5:a[1]*R.stageD});
+  const aimF=(f,a)=>{ try{ const c=headCfg(f); const r=headAimC(c,pt(a),{pan:.5,tilt:.5},R); if(r) return {pan:r.pan,tilt:r.tilt} }catch(e){} return {} };
+  if(S.par) kinds.par.forEach((f,j)=>{ const c=Array.isArray(S.par.c)?S.par.c[j%S.par.c.length]:S.par.c; put(f,qCol(c,S.par.d)) });
+  if(S.fr) kinds.fr.forEach((f,j)=>{ if(S.fr.only&&!S.fr.only.includes(j)) return; put(f,{dim:S.fr.d,'#cto':S.fr.cold,zoom:S.fr.z}) });
+  if(S.wash) kinds.wash.forEach((f,j)=>{ if(S.wash.only&&!S.wash.only.includes(j)) return; const a=S.wash.aim[j%S.wash.aim.length]; put(f,Object.assign(qCol(S.wash.c,S.wash.d),{zoom:S.wash.z},aimF(f,a))) });
+  if(S.beam) kinds.beam.forEach((f,j)=>{ if(S.beam.only&&!S.beam.only.includes(j)) return; const a=S.beam.aim[j%S.beam.aim.length]; put(f,Object.assign({dim:S.beam.d,focus:S.beam.focus??.5,'#prism2':S.beam.prism?1:0,'#prism2rot':S.beam.prism?(S.beam.rot||.4):0},aimF(f,a))) });
+  const fx=(S.fx||[]).map(x=>{ const ids=(kinds[x.on]||[]).map(f=>f.id); return ids.length?{id:uid(),type:x.t,fixtures:ids,speed:Math.min(x.sp,x.t==='strobe'?150:999),size:x.sz,spread:x.spr}:null }).filter(Boolean);
+  return {name:S.n,fade:S.f,values,fx} }
+function qGo(i){ const now=performance.now(), r=rt(QPB); const snap=QCUR>=0?cueBlend(QPB,now):null;
+  QPB.cues=[snap?{name:'',fade:0,values:JSON.parse(JSON.stringify(snap.values)),fx:snap.fx}:{name:'',fade:0,values:{},fx:[]}, qBuild(i)];
+  r.prev=snap?{values:QPB.cues[0].values,fx:snap.fx}:null; r.cur=1; r.fs=now; r.fd=(i<0?1.5:QS[i].f)*1000; r.level=1; r.ts=now; r.flash=false;
+  if(blackout&&i>=0) $('#bo').click(); QCUR=i; qRender(); if(i<0) setTimeout(()=>{ if(QCUR<0){ r.level=0; QPB.cues=[] } },1700) }
+function qRender(){ const el=$('#qBox'); if(!el) return;
+  if(!el.dataset.built){ el.dataset.built=1; let h='', g='';
+    QS.forEach((q,i)=>{ if(q.g!==g){ if(g) h+='</div>'; g=q.g; h+=`<div class="qg">${esc(g)}</div><div class="qrow">` } h+=`<button class="qb" data-q="${i}"><i style="background:${q.c}"></i><span>${esc(q.n)}</span></button>` });
+    el.innerHTML=h+'</div><div class="row" style="margin-top:8px;gap:8px"><button id="qOff">Погасить готовую сцену</button></div>';
+    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>qGo(+b.dataset.q)); $('#qOff').onclick=()=>qGo(-1) }
+  el.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',+b.dataset.q===QCUR)) }
 // ---------- фейдеры ----------
 let pbDirty=true;
 function renderPbs(){
@@ -2769,11 +2841,11 @@ function remState(){ const m=MED(), order=remOrder(), names={}, files={};
   const live=Object.values(ML).map(x=>x.key).filter(k=>order.includes(k));
   if(REM.cur&&!live.includes(REM.cur)) REM.cur=live[live.length-1]||null; if(!REM.cur&&live.length) REM.cur=live[live.length-1];
   let sl=null; try{ sl=slInfo() }catch(e){} let lt=null; try{ lt=remLight() }catch(e){} let pg=null; try{ pg=remProg() }catch(e){} return {type:'state',order,names,files,live,cur:REM.cur,black:!!M.black,paused:!!scrPaused,master:M.master,sl,lt,pg} }
-// в.63: пульт света на планшете — фейдеры сцен, мастер, блэкаут, номера (монтажи)
+// в.64: пульт света на планшете — фейдеры сцен, мастер, блэкаут, номера (монтажи)
 function remLight(){ const pbs=show.playbacks.map((pb,i)=>{ const r=rt(pb); return {i,name:pb.name,n:pb.cues.length,cur:r.cur,cue:(pb.cues[r.cur]||{}).name||'',lv:Math.round(r.level*100),fl:!!r.flash,mode:pb.mode} });
   const r=curRec(), tl={mode:TL.mode,t:Math.round((TL.mode==='play'?nowT():TL.pausedAt)/250)*250,dur:r?tlTotal():0};
-  return {pbs,gm:Math.round(gm*100),bo:!!blackout,sb:(typeof standby!=='undefined'&&standby),full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl} }
-// в.63: программер с планшета (макет «Просто Свет — планшет»: Цвет / Позиция / Луч / Эффект / Сцены)
+  return {pbs,q:QCUR,ql:QS.map(q=>[q.n,q.g,q.c]),gm:Math.round(gm*100),bo:!!blackout,sb:(typeof standby!=='undefined'&&standby),full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl} }
+// в.64: программер с планшета (макет «Просто Свет — планшет»: Цвет / Позиция / Луч / Эффект / Сцены)
 const RPU=[];   // «Отменить» на планшете
 function rpPush(x){ RPU.push(x||{prog:JSON.stringify(prog),fx:JSON.stringify(progFx),sel:[...sel]}); if(RPU.length>40) RPU.shift() }
 const RP_SKIP=/не трогать|сброс|сегмент|фон:|макрос|эффект|режим|скорость реж|управлен/i;
@@ -2858,6 +2930,7 @@ function remCmd(m){ const order=remOrder(); let i=order.indexOf(REM.cur);
     case 'pUndo': rpUndo(); renderProg(); break;
     case 'pRec': rpRec(m); break;
     case 'standby': $('#standbyBtn').click(); break;
+    case 'qGo': qGo(+m.i); break;
     case 'pPalSave': { const v={red:+m.r||0,green:+m.g||0,blue:+m.b||0}; show.palettes.push({id:uid(),name:(m.name||'Мой цвет').slice(0,30),g:'col',vals:{_:v}}); save(); try{renderProg()}catch(e){} break }
     case 'pPtSave': { show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); show.tabPoints.push({n:(m.name||'Точка').slice(0,24),x:+m.x||0,z:+m.z||0}); save(); break }
     case 'pPtDel': show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); save(); break; }
@@ -3326,7 +3399,7 @@ $('#slFrom').onkeydown=e=>{ if(e.key==='Enter') $('#slFromGo').click() };
 $('#slRemote').onclick=()=>remSet(!REM.on);
 // режим «Шоу»: только большие кнопки
 function smSet(on){ $('#showMode').hidden=!on; slLastKey=''; smKey=''; try{ if(document.activeElement) document.activeElement.blur() }catch(e){} }
-// в.63: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
+// в.64: дорожка текущего номера в режиме «Шоу» — видно, где идём, можно перейти к месту
 let smKey='';
 function smJump(t){ if(TL.mode==='rec'||!tlTotal()) return; t=clamp(t,0,tlTotal()-200); const playing=TL.mode==='play';
   seek(t); if(playing){ TL.t0=performance.now()-t; if(TL.audio){ TL.audio.currentTime=t/1000; TL.audio.play().catch(()=>{}) } } else TL.mode=TL.mode==='idle'?'pause':TL.mode; uiPlay(); slLastKey='' }
@@ -4000,7 +4073,7 @@ function frame(){
   try{frameEdit()}catch(e){}
   requestAnimationFrame(frame);
 }
-function renderAll(){try{slRender()}catch(e){} try{renderXtc()}catch(e){}  try{renderScreenAll()}catch(e){} renderStage();renderProg();renderPals();pbDirty=true;renderPatch();renderDraft();monBuilt=false;if($('#tab-monitor').classList.contains('active'))buildMonitor()}
+function renderAll(){try{qRender()}catch(e){} try{slRender()}catch(e){} try{renderXtc()}catch(e){}  try{renderScreenAll()}catch(e){} renderStage();renderProg();renderPals();pbDirty=true;renderPatch();renderDraft();monBuilt=false;if($('#tab-monitor').classList.contains('active'))buildMonitor()}
 try{ if(localStorage.getItem(KEY+'-help')==='0'){document.body.classList.add('nohelp');$('#helpBtn').classList.remove('on')} const t=localStorage.getItem(KEY+'-tab'); if(t&&document.getElementById('tab-'+t)) openTab(t)}catch(e){}
 renderAll();
 try{t81Panel()}catch(e){console.error(e)}
@@ -4094,7 +4167,7 @@ async function pruneOld(incoming){ const best={}; for(const t of TLS.concat(inco
   for(const n of dropM){ try{ await IDB.del('mf:'+n) }catch(e){} try{ for(const k of [...MSTORED]) if(k.startsWith(n+'|')) MSTORED.delete(k) }catch(e){} MF.delete(n); try{ MED().bin=MED().bin.filter(b=>b.file!==n) }catch(e){} }
   TLS=TLS.filter(t=>!old.includes(t)); if(curTL&&!TLS.some(t=>t.id===curTL)) curTL=null; saveTLS(); renderTLList();
   return old.length }
-// в.63: готовый световой номер (timeline.json): добавляется к открытому шоу, приборы ищутся по линии и адресу DMX, как при импорте сцен из Titan. Шоу, фейдеры и экран не трогаются.
+// в.64: готовый световой номер (timeline.json): добавляется к открытому шоу, приборы ищутся по линии и адресу DMX, как при импорте сцен из Titan. Шоу, фейдеры и экран не трогаются.
 function importLightTL(D){ if(!D||D.kind!=='svet-timeline'||!Array.isArray(D.blocks)) throw new Error('это не световой номер');
   const miss=new Set(); const fxc=x=>({id:uid(),type:x.type,fixtures:x.fx.map(k=>{const f=t81Fix(k); if(!f) miss.add(k); return f}).filter(Boolean).map(f=>f.id),speed:x.speed,size:x.size,spread:x.spread,t0:x.t0||0});
   const light=D.blocks.map(b=>{ const values={}; for(const k in b.v){ const f=t81Fix(k); if(!f){miss.add(k);continue} const o=t81Vals(f,b.v[k]); if(Object.keys(o).length) values[f.id]=o }

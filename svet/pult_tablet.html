@@ -108,6 +108,10 @@ nav .bo.on{background:var(--r);color:#fff;animation:pl 1s infinite}@keyframes pl
 .grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;align-content:start}
 .cell{background:var(--p);border:2px solid var(--line);border-radius:10px;overflow:hidden;text-align:left}.cell.live{border-color:var(--a)}.cell.cur{box-shadow:0 0 0 3px var(--a)}
 .cell .th{padding-top:56%;background:#000 center/cover no-repeat}.cell span{display:block;padding:5px 7px;font-size:12px;max-height:3.6em;overflow:hidden}
+.qg{font-size:12px;color:var(--m);text-transform:uppercase;letter-spacing:.07em;margin:4px 0 8px}.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.qb{min-height:76px;display:flex;align-items:center;gap:12px;padding:10px 12px;text-align:left;font-size:15px;font-weight:600;background:var(--p)}
+.qb i{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid #0008}.qb.on{border:2px solid var(--a);background:var(--aD);box-shadow:0 0 18px rgba(234,166,74,.25)}
+.qwrap{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:4px}
 .warn{color:var(--a);font-size:13px;padding:6px 2px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#26272c;border:1px solid #44454c;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;max-width:80%;text-align:center}
 @media (max-width:1100px){.rp{width:320px}.logo span,.edit{display:none}.hb{padding:0 12px}}
@@ -126,7 +130,8 @@ nav .bo.on{background:var(--r);color:#fff;animation:pl 1s infinite}@keyframes pl
 </div>
 <div class="bd">
   <nav id="nav">
-    <button data-m="col" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>Цвет</button>
+    <button data-m="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.8 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Готовые</button>
+    <button data-m="col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>Цвет</button>
     <button data-m="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Позиция</button>
     <button data-m="beam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l-1 6 4 12H6l4-12z"/></svg>Луч</button>
     <button data-m="fx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12c3-6 6-6 9 0s6 6 9 0"/></svg>Эффект</button>
@@ -156,7 +161,7 @@ nav .bo.on{background:var(--r);color:#fff;animation:pl 1s infinite}@keyframes pl
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var SELT=0,ws=null,S=null,P=null,TH={},MODE='col',VIEW='front',DRAG={},lastSend={},CUR={r:1,g:1,b:1},AIM=null,FAN=false,RECI=0,RECHOW='end',RECNAME='',PAGE=0;
-try{MODE=localStorage.getItem('tabMode')||'col';VIEW=localStorage.getItem('tabView')||'front'}catch(e){}
+try{MODE=localStorage.getItem('tabMode')||'q';VIEW=localStorage.getItem('tabView')||'front'}catch(e){}
 function toast(t){var e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},2600)}
 function conn(){ws=new WebSocket('ws://'+location.host+'/phone');ws.onopen=status;ws.onclose=function(){ws=null;status();setTimeout(conn,1500)};
   ws.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(_){return} if(m.type==='thumbs'){TH=m.t||{};if(MODE==='scr')renderFull(true)} if(m.type==='state'){if(m.pg&&P&&Date.now()-SELT<900)m.pg.sel=P.sel;S=m;S._t=Date.now();P=m.pg;render()}}}
@@ -362,6 +367,13 @@ function fader(el,key,onv){function setF(e){var r=el.getBoundingClientRect(),v=M
 function showF(el,v){el.querySelector('.fill').style.height=(v*100)+'%';el.querySelector('.cap').style.bottom=(v*100)+'%';el.querySelector('.pc').textContent=Math.round(v*100)+'%'}
 var fmt=function(ms){ms=Math.max(0,ms|0);var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+('0'+s%60).slice(-2)};
 function renderFull(force){var el=$('#full'),L=S.lt;if(!L){el.innerHTML='<p class="warn">Обновите «Просто Свет» на ноутбуке (Ctrl+F5).</p>';return}
+  if(MODE==='q'){var ql=L.ql||[];var kq='q'+JSON.stringify(ql.map(function(x){return x[0]}));
+    if(kq!==fullKey||force){fullKey=kq;var h='',g='';ql.forEach(function(q,i){if(q[1]!==g){if(g)h+='</div>';g=q[1];h+='<div class="qg">'+esc(g)+'</div><div class="qgrid">'}h+='<button class="qb" data-q="'+i+'"><i style="background:'+q[2]+'"></i><span>'+esc(q[0])+'</span></button>'});
+      el.innerHTML='<div class="qwrap">'+(ql.length?h+'</div>':'<p class="warn">Обновите «Просто Свет» на ноутбуке (Ctrl+F5) — нужна версия 64.</p>')+'</div>'+
+        '<div class="side"><div class="card"><div style="font-size:12px;color:var(--m);text-align:center">Яркость всего света</div><div class="fd gm" id="gmF"><div class="fill"></div><div class="cap"></div><div class="pc"></div></div></div><button class="big" id="qOff" style="color:#ff9b8f">Погасить сцену</button></div>';
+      el.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){send('qGo',{i:+b.dataset.q})}});
+      $('#qOff').onclick=function(){send('qGo',{i:-1})};fader($('#gmF'),'gm',function(v){send('slGm',{v:v},50)})}
+    el.querySelectorAll('[data-q]').forEach(function(b){b.classList.toggle('on',+b.dataset.q===L.q)});if(!held('gm'))showF($('#gmF'),L.gm/100)}
   if(MODE==='fad'){var list=L.pbs.filter(function(p){return p.n>0});if(!list.length)list=L.pbs.slice(0,6);var n=W>0&&window.innerWidth<1100?5:6,pages=Math.ceil(list.length/n);if(PAGE>=pages)PAGE=0;
     var key='fad'+JSON.stringify([list.map(function(p){return p.i+p.name}),PAGE,n]);
     if(key!==fullKey||force){fullKey=key;var vis=list.slice(PAGE*n,PAGE*n+n),ph='';for(var i=0;i<pages;i++){var a=list[i*n],b=list[Math.min(list.length,(i+1)*n)-1];ph+='<button data-pg="'+i+'" class="'+(i===PAGE?'on':'')+'">'+(a.i+1)+(b!==a?'–'+(b.i+1):'')+'</button>'}
