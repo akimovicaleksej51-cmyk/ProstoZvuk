@@ -116,6 +116,11 @@ nav .bo.on{background:var(--r);color:#fff;animation:pl 1s infinite}@keyframes pl
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#26272c;border:1px solid #44454c;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;max-width:80%;text-align:center}
 @media (max-width:1100px){.rp{width:320px}.logo span,.edit{display:none}.hb{padding:0 12px}}
 @media (max-width:900px){nav{width:76px}nav button{height:60px;font-size:11px}.rp{width:290px}.hd{gap:8px;padding:0 10px}.logo b{font-size:15px}}
+@media (max-width:1240px){.logo span,.edit{display:none}.hd{gap:9px;padding:0 12px}.hb{padding:0 12px;font-size:14px}.hb.pri{padding:0 14px}#pillT{max-width:210px;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:1060px){.hd{gap:7px}.logo b{font-size:15px}.hb{padding:0 10px;font-size:13px}.hb.pri{padding:0 12px}.pill{font-size:12px}#pillT{max-width:150px}}
+@media (max-height:860px){nav{gap:5px;padding:7px 8px}nav button{height:54px;gap:2px;font-size:12px}nav button svg{width:19px;height:19px}nav .bo{height:44px}nav .sep{margin:0 4px}}
+@media (max-height:720px){.hd{height:52px}.hb{height:38px}nav{gap:4px;padding:5px 8px}nav button{height:47px;font-size:11px;border-radius:11px}nav button svg{width:17px;height:17px}nav .bo{height:40px}}
+body.mixfull .hd,body.mixfull #nav{display:none}body.mixfull .full{padding:0}body.mixfull #full iframe{border-radius:0!important}
 </style></head><body>
 <div class="hd">
   <div class="logo"><i></i><b>Просто Свет</b><span>планшет</span></div>
@@ -174,7 +179,11 @@ function send(act,x,thr){if(act==='pSel'&&P)selLocal(x.ids||[],x.how);var now=Da
 var held=function(k){return DRAG[k]&&Date.now()-DRAG[k]<1200};
 /* ---------- режимы ---------- */
 document.querySelectorAll('#nav [data-m]').forEach(function(b){b.onclick=function(){setMode(b.dataset.m)}});
-function setMode(m){MODE=m;try{localStorage.setItem('tabMode',m)}catch(e){}
+/* микшер на весь экран: кнопка внутри самого микшера */
+function mixFull(v){document.body.classList.toggle('mixfull',!!v);var f=document.querySelector('#full iframe');if(f&&f.contentWindow)f.contentWindow.postMessage({mixFull:!!v},'*')}
+window.addEventListener('message',function(e){var f=document.querySelector('#full iframe');if(!f||e.source!==f.contentWindow||!e.data||e.data.mixFull===undefined)return;
+  mixFull(e.data.mixFull==='ask'?document.body.classList.contains('mixfull'):e.data.mixFull===true)});
+function setMode(m){if(m!=='mix')mixFull(false);MODE=m;try{localStorage.setItem('tabMode',m)}catch(e){}
   document.querySelectorAll('#nav [data-m]').forEach(function(b){b.classList.toggle('on',b.dataset.m===m)});
   var prog=['col','pos','beam','fx','rec'].indexOf(m)>=0; $('#ctr').hidden=!prog;$('#rp').hidden=!prog;$('#full').hidden=prog;
   rpKey='';fullKey='';render();resize()}
@@ -368,7 +377,7 @@ function fader(el,key,onv){function setF(e){var r=el.getBoundingClientRect(),v=M
 function showF(el,v){el.querySelector('.fill').style.height=(v*100)+'%';el.querySelector('.cap').style.bottom=(v*100)+'%';el.querySelector('.pc').textContent=Math.round(v*100)+'%'}
 var fmt=function(ms){ms=Math.max(0,ms|0);var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+('0'+s%60).slice(-2)};
 var MIXOK=null,MIXT=0;
-function mixCheck(){var u='http://'+location.hostname+':8790';fetch(u+'/ver',{cache:'no-store'}).then(function(r){return r.json()}).then(function(){if(MIXOK!==true){MIXOK=true;fullKey='';renderFull()}}).catch(function(){if(MIXOK!==false){MIXOK=false;fullKey='';renderFull()}})}
+function mixCheck(){var u='http://'+location.hostname+':8790';fetch(u+'/ver',{cache:'no-store'}).then(function(r){return r.json()}).then(function(){if(MIXOK!==true){MIXOK=true;fullKey='';renderFull()}}).catch(function(){if(MIXOK!==false){MIXOK=false;mixFull(false);fullKey='';renderFull()}})}
 function renderMix(el){var k='mix'+MIXOK;if(k===fullKey)return;fullKey=k;var u='http://'+location.hostname+':8790/';
   if(MIXOK)el.innerHTML='<iframe src="'+u+'" style="flex:1;border:0;border-radius:12px;background:#000;width:100%;height:100%"></iframe>';
   else el.innerHTML='<div style="margin:auto;max-width:520px;text-align:center;line-height:1.5"><h2 style="font-family:Unbounded,Onest,sans-serif;font-size:20px">Микшер'+(MIXOK===null?'…':' не отвечает')+'</h2>'+(MIXOK===null?'<p class="note">Проверяю связь с пультом микшера на ноутбуке…</p>':'<p class="note">На ноутбуке не запущен пульт микшера. Перезапустите ярлык «Просто Свет» — он запустит и микшер (окно «Пульт микшера» на панели задач). Сам микшер X32 должен быть подключён сетевым кабелем к той же сети, что и ноутбук.</p><button class="hb" onclick="MIXOK=null;fullKey=\'\';renderFull();mixCheck()">Проверить ещё раз</button>')+'</div>'}

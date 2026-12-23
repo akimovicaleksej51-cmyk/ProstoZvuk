@@ -92,6 +92,16 @@ canvas.mini{width:100%;height:32px;border-radius:7px;background:#121317;border:1
 .step{display:flex;gap:10px;margin:8px 0;font-size:13.5px;line-height:1.4}.step b.n{flex:none;width:24px;height:24px;border-radius:50%;background:#2e5fd0;display:flex;align-items:center;justify-content:center;font-size:13px}
 .locked .side .card.edit{opacity:.45;pointer-events:none}
 .sch h4{margin:16px 0 6px;font-size:14px;color:#ffd98a}.sch table{width:100%;border-collapse:collapse;font-size:13px}.sch th{text-align:left;color:#8d8f99;font-weight:500;font-size:12px;padding:4px 8px}.sch td{padding:7px 8px;border-top:1px solid #2a2b32;vertical-align:top}.sch em{color:#ff7b84;font-style:normal;font-size:11px}.sch .dim{opacity:.45}.sch .btn{white-space:nowrap}
+/* --- планшет: всё помещается без наездов --- */
+.main{overflow:hidden}.st{min-height:0;overflow:hidden}.st .b{flex:none;padding-left:0;padding-right:0;white-space:nowrap;overflow:hidden}
+.st .selb{font-size:11.5px}.st .fxb{font-size:10.5px;letter-spacing:-.2px}.fz{min-height:60px;margin-bottom:9px}
+.seg span{padding-left:3px;padding-right:3px;flex:1 1 auto}
+#bFull.on{background:#2e5fd0;border-color:#4c8dff;color:#fff}
+@media (max-width:1240px){.side{width:380px}.top{gap:6px;padding:0 8px}.top .btn{padding:9px 9px;font-size:13px}.mg{min-width:38px}#presetPill,.top>.sub{display:none}.row .n{width:100px}.row .v{width:64px}.tab{min-width:92px;font-size:14px}.tab small{white-space:nowrap}#ctext{max-width:130px;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:1000px){.side{width:336px}.top .btn{padding:9px 7px;font-size:12.5px}.mg{min-width:32px}.tab{min-width:84px;font-size:12.5px;text-align:center}.tab small{font-size:9.5px}#ctext{max-width:84px}.seg span{font-size:12px}.fixed .st{flex-basis:72px;min-width:72px}.fixed{gap:4px;padding-left:4px;padding-right:4px}}
+@media (max-height:720px){.top{height:48px}.top .btn,.mg{padding-top:7px;padding-bottom:7px}#connbar{padding:5px 10px;font-size:13px}#connbar .btn{padding:6px 12px}.tabs{height:54px;padding:4px 8px 6px}.tab small{font-size:9.5px}
+  .strips,.fixed{padding-top:5px;padding-bottom:4px}.st{gap:4px;padding:4px}.st canvas.mini,.st .fxd,.st .lowhide{display:none}.st .b{padding-top:7px;padding-bottom:7px;font-size:12px}.st .selb{font-size:11px}.st .fxb{font-size:10.5px}#eq{height:180px}.card{padding:8px 10px}}
+@media (max-height:600px){.name{min-height:25px;padding:4px 2px}.st{gap:3px}.st .b{padding-top:5px;padding-bottom:5px}.dyn span{padding:2px 0}}
 </style></head><body>
 <div id="app">
   <div class="top">
@@ -103,6 +113,7 @@ canvas.mini{width:100%;height:32px;border-radius:7px;background:#121317;border:1
     <div class="mg" data-mg="1">1</div><div class="mg" data-mg="2">2</div><div class="mg" data-mg="3">3</div><div class="mg" data-mg="4">4</div>
     <div class="btn red" id="bSilence">Тишина</div>
     <div class="btn" id="bUndo">↶ Отменить</div>
+    <div class="btn" id="bFull" title="Микшер на весь экран">⛶ Весь экран</div>
     <div class="btn" id="bLock" title="Замок от случайных нажатий">🔓</div>
   </div>
   <div id="connbar" class="hidden"><span id="cbt"></span><div style="flex:1"></div><div class="btn blue" id="cbb">Подключение</div></div>
@@ -297,7 +308,7 @@ function mkStrip(o,cls){
   const isFxRet=o.kind==='rtn';
   d.innerHTML=`<div class="num">${o.num}</div><div class="name"></div>
    ${o.kind==='lr'?'<div class="knob"><i></i></div>':o.kind==='bus'||o.kind==='pair'||o.pair||isFxRet&&!cls?'<div style="height:38px"></div>':'<div class="knob"><i></i></div>'}
-   ${cls==='fx'?`<div class="b fxb">Настроить</div><div class="sub fxd" style="font-size:10.5px;text-align:center;height:26px"></div>`:isOut(o)?`<div class="b fxb">Эквалайзер</div><div class="sub" style="font-size:10.5px;height:26px;text-align:center">${o.kind==='pair'?'шины '+o.n+' и '+(o.n+1):CFG.maxMain<6?'не выше '+fmtDb(CFG.maxMain)+' дБ':'L / R'}</div>`:'<canvas class="mini"></canvas><div class="dyn"><span class="g">Гейт</span><span class="c">Комп</span></div>'}
+   ${cls==='fx'?`<div class="b fxb">Настроить</div><div class="sub fxd" style="font-size:10.5px;text-align:center;height:26px"></div>`:isOut(o)?`<div class="b fxb">Эквалайзер</div><div class="sub lowhide" style="font-size:10.5px;height:26px;text-align:center">${o.kind==='pair'?'шины '+o.n+' и '+(o.n+1):CFG.maxMain<6?'не выше '+fmtDb(CFG.maxMain)+' дБ':'L / R'}</div>`:'<canvas class="mini"></canvas><div class="dyn"><span class="g">Гейт</span><span class="c">Комп</span></div>'}
    <div class="fz"><div class="meter"><i></i><b></b></div>${twoM(o)?'<div class="meter"><i></i><b></b></div>':''}<div class="track"><div class="scale"></div><div class="cap"></div></div></div>
    <div class="db"></div>
    <div class="b mute">MUTE</div>${isOut(o)?'':'<div class="b solo">SOLO</div>'}<div class="b selb">ВЫБРАТЬ</div>`;
@@ -316,8 +327,8 @@ function mkStrip(o,cls){
   meterEls[o.key]={i:[...ms],b:[...mb],o};
   // mute / solo / select
   const monSend=X2()&&sends&&SENDBUS&&!SENDFX;   // в миксе монитора MUTE глушит канал только в этом мониторе, в зале он остаётся
-  if(X2()&&o.kind==='bus'){ const nmb=d.querySelector('.num'); if(o.jack) nmb.textContent=o.jack; nmb.style.cssText='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%'; const sp=nmb.nextElementSibling.nextElementSibling; if(LAYER==='bus'){ sp.innerHTML='<div class="b" style="margin:0;background:#3a2d10;border-color:#d9a52a;color:#ffd98a;height:36px;line-height:1.1">Собрать микс</div>'; sp.firstChild.onclick=()=>openMix(o.n) } else { sp.innerHTML='<div class="sub" style="text-align:center;font-size:11px;color:#d9a52a">весь монитор</div>' } }
-  const mu=d.querySelector('.mute'); const ma=monSend?sendA(o.base,SENDBUS,'on'):o.base+'/mix/on'; if(monSend) mu.textContent='MUTE тут';
+  if(X2()&&o.kind==='bus'){ const nmb=d.querySelector('.num'); if(o.jack) nmb.textContent=o.jack; nmb.style.cssText='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%'; const sp=nmb.nextElementSibling.nextElementSibling; if(LAYER==='bus'){ sp.innerHTML='<div class="b" style="margin:0;background:#3a2d10;border-color:#d9a52a;color:#ffd98a;height:36px;line-height:1.1;white-space:normal;padding:4px 0;font-size:11.5px">Собрать микс</div>'; sp.firstChild.onclick=()=>openMix(o.n) } else { sp.innerHTML='<div class="sub" style="text-align:center;font-size:11px;color:#d9a52a">весь монитор</div>' } }
+  const mu=d.querySelector('.mute'); const ma=monSend?sendA(o.base,SENDBUS,'on'):o.base+'/mix/on'; if(monSend) { mu.textContent='MUTE тут'; mu.style.fontSize='11px' };
   const upM=()=>mu.classList.toggle('on',P[ma]===0); upM(); on(ma,upM);
   mu.onclick=()=>setP(ma,P[ma]===0?1:0);
   const so=d.querySelector('.solo');
@@ -744,6 +755,12 @@ function demoMeters(t){ const v=[]; for(let c=1;c<=16;c++){ const on=P['/ch/'+pa
   const n=100, r=[]; for(let i=0;i<n;i++){ const f=20*Math.pow(1000,i/(n-1)); let d=-38-Math.abs(Math.log10(f/400))*14+5*Math.random(); if(f>5000&&f<9000&&Math.sin(t*3)>.6) d+=14; if(Math.sin(t*.13)>.92&&Math.abs(i-62)<1) d=-14; r.push(d) } onMeters('/meters/4',r);
   const c=SEL.kind==='ch'?SEL.n:1; const k=v[c-1]; onMeters('/meters/0',[k,k,P['/ch/'+pad2(c)+'/gate/on']===1&&k<-40?-20:0,P['/ch/'+pad2(c)+'/dyn/on']===1?Math.min(0,-(k+30)*.5):0,k,k,k,k]) }
 // ================= запуск =================
+// «Весь экран»: внутри планшета «Просто Свет» просим его спрятать свою шапку и меню; отдельно — полный экран браузера
+{ const bf=$('#bFull'), emb=window.parent!==window; let full=false;
+  const show=v=>{ full=v; bf.textContent=v?'⤡ Свернуть':'⛶ Весь экран'; bf.classList.toggle('on',v) };
+  if(emb){ window.addEventListener('message',e=>{ if(e.source===window.parent&&e.data&&typeof e.data.mixFull==='boolean') show(e.data.mixFull) }); bf.onclick=()=>window.parent.postMessage({mixFull:!full},'*'); window.parent.postMessage({mixFull:'ask'},'*') }
+  else if(document.documentElement.requestFullscreen){ bf.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); document.addEventListener('fullscreenchange',()=>show(!!document.fullscreenElement)) }
+  else bf.style.display='none' }
 if(CFG.sideOpen===false) $('#side').classList.add('hidden');
 buildTabs(); buildStrips(); renderSide();
 addEventListener('resize',()=>{ buildStrips(); renderSide() });
