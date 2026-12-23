@@ -91,6 +91,7 @@ canvas.mini{width:100%;height:32px;border-radius:7px;background:#121317;border:1
 .mx{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #33343c;border-radius:10px;margin:6px 0;cursor:pointer}.mx.on{border-color:#5fd38a;background:#16281d}
 .step{display:flex;gap:10px;margin:8px 0;font-size:13.5px;line-height:1.4}.step b.n{flex:none;width:24px;height:24px;border-radius:50%;background:#2e5fd0;display:flex;align-items:center;justify-content:center;font-size:13px}
 .locked .side .card.edit{opacity:.45;pointer-events:none}
+.sch h4{margin:16px 0 6px;font-size:14px;color:#ffd98a}.sch table{width:100%;border-collapse:collapse;font-size:13px}.sch th{text-align:left;color:#8d8f99;font-weight:500;font-size:12px;padding:4px 8px}.sch td{padding:7px 8px;border-top:1px solid #2a2b32;vertical-align:top}.sch em{color:#ff7b84;font-style:normal;font-size:11px}.sch .dim{opacity:.45}.sch .btn{white-space:nowrap}
 </style></head><body>
 <div id="app">
   <div class="top">
@@ -122,6 +123,41 @@ const L={};                       // слушатели: адрес → [fn]
 const pad2=n=>String(n).padStart(2,'0');
 const MODEL={nch:16,aux:true,nbus:6}; let X32=false;   // X32: пары каналов/шин не связываем — на пульте они отдельные
 const COLORS=['#5b5c64','#ff6b6b','#6fe39a','#ffd36e','#7fb2ff','#e08aff','#7fe6ff','#e8e8ea'];
+// ---- X32: схема, прочитанная с пульта ----
+let SCH=null, SCHBUSY=false, BRV=0; const X2=()=>X32&&BRV>=2;
+const sendA=(base,b,k='level')=>X2()?base+'/bus/'+pad2(b)+'/'+k:base+'/mix/'+pad2(b)+'/level';
+const schBus=b=>SCH&&SCH.bus[b-1]||null;
+function monList(){ const a=[]; if(!SCH){ for(let b=1;b<=16;b++) a.push(b); return a }
+  const ok=b=>!(b.linked&&b.n%2===0); let m=SCH.bus.filter(b=>ok(b)&&(b.role==='mon'||b.linked&&schBus(b.n+1).role==='mon')); if(!m.length) m=SCH.bus.filter(b=>ok(b)&&b.role!=='fx'); return m.map(b=>b.n) }
+function jackOf(b){ const x=schBus(b); if(!x) return ''; const j=x.jacks.concat(x.linked?schBus(b+1).jacks:[]); return j.map(t=>t.replace('-выход','')).join(', ')+(x.p16?(j.length?', ':'')+'P16':'') }
+const fxList=()=>X2()&&SCH?[1,2,3,4].filter(f=>SCH.fx[f-1].bus):[1,2,3,4];
+function gotScheme(m){ if(m.busy){ SCHBUSY=true; if(SCHOPEN) openScheme(); return } SCHBUSY=false; SCH=m.m;
+  if(X32&&!CFG.fxManual){ const r=SCH.fx.slice(0,4), h=r.find(f=>f.bus&&/Холл|Plate|Пластина|Комната|Камера|Reverb|Room/.test(f.type)&&!/^Делей/.test(f.type)), d=r.find(f=>f.bus&&/Делей|Delay/.test(f.type)&&f!==h); if(h) CFG.hall=h.n; const nx=d||r.find(f=>f.n!==CFG.hall&&f.bus)||r.find(f=>f.n!==CFG.hall); CFG.delay=nx.n }
+  buildTabs(); buildStrips(); renderSide(); if(SCHOPEN) openScheme() }
+let SCHOPEN=false;
+function openMix(b){ CFG.sideOpen=false; saveCfg(); $('#side').classList.add('hidden'); SENDBUS=b; SENDFX=0; LAYER='send'; SCHOPEN=false; document.querySelectorAll('.ov').forEach(o=>o.remove()); buildTabs(); buildStrips() }
+function openScheme(){ SCHOPEN=true; document.querySelectorAll('.ov').forEach(o=>o.remove());
+  const ov=overlay('<div class="h"><span>Схема пульта</span><span class="sub" id="scT"></span></div><div class="sub" style="margin-bottom:8px">Прочитано с самого пульта: что на каком фейдере, кто в каких мониторах, что на выходах. Считывание ничего не меняет.</div><div style="display:flex;gap:8px;margin-bottom:10px"><div class="b" id="scR" style="flex:1">Считать заново</div><div class="b" id="scX" style="flex:1">Открыть текстом</div><div class="b" id="scC" style="flex:1;background:#2e5fd0;border-color:#2e5fd0">Закрыть</div></div><div id="scB" class="sch"></div>');
+  ov.querySelector('.pop').style.cssText+=';width:min(980px,94vw);max-width:none;max-height:92vh;overflow:auto';
+  const close=()=>{ SCHOPEN=false; ov.remove() }; ov.onclick=e=>{ if(e.target===ov) close() }; ov.querySelector('#scC').onclick=close;
+  ov.querySelector('#scR').onclick=()=>{ if(!online){ toast('Пульт сейчас не на связи'); return } send({type:'scheme'}) }; ov.querySelector('#scX').onclick=()=>window.open('/shema','_blank');
+  const B=ov.querySelector('#scB');
+  if(SCHBUSY||!SCH){ B.innerHTML='<div class="sub" style="padding:24px 0;text-align:center">'+(SCHBUSY?'Считываю пульт, это пара секунд…':'Схемы пока нет: пульт X32 ещё не найден.')+'</div>'; return }
+  const m=SCH, d=v=>v==null?'?':v<=-90?'−∞':fmtDb(v)+' дБ', cn=c=>nameOf('/ch/'+pad2(c))||m.ch[c-1].name||'Канал '+c, bn=b=>busName(b);
+  ov.querySelector('#scT').textContent=m.model+' · '+m.time+(m.miss?' · не ответил на '+m.miss+' из '+m.total:'');
+  const used=c=>c.si!==0&&(c.name||c.db>-60||c.n<=8);
+  const mons=monList().map(schBus);
+  let h='<h4>Каналы (фейдеры «Входы»)</h4><table><tr><th>№</th><th>Имя</th><th>Откуда звук</th><th>Громкость</th><th>В зал</th><th>В мониторах</th></tr>';
+  m.ch.filter(used).forEach(c=>{ const inm=mons.filter(b=>b.sends.some(x=>x[0]===c.n)).map(b=>esc(bn(b.n))+' '+d(b.sends.find(x=>x[0]===c.n)[1])); h+=`<tr><td>${c.n}</td><td><b>${esc(cn(c.n))}</b></td><td>${esc(c.src)}</td><td>${d(c.db)}${c.on?'':' <em>MUTE</em>'}</td><td>${c.lr?'да':'нет'}</td><td>${inm.join('<br>')||'—'}</td></tr>` });
+  h+='</table>'; const hid=m.ch.filter(c=>!used(c)).length; if(hid) h+=`<div class="sub">Ещё ${hid} каналов без имени и с опущенным фейдером не показаны (они есть в текстовой версии).</div>`;
+  const ax=m.aux.filter(a=>a.name||a.db>-60); if(ax.length) h+='<h4>AUX-входы (плеер, USB)</h4><table>'+ax.map(a=>`<tr><td>${a.n}</td><td><b>${esc(a.name||'AUX '+a.n)}</b></td><td>${esc(a.src)}</td><td>${d(a.db)}${a.on?'':' <em>MUTE</em>'}</td></tr>`).join('')+'</table>';
+  h+='<h4>Шины: мониторы, эффекты, группы</h4><table><tr><th>№</th><th>Имя</th><th>Для чего</th><th>Громкость</th><th>Кто в ней звучит</th><th></th></tr>';
+  m.bus.filter(b=>!(b.linked&&b.n%2===0)).forEach(b=>{ const j=jackOf(b.n); const r={mon:'монитор → '+j,fx:'посыл на эффект '+b.fx.join(', '),grp:'группа, идёт в зал',none:j?'монитор → '+j:'никуда не выведена'}[b.role];
+    h+=`<tr${b.role==='none'&&!j&&!b.name?' class="dim"':''}><td>${b.linked?b.n+'–'+(b.n+1):b.n}</td><td><b>${esc(bn(b.n))}</b></td><td>${esc(r)}${b.role==='mon'&&b.post?'<br><small>зависит от фейдера канала</small>':''}</td><td>${d(b.db)}${b.on?'':' <em>MUTE</em>'}</td><td>${b.sends.map(x=>esc(cn(x[0]))).join(', ')||'—'}</td><td><span class="btn" data-mix="${b.n}">Микс</span></td></tr>` });
+  h+='</table><h4>Эффекты</h4><table>'+m.fx.slice(0,4).map(f=>`<tr><td>${f.n}</td><td><b>${esc(f.type)}</b></td><td>${f.bus?'питается от шины '+f.bus:'стоит в разрыве'}</td></tr>`).join('')+'</table>';
+  const dc=m.dca.filter(x=>x.name||x.ch.length); h+='<h4>DCA-группы</h4>'+(dc.length?'<table>'+dc.map(x=>`<tr><td>${x.n}</td><td><b>${esc(x.name||'DCA '+x.n)}</b></td><td>${x.ch.map(c=>esc(cn(c))).join(', ')||'—'}</td></tr>`).join('')+'</table>':'<div class="sub">Не используются.</div>');
+  h+='<h4>Разъёмы на выходе</h4><table>'+m.out.filter(o=>o.t).map(o=>`<tr><td>${esc(o.j)}</td><td>← <b>${esc(o.t)}</b></td></tr>`).join('')+'</table>';
+  B.innerHTML=h; B.querySelectorAll('[data-mix]').forEach(e=>e.onclick=()=>openMix(+e.dataset.mix)) }
 const colOf=c=>COLORS[(c||0)%8];
 const RATIOS=['1.1','1.3','1.5','2','2.5','3','4','5','7','10','20','100'];
 const CFG=Object.assign({inA:5,inB:7,inC:9,pairA:1,pairB:3,hall:1,delay:4,maxMain:6,pin:'',busNames:{},hideBus:[]},JSON.parse(localStorage.getItem('xr-cfg')||'{}'));
@@ -166,12 +202,14 @@ function connect(){
   ws.onclose=()=>{ setConn('bad','нет связи с мостом'); ws=null; online=false; LASTST=null; updConnBar(); setTimeout(connect,2000) };
   ws.onmessage=e=>{ const m=JSON.parse(e.data);
     if(m.type==='status'){ if(m.you) ME=m.you; const was=online; online=m.online; STATUS_IP=m.ip||''; LASTST=m; updConnBar(); if(CONN_OPEN) drawConn();
-      if(m.x32!==undefined&&!!m.x32!==X32){ X32=!!m.x32; buildTabs(); buildStrips() }
+      if(m.x32!==undefined&&(!!m.x32!==X32||(m.v||1)!==BRV)){ X32=!!m.x32; BRV=m.v||1; MODEL.nbus=X2()?16:6; if(X2()){ LAYER=LAYER==='send'?'main':LAYER } buildTabs(); buildStrips(); requestAll(); if(X32&&BRV<2) toast('Для мониторов и схемы X32 закройте окно «Пульт микшера» на ноутбуке и запустите ярлык «Просто Свет» ещё раз') }
       if(m.info&&m.info.model) setModel(m.info.model);
       setConn(m.online?'ok':'wait', m.online?(m.info.name||m.ip||''):(m.ip?'пульт не отвечает ('+m.ip+')':'ищу пульт в сети…'));
       if(m.online&&!was) requestAll(); }
     else if(m.type==='p'){ if(m.from&&m.from===ME) return; P[m.a]=m.v[0]; fire(m.a) }
     else if(m.type==='cache'){ for(const a in m.p){ P[a]=m.p[a][0] } for(const a in m.p) fire(a) }
+    else if(m.type==='scheme') gotScheme(m);
+    else if(m.type==='reget') requestAll();
     else if(m.type==='m') onMeters(m.id,m.v);
     else if(m.type==='meta'){ if(m.v) META[m.k]=m.v; else delete META[m.k]; fire(m.k+'/config/name'); buildTabs() }
     else if(m.type==='metaall'){ META=m.m||{}; for(const k in META) fire(k+'/config/name'); buildTabs(); renderSide() }
@@ -186,9 +224,10 @@ function allAddrs(){
     ['/config/name','/config/color','/mix/fader','/mix/on','/mix/pan','/preamp/hpon','/preamp/hpf','/preamp/invert','/gate/on','/gate/thr','/dyn/on','/dyn/thr','/dyn/ratio','/dyn/mgain','/eq/on'].forEach(s=>A.push(p+s));
     for(let b=1;b<=4;b++) ['type','f','g','q'].forEach(s=>A.push(p+'/eq/'+b+'/'+s));
     for(let s=1;s<=10;s++) A.push(p+'/mix/'+pad2(s)+'/level');
+    if(X2()) for(let s=1;s<=16;s++) A.push(sendA(p,s),sendA(p,s,'on'));
     A.push('/headamp/'+pad2(c)+'/gain','/headamp/'+pad2(c)+'/phantom','/-stat/solosw/'+pad2(c)); }
   ['/rtn/aux','/rtn/1','/rtn/2','/rtn/3','/rtn/4'].forEach(p=>['/config/name','/config/color','/mix/fader','/mix/on'].forEach(s=>A.push(p+s)));
-  for(let b=1;b<=6;b++){ const p='/bus/'+b; ['/config/name','/config/color','/mix/fader','/mix/on','/eq/on','/dyn/on','/dyn/thr','/dyn/ratio'].forEach(s=>A.push(p+s)); for(let e=1;e<=6;e++)['type','f','g','q'].forEach(s=>A.push(p+'/eq/'+e+'/'+s)) }
+  for(let b=1;b<=MODEL.nbus;b++){ const p='/bus/'+b; ['/config/name','/config/color','/mix/fader','/mix/on','/eq/on','/dyn/on','/dyn/thr','/dyn/ratio'].forEach(s=>A.push(p+s)); for(let e=1;e<=6;e++)['type','f','g','q'].forEach(s=>A.push(p+'/eq/'+e+'/'+s)) }
   ['/lr/mix/fader','/lr/mix/on','/lr/mix/pan','/lr/eq/on','/lr/dyn/on','/lr/dyn/thr','/lr/dyn/ratio','/lr/dyn/mgain'].forEach(a=>A.push(a));
   for(let e=1;e<=6;e++)['type','f','g','q'].forEach(s=>A.push('/lr/eq/'+e+'/'+s));
   for(let g=1;g<=4;g++) A.push('/config/mute/'+g);
@@ -200,7 +239,7 @@ function requestAll(){ send({type:'get',list:allAddrs()}) }
 // объект канала: {key, title, base('/ch/01'), kind:'ch'|'aux'|'rtn'|'bus'|'lr', meterIdx}
 function chObj(c){ return {key:'ch'+c,kind:'ch',n:c,base:'/ch/'+pad2(c),num:String(c),mi:c-1,ii:c-1,def:'Канал '+c} }
 function rtnObj(f){ return {key:'rtn'+f,kind:'rtn',n:f,base:'/rtn/'+f,num:'эффект',mi:18+(f-1)*2,def:'Эффект '+f} }
-function busObj(b){ return {key:'bus'+b,kind:'bus',n:b,base:'/bus/'+b,num:'монитор '+b,mi:26+b-1,def:'Монитор '+b} }
+function busObj(b){ return {key:'bus'+b,kind:'bus',n:b,base:'/bus/'+b,num:X2()?(schBus(b)&&schBus(b).linked?'шины '+b+'–'+(b+1):'шина '+b):'монитор '+b,mi:b<=6?26+b-1:33+b,def:X32?'Шина '+b:'Монитор '+b,jack:X2()?jackOf(b):''} }
 const AUX={key:'aux',kind:'aux',base:'/rtn/aux',num:'AUX',mi:16,ii:16,def:'AUX'};
 const LR={key:'lr',kind:'lr',base:'/lr',num:'главный',mi:36,mi2:37,def:'Акустика'};
 function cpairObj(c,def){ return {key:'cp'+c,kind:'ch',pair:true,n:c,base:'/ch/'+pad2(c),base2:'/ch/'+pad2(c+1),num:c+'–'+(c+1),mi:c-1,mi2:c,ii:c-1,def} }
@@ -216,6 +255,7 @@ function mirrorAddr(a){ if(X32) return null; let m=a.match(/^\/bus\/(\d)\/(mix\/
   m=a.match(/^\/ch\/(\d\d)\/mix\/0(\d)\/level$/); if(m){ const n=+m[2]; if(n===CFG.pairA||n===CFG.pairB) return '/ch/'+m[1]+'/mix/0'+(n+1)+'/level' } return null }
 let LAYER='main', SENDBUS=0, SENDFX=0, SEL=chObj(1), SELP='/ch/01';
 function layers(){
+  if(X2()) return [{id:'main',t:'Основной',s:'что используется'},{id:'in1',t:'Входы 1–8',s:'фейдеры каналов'},{id:'in2',t:'Входы 9–16',s:'и AUX'},{id:'fx',t:'Эффекты',s:'возвраты 1–4'},{id:'bus',t:'Мониторы',s:'громкость каждого'},{id:'send',t:SENDBUS?('Микс: '+busName(SENDBUS)):'Микс монитора',s:'кто что слышит',send:1},{id:'sch',t:'Схема пульта',s:'что где подключено'},{id:'set',t:'Настройки',s:'пульт, эффекты'}];
   const T=[{id:'main',t:'Основной',s:'микрофоны и источники'},{id:'in1',t:'Входы 1–8',s:'микрофоны'},{id:'in2',t:MODEL.nch>12?'Входы 9–16':'Входы 9–12',s:'линия, AUX'},{id:'fx',t:'Эффекты',s:'возвраты 1–4'},{id:'bus',t:'Выходы',s:'AUX-пары и мониторы'}];
   T.push({id:'send',t:SENDBUS?('Микс: '+busName(SENDBUS)):'Микс монитора',s:'фейдеры = отправки',send:1});
   T.push({id:'set',t:'Настройки',s:'пульт, эффекты'});
@@ -225,19 +265,23 @@ function nameOf(base){ return META[base]||P[base+'/config/name']||'' }
 const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 const translit=s=>[...s].map(c=>{ const l=c.toLowerCase(); const t=TR[l]; if(t===undefined) return c; return c===l?t:t.charAt(0).toUpperCase()+t.slice(1) }).join('').replace(/[^\x20-\x7e]/g,'').slice(0,12);
 function setName(base,n){ if(n) META[base]=n; else delete META[base]; if(DEMO) localStorage.setItem('xr-demo-meta',JSON.stringify(META)); else send({type:'meta',k:base,v:n}); setP(base+'/config/name',translit(n)) }
-function busName(b){ return nameOf('/bus/'+b)||('Монитор '+b) }
+function busName(b){ const x=X2()&&schBus(b); return nameOf('/bus/'+b)||(x&&x.linked&&nameOf('/bus/'+(b+1)))||(x&&jackOf(b)?'Монитор '+b:X32?'Шина '+b:'Монитор '+b) }
 function buildTabs(){ const el=$('#tabs'); el.innerHTML='';
   layers().forEach(t=>{ const d=document.createElement('div'); d.className='tab'+(t.send?' send':'')+(LAYER===t.id?' on':''); d.innerHTML=`${t.t}<small>${t.s}</small>`;
-    d.onclick=()=>{ if(t.id==='send'){ chooseSendBus(); return } if(t.id==='set'){ openSettings(); return } LAYER=t.id; SENDFX=0; buildTabs(); buildStrips() }; el.appendChild(d) }) }
+    d.onclick=()=>{ if(t.id==='send'){ chooseSendBus(); return } if(t.id==='sch'){ openScheme(); return } if(t.id==='set'){ openSettings(); return } LAYER=t.id; SENDFX=0; buildTabs(); buildStrips() }; el.appendChild(d) }) }
 function chooseSendBus(){
+  if(X2()){ const all=monList(); menu('Чей монитор настраиваем?',all.map(b=>[busName(b)+(jackOf(b)?'  ·  '+jackOf(b):''),()=>openMix(b)])); return }
   const items=[]; [CFG.pairA,CFG.pairB].filter((p,i,a)=>a.indexOf(p)===i).forEach(p=>items.push([nameOf('/bus/'+p)||('Выход '+p+'–'+(p+1))+' (пара)',()=>{SENDBUS=p;SENDFX=0;LAYER='send';buildTabs();buildStrips()}])); for(let b=1;b<=MODEL.nbus;b++) if(!CFG.hideBus.includes(b)) items.push([busName(b),()=>{SENDBUS=b;SENDFX=0;LAYER='send';buildTabs();buildStrips()}]);
   menu('Чей микс строим фейдерами?',items) }
 function stripList(){
   const n=MODEL.nch;
+  if(X2()&&LAYER==='main'){ let u=[]; for(let c=1;c<=n;c++){ const x=SCH&&SCH.ch[c-1]; if(c<=4||x&&x.si!==0&&(x.name||x.db>-60)) u.push(chObj(c)) } return u.concat([AUX]) }
   if(LAYER==='main') return Array.from({length:Math.min(4,n)},(_,i)=>chObj(i+1)).concat(INPAIRS().map(([c,d])=>cpairObj(c,d)));
   if(LAYER==='in1') return Array.from({length:Math.min(8,n)},(_,i)=>chObj(i+1));
   if(LAYER==='in2'){ const a=[]; for(let c=9;c<=n;c++) a.push(chObj(c)); a.push(AUX); return a }
   if(LAYER==='fx') return [1,2,3,4].map(rtnObj);
+  if(LAYER==='bus'&&X2()) return monList().map(busObj);
+  if(LAYER==='send'&&X2()) return (SENDBUS?[busObj(SENDBUS)]:[]).concat(Array.from({length:n},(_,i)=>chObj(i+1)));
   if(LAYER==='bus'&&X32){ const a=[]; for(let b=1;b<=MODEL.nbus;b++) if(!CFG.hideBus.includes(b)) a.push(busObj(b)); return a }
   if(LAYER==='bus'){ const a=[pairObj(CFG.pairA)]; if(CFG.pairB!==CFG.pairA) a.push(pairObj(CFG.pairB)); for(let b=1;b<=MODEL.nbus;b++) if(!CFG.hideBus.includes(b)&&![CFG.pairA,CFG.pairA+1,CFG.pairB,CFG.pairB+1].includes(b)) a.push(busObj(b)); return a }
   if(LAYER==='send'){ const a=[]; for(let c=1;c<=n;c++) a.push(chObj(c)); return a }
@@ -245,7 +289,7 @@ function stripList(){
 }
 // ---------- элементы управления ----------
 const meterEls={}; const clipT={};
-function faderAddr(o){ if(LAYER==='send'&&o.kind==='ch'&&(SENDBUS||SENDFX)) return o.base+'/mix/'+pad2(SENDFX?6+SENDFX:SENDBUS)+'/level'; return o.base+'/mix/fader' }
+function faderAddr(o){ if(LAYER==='send'&&o.kind==='ch'&&(SENDBUS||SENDFX)) return SENDFX?o.base+'/mix/'+pad2(6+SENDFX)+'/level':sendA(o.base,SENDBUS); return o.base+'/mix/fader' }
 function mkStrip(o,cls){
   const d=document.createElement('div'); d.className='st '+(cls||'');
   const fa=faderAddr(o), sends=fa.endsWith('/level');
@@ -271,7 +315,9 @@ function mkStrip(o,cls){
   const ms=d.querySelectorAll('.meter i'), mb=d.querySelectorAll('.meter b');
   meterEls[o.key]={i:[...ms],b:[...mb],o};
   // mute / solo / select
-  const mu=d.querySelector('.mute'); const ma=o.base+'/mix/on';
+  const monSend=X2()&&sends&&SENDBUS&&!SENDFX;   // в миксе монитора MUTE глушит канал только в этом мониторе, в зале он остаётся
+  if(X2()&&o.kind==='bus'){ const nmb=d.querySelector('.num'); if(o.jack) nmb.textContent=o.jack; nmb.style.cssText='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%'; const sp=nmb.nextElementSibling.nextElementSibling; if(LAYER==='bus'){ sp.innerHTML='<div class="b" style="margin:0;background:#3a2d10;border-color:#d9a52a;color:#ffd98a;height:36px;line-height:1.1">Собрать микс</div>'; sp.firstChild.onclick=()=>openMix(o.n) } else { sp.innerHTML='<div class="sub" style="text-align:center;font-size:11px;color:#d9a52a">весь монитор</div>' } }
+  const mu=d.querySelector('.mute'); const ma=monSend?sendA(o.base,SENDBUS,'on'):o.base+'/mix/on'; if(monSend) mu.textContent='MUTE тут';
   const upM=()=>mu.classList.toggle('on',P[ma]===0); upM(); on(ma,upM);
   mu.onclick=()=>setP(ma,P[ma]===0?1:0);
   const so=d.querySelector('.solo');
@@ -319,7 +365,7 @@ function buildStrips(){
   for(const a in L) L[a]=L[a].filter(fn=>fn._side||fn._g);   // слушатели каналов пересоздаются
   const el=$('#strips'); el.innerHTML='';
   if(LAYER==='send'&&!SENDBUS&&!SENDFX){ LAYER='main' }
-  if(LAYER==='send'){ const h=document.createElement('div'); h.className='sub'; h.style.cssText='writing-mode:vertical-rl;transform:rotate(180deg);color:#d9a52a;padding:4px'; h.textContent=SENDFX?('Фейдеры = сколько каждого канала идёт в «'+fxName(SENDFX)+'»'):('Фейдеры = микс для «'+busName(SENDBUS)+'»'); el.appendChild(h) }
+  if(LAYER==='send'){ const h=document.createElement('div'); h.className='sub'; h.style.cssText='writing-mode:vertical-rl;transform:rotate(180deg);color:#d9a52a;padding:4px'; h.textContent=SENDFX?('Фейдеры = сколько каждого канала идёт в «'+fxName(SENDFX)+'»'):('Фейдеры = что слышно в «'+busName(SENDBUS)+'»'+(X2()?', в зале ничего не меняется':'')+(X2()&&schBus(SENDBUS)&&schBus(SENDBUS).post?' (но уровень зависит и от фейдера канала)':'')); el.appendChild(h) }
   stripList().forEach(o=>el.appendChild(mkStrip(o)));
   const fx=$('#fixed'); fx.innerHTML='';
   fx.appendChild(mkStrip(rtnObj(CFG.hall),'fx'));
@@ -513,8 +559,8 @@ function paneIn(pane,o){ const h='/headamp/'+pad2(o.n);
 function paneSend(pane,o){
   if(o.kind==='aux'){ row(pane,'Громкость',o.base+'/mix/fader',{fmt:x=>fmtDb(f2db(x))+' дБ'}); return }
   pane.insertAdjacentHTML('beforeend','<div class="sub" style="margin-bottom:2px">Сколько этого канала идёт в мониторы и эффекты</div>');
-  for(let b=1;b<=MODEL.nbus;b++) if(!CFG.hideBus.includes(b)) row(pane,esc(busName(b)),o.base+'/mix/'+pad2(b)+'/level',{fmt:x=>fmtDb(f2db(x))});
-  for(let f=1;f<=4;f++) row(pane,esc(fxName(f)),o.base+'/mix/'+pad2(6+f)+'/level',{fmt:x=>fmtDb(f2db(x)),color:'#9b6bff'});
+  (X2()?monList():Array.from({length:MODEL.nbus},(_,i)=>i+1).filter(b=>!CFG.hideBus.includes(b))).forEach(b=>row(pane,esc(busName(b)),sendA(o.base,b),{fmt:x=>fmtDb(f2db(x))}));
+  for(const f of fxList()) row(pane,esc(fxName(f)),o.base+'/mix/'+pad2(6+f)+'/level',{fmt:x=>fmtDb(f2db(x)),color:'#9b6bff'});
   const c=document.createElement('div'); c.className='chips'; pane.insertAdjacentHTML('beforeend','<div class="sub" style="margin-top:8px">Эхо голоса (холл), одним касанием:</div>'); pane.appendChild(c);
   const ha=o.base+'/mix/'+pad2(6+CFG.hall)+'/level';
   [['Нет',-90],['Чуть',-22],['Средне',-14],['Много',-8]].forEach(([n,d])=>{ const s=document.createElement('span'); s.textContent=n; s.onclick=()=>setP(ha,db2f(d)); c.appendChild(s) }) }
@@ -631,7 +677,7 @@ function openSettings(){ const ov=overlay(`<div class="h"><span>Настройк
   <div class="sub" style="margin-top:6px">Код для замка (пусто — без кода)</div><input id="spin" maxlength="8" value="${esc(CFG.pin)}" style="margin:6px 0 12px">
   <div class="sub">Показывать мониторы</div><div class="chips" id="sbus" style="margin-bottom:12px"></div>
   <div style="display:flex;gap:8px"><div class="b" id="sdemo" style="flex:1">${DEMO?'Выйти из демо':'Демо без пульта'}</div><div class="b" id="sok" style="flex:1;background:#2e5fd0;border-color:#2e5fd0">Готово</div></div>`);
-  const chipsFx=(id,key)=>{ const c=ov.querySelector(id); const d=()=>{ c.innerHTML=''; [1,2,3,4].forEach(f=>{ const s=document.createElement('span'); s.textContent='FX '+f; if(CFG[key]===f) s.className='on'; s.onclick=()=>{CFG[key]=f;d()}; c.appendChild(s) }) }; d() };
+  const chipsFx=(id,key)=>{ const c=ov.querySelector(id); const d=()=>{ c.innerHTML=''; [1,2,3,4].forEach(f=>{ const s=document.createElement('span'); s.textContent='FX '+f; if(CFG[key]===f) s.className='on'; s.onclick=()=>{CFG[key]=f;CFG.fxManual=1;d()}; c.appendChild(s) }) }; d() };
   chipsFx('#shall','hall'); chipsFx('#sdel','delay');
   const chipsP=(id,key)=>{ const c=ov.querySelector(id); const d=()=>{ c.innerHTML=''; [1,3,5].forEach(p=>{ const s=document.createElement('span'); s.textContent='шины '+p+'–'+(p+1); if(CFG[key]===p) s.className='on'; s.onclick=()=>{CFG[key]=p;d()}; c.appendChild(s) }) }; d() };
   chipsP('#spa','pairA'); chipsP('#spb','pairB');
@@ -639,6 +685,7 @@ function openSettings(){ const ov=overlay(`<div class="h"><span>Настройк
   chipsI('#sia','inA'); chipsI('#sib','inB'); chipsI('#sic','inC');
   const mx=ov.querySelector('#smax'); const dm=()=>{ mx.innerHTML=''; [[-6,'−6'],[-3,'−3'],[0,'0'],[6,'без огр.']].forEach(([v,t])=>{ const s=document.createElement('span'); s.textContent=t; if(CFG.maxMain===v) s.className='on'; s.onclick=()=>{CFG.maxMain=v;dm()}; mx.appendChild(s) }) }; dm();
   const sb=ov.querySelector('#sbus'); const db_=()=>{ sb.innerHTML=''; for(let b=1;b<=6;b++){ const s=document.createElement('span'); s.textContent=busName(b); if(!CFG.hideBus.includes(b)) s.className='on'; s.onclick=()=>{ CFG.hideBus=CFG.hideBus.includes(b)?CFG.hideBus.filter(x=>x!==b):CFG.hideBus.concat(b); db_() }; sb.appendChild(s) } }; db_();
+  if(X32){ ['#sia','#sib','#sic','#spa','#spb'].forEach(q=>ov.querySelector(q).closest('.row').remove()); sb.previousElementSibling.remove(); sb.remove(); ov.querySelectorAll('.sub').forEach(e=>{ if(/^Стерео-/.test(e.textContent)) e.remove() }) }
   ov.querySelector('#sconn').onclick=()=>{ ov.remove(); openConn() };
   ov.querySelector('#sok').onclick=()=>{ CFG.pin=ov.querySelector('#spin').value.trim(); saveCfg(); ov.remove(); buildTabs(); buildStrips(); renderSide() };
   ov.querySelector('#sdemo').onclick=()=>{ if(DEMO) location.reload(); else { ov.remove(); startDemo() } } }
