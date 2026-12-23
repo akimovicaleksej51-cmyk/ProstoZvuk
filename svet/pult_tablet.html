@@ -121,10 +121,29 @@ nav .bo.on{background:var(--r);color:#fff;animation:pl 1s infinite}@keyframes pl
 @media (max-height:860px){nav{gap:5px;padding:7px 8px}nav button{height:54px;gap:2px;font-size:12px}nav button svg{width:19px;height:19px}nav .bo{height:44px}nav .sep{margin:0 4px}}
 @media (max-height:720px){.hd{height:52px}.hb{height:38px}nav{gap:4px;padding:5px 8px}nav button{height:47px;font-size:11px;border-radius:11px}nav button svg{width:17px;height:17px}nav .bo{height:40px}}
 body.mixfull .hd,body.mixfull #nav{display:none}body.mixfull .full{padding:0}body.mixfull #full iframe{border-radius:0!important}
+/* код, аварийный свет, готовность, заметки */
+.pill{border:0;font:inherit;font-size:13px}
+.livep{background:var(--r);color:#fff;border:0;border-radius:999px;font-size:13px;font-weight:700;padding:6px 12px;white-space:nowrap}
+.emb{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#3a1714;color:#ffd9d2;font-size:15px;flex:none}
+.emb[hidden]{display:none}.emb.lit{background:#fff3d6;color:#17140f}.emb span{flex:1;line-height:1.35}
+.emb button{min-height:52px;padding:0 18px;font-weight:700;font-size:16px;white-space:nowrap;background:#fff3d6;color:#17140f;border:0}.emb.lit button{background:#17140f;color:#fff}.emb button.q{background:transparent;color:inherit;border:1px solid currentColor;font-weight:500}
+.ovl{position:fixed;inset:0;z-index:50;background:rgba(6,6,8,.86);display:flex;align-items:center;justify-content:center;padding:18px}
+.ovl[hidden]{display:none}.ovl .bx{background:var(--p);border:1px solid var(--line2);border-radius:18px;padding:20px;width:min(640px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+.ovl h2{font-family:Unbounded,Onest,sans-serif;font-size:19px;margin:0 0 6px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.kp button{height:64px;font-size:24px;font-weight:600}.kp .ok{background:var(--a);color:#17140f;border:0}
+.dots{height:46px;display:flex;gap:12px;align-items:center;justify-content:center}.dots i{width:14px;height:14px;border-radius:50%;background:var(--a)}
+.rd{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.rd:first-child{border:0}.rd .ic{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;background:#2a2b31;color:var(--m)}
+.rd.ok .ic{background:#17301f;color:#8fe0a8}.rd.warn .ic{background:#3a2d18;color:var(--a)}.rd.bad .ic{background:var(--r);color:#fff}.rd small{display:block;color:var(--m);margin-top:2px;font-size:13px}
+.qn{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;background:var(--p);min-height:64px}.qn b{font-size:16px}.qn .i{color:var(--m);font-weight:700;min-width:22px}.qn small{display:block;color:var(--m);margin-top:3px}.qn em{display:block;font-style:normal;color:var(--a);margin-top:3px}
+.qn.on{border:2px solid var(--a)}.qn.nx{border-color:#6b5630}.qlist{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.qtabs{display:flex;gap:8px;margin-bottom:10px;flex:none}.qtabs button{height:40px;padding:0 14px;font-weight:600}.qtabs button.on{border:2px solid var(--a);background:var(--aD)}
+.nt{font-size:17px;line-height:1.35;color:var(--a);margin-top:6px;white-space:pre-wrap}
+body.live #clr,body.live #recTop,body.live #nav [data-m=rec],body.live .player .ed{display:none}
 </style></head><body>
 <div class="hd">
   <div class="logo"><i></i><b>Просто Свет</b><span>планшет</span></div>
-  <span class="pill" id="pill"><i></i><span id="pillT">Нет связи</span></span>
+  <button class="pill" id="pill" title="Всё ли готово"><i></i><span id="pillT">Нет связи</span></button>
+  <button class="livep" id="liveP" hidden>Идёт шоу</button>
   <span class="edit" id="edit">Правите: <b>новая сцена</b></span>
   <div style="flex:1"></div>
   <button class="hb" id="rl" title="Перезагрузить пульт" style="padding:0 12px">⟳</button>
@@ -133,6 +152,7 @@ body.mixfull .hd,body.mixfull #nav{display:none}body.mixfull .full{padding:0}bod
   <button class="hb" id="clr">Сбросить пульт</button>
   <button class="hb pri" id="recTop">Записать сцену</button>
 </div>
+<div class="emb" id="emb" hidden><span id="embT"></span><button class="q" id="embQ" hidden>Погасить</button><button id="embB"></button></div>
 <div class="bd">
   <nav id="nav">
     <button data-m="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.8 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Готовые</button>
@@ -162,6 +182,8 @@ body.mixfull .hd,body.mixfull #nav{display:none}body.mixfull .full{padding:0}bod
   <div class="rp" id="rp"></div>
   <div class="full" id="full" hidden></div>
 </div>
+<div class="ovl" id="pinO" hidden><div class="bx" style="width:min(380px,100%)"><h2>Код пульта</h2><div class="note" id="pinT" style="margin:0">Код поставлен в программе «Просто Свет» на ноутбуке.</div><div class="dots" id="pinD"></div><div class="kp" id="kp"></div></div></div>
+<div class="ovl" id="rdO" hidden><div class="bx"><h2>Всё ли готово</h2><div id="rdL"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="hb" id="rdLive" style="flex:1"></button><button class="hb pri" id="rdX" style="flex:1">Закрыть</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
 <script>
 var $=function(s){return document.querySelector(s)};
@@ -169,10 +191,47 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){re
 var SELT=0,ws=null,S=null,P=null,TH={},MODE='col',VIEW='front',DRAG={},lastSend={},CUR={r:1,g:1,b:1},AIM=null,FAN=false,RECI=0,RECHOW='end',RECNAME='',PAGE=0;
 try{MODE=localStorage.getItem('tabMode')||'q';VIEW=localStorage.getItem('tabView')||'front'}catch(e){}
 function toast(t){var e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},2600)}
-function conn(){ws=new WebSocket('ws://'+location.host+'/phone');ws.onopen=status;ws.onclose=function(){ws=null;status();setTimeout(conn,1500)};
-  ws.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(_){return} if(m.type==='thumbs'){TH=m.t||{};if(MODE==='scr')renderFull(true)} if(m.type==='state'){if(m.pg&&P&&Date.now()-SELT<900)m.pg.sel=P.sel;S=m;S._t=Date.now();P=m.pg;render()}}}
-function ok(){return ws&&ws.readyState===1&&S&&Date.now()-S._t<3000}
-function status(){var o=ok();$('#pill').classList.toggle('ok',!!(o&&P));$('#pillT').textContent=!ws||ws.readyState!==1?'Нет связи с ноутбуком':!o?'Нажмите «📱 Пульт» в программе':P?'Связан с ноутбуком':'Обновите программу (Ctrl+F5)'}
+function conn(){ws=new WebSocket('ws://'+location.host+'/phone');ws.onopen=function(){var t='';try{t=localStorage.getItem('pultTok')||''}catch(e){}TOK=t;if(t)ws.send(JSON.stringify({type:'auth',token:t}));status()};ws.onclose=function(){ws=null;HUB=null;hubUi();status();setTimeout(conn,1500)};
+  ws.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(_){return} if(m.type==='hub'){HUB=m;HUB._t=Date.now();if(m.auth===false&&!TOKTRY){if(TOK){TOKTRY=1;setTimeout(function(){TOKTRY=0;hubUi()},700)}}hubUi();status();return} if(m.type==='auth'){gotAuth(m);return} if(m.type==='thumbs'){TH=m.t||{};if(MODE==='scr')renderFull(true)} if(m.type==='state'){if(m.pg&&P&&Date.now()-SELT<900)m.pg.sel=P.sel;S=m;S._t=Date.now();P=m.pg;render()}}}
+var HUB=null,TOK='',TOKTRY=0,PIN='',PINW=0;
+function ok(){return ws&&ws.readyState===1&&S&&(HUB?HUB.app:Date.now()-S._t<3000)}
+function hubCmd(act,on){if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'hubcmd',act:act,on:!!on}))}
+/* код */
+function gotAuth(m){TOKTRY=0;if(m.ok){TOK=m.token;try{localStorage.setItem('pultTok',m.token)}catch(e){}PIN='';if(HUB)HUB.auth=true;$('#pinO').hidden=true;fullKey='';if(S)render();return}
+  if(m.old){TOK='';try{localStorage.removeItem('pultTok')}catch(e){}$('#pinO').hidden=false;return}
+  PIN='';drawPin();$('#pinT').textContent=m.wait?'Слишком много попыток. Подождите '+m.wait+' с.':'Код не подошёл, попробуйте ещё раз.'}
+function drawPin(){$('#pinD').innerHTML=PIN.replace(/./g,'<i></i>')}
+(function(){var k=$('#kp');k.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','ОК'].map(function(x){return '<button data-k="'+x+'"'+(x==='ОК'?' class="ok"':'')+'>'+x+'</button>'}).join('');
+  k.querySelectorAll('button').forEach(function(b){b.onclick=function(){var x=b.dataset.k;if(x==='⌫')PIN=PIN.slice(0,-1);else if(x==='ОК'){if(PIN.length>=4&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:'auth',pin:PIN}))}else if(PIN.length<12)PIN+=x;drawPin()}})})();
+/* мост: шоу, аварийный свет */
+function hubUi(){var h=HUB,L=h&&h.light;document.body.classList.toggle('live',!!(h&&h.show));$('#liveP').hidden=!(h&&h.show);
+  $('#pinO').hidden=!(h&&h.auth===false&&!TOKTRY);
+  var b=$('#emb'),dead=h&&!h.app;
+  if(!h||h.auth===false||!L){b.hidden=true}
+  else if(L.emerg){b.hidden=false;b.className='emb lit';$('#embT').textContent='Горит аварийный свет. Фейдеры и сцены сейчас не действуют.'+(dead?' Программа на ноутбуке не отвечает.':'');$('#embB').hidden=false;$('#embB').textContent=dead?'Выключить':'Вернуть свет программе';$('#embQ').hidden=true}
+  else if(dead){b.hidden=false;b.className='emb';$('#embT').textContent=(h.conn?'Программа на ноутбуке зависла.':'Программа на ноутбуке закрыта.')+(L.hold?' Мост держит последний свет.':'');$('#embB').hidden=!L.can;$('#embB').textContent='Аварийный свет';$('#embQ').hidden=!L.hold}
+  else b.hidden=true;
+  if(!$('#rdO').hidden)drawReady()}
+$('#embB').onclick=function(){hubCmd('emerg',!(HUB&&HUB.light&&HUB.light.emerg))};
+$('#embQ').onclick=function(){if(confirm('Погасить свет, который держит мост? На сцене станет темно.'))hubCmd('release')};
+$('#liveP').onclick=function(){$('#rdO').hidden=false;drawReady()};
+/* всё ли готово */
+var READYH='';
+function drawReady(){var h=HUB,rows=[];
+  if(!ws||ws.readyState!==1)rows.push(['bad','Нет связи с ноутбуком','Проверьте, что планшет в сети ноутбука, а мост запущен.']);
+  else if(h&&!h.app)rows.push(['bad','Программа «Просто Свет» не отвечает','Откройте её на ноутбуке.']);
+  if(h&&h.light&&h.light.err)rows.push(['bad','Мост не может отправить свет в сеть',h.light.err]);
+  if(ok()&&S.lt&&S.lt.rd)rows=rows.concat(S.lt.rd.filter(function(x){return x[0]!=='off'}));
+  else if(ok()&&S.lt)rows.push(['warn','Программа старой версии','Нажмите в ней «Обновить» — появится полная проверка.']);
+  if(MIXOK===false||h&&h.mixer===false)rows.push(['off','Пульт микшера не запущен','Нужен, только если работаете со звуком отсюда.']);
+  var o={bad:0,warn:1,ok:2,off:3};rows.sort(function(a,b){return o[a[0]]-o[b[0]]});
+  var html=rows.map(function(x){return '<div class="rd '+x[0]+'"><div class="ic">'+{ok:'✓',warn:'!',bad:'✕',off:'–'}[x[0]]+'</div><div><b>'+esc(x[1])+'</b>'+(x[2]?'<small>'+esc(x[2])+'</small>':'')+'</div></div>'}).join('');
+  if(html!==READYH){READYH=html;$('#rdL').innerHTML=html}
+  $('#rdLive').hidden=!h;$('#rdLive').textContent=h&&h.show?'Закончить шоу':'Начать: «Идёт шоу»'}
+$('#pill').onclick=function(){$('#rdO').hidden=false;drawReady()};$('#rdX').onclick=function(){$('#rdO').hidden=true};
+$('#rdLive').onclick=function(){var on=!(HUB&&HUB.show);if(!on&&!confirm('Закончить шоу? Обновления снова начнут ставиться сами.'))return;hubCmd('show',on);toast(on?'Идёт шоу: обновления на паузе, опасные кнопки спрятаны':'Режим «Идёт шоу» выключен')};
+function badN(){return S&&S.lt&&S.lt.rd?S.lt.rd.filter(function(x){return x[0]==='bad'}).length:0}
+function status(){var o=ok();$('#pill').classList.toggle('ok',!!(o&&P&&!badN()));if(!$('#rdO').hidden)drawReady();$('#pillT').textContent=!ws||ws.readyState!==1?'Нет связи с ноутбуком':!o?(HUB?(HUB.conn?'Программа зависла':'Программа закрыта'):'Нажмите «📱 Пульт» в программе'):P?(badN()?'Проблемы: '+badN():'Всё готово'):'Обновите программу (Ctrl+F5)'}
 setInterval(status,1000);
 function selLocal(ids,how){var cur=P.sel.slice();if(how==='set')cur=ids.slice();else ids.forEach(function(id){var i=cur.indexOf(id);if(i>=0)cur.splice(i,1);else cur.push(id)});P.sel=cur;SELT=Date.now();renderChips();draw()}
 function send(act,x,thr){if(act==='pSel'&&P)selLocal(x.ids||[],x.how);var now=Date.now();if(thr&&lastSend[act]&&now-lastSend[act]<thr)return;lastSend[act]=now;if(!ws||ws.readyState!==1)return;var o={type:'cmd',act:act};for(var k in x||{})o[k]=x[k];ws.send(JSON.stringify(o))}
@@ -370,7 +429,13 @@ function updRP(){var rp=$('#rp');
     $('#hEnd').textContent='Новой сценой в конец — '+(p.n+1)+'-я';$('#hAft').textContent='После текущей — станет '+(Math.max(p.cur,0)+2)+'-й';$('#hRep').textContent='Заменить '+(Math.max(p.cur,0)+1)+'-ю, остальные не трогать';
     $('#hAft').disabled=$('#hRep').disabled=!p.n;['End','Aft','Rep'].forEach(function(k,i){$('#h'+k).classList.toggle('on',RECHOW===['end','after','replace'][i])})}}
 /* ---------- фейдеры / номера / экран ---------- */
-var fullKey='';
+var fullKey='',NUMV='q';
+function nextI(L){return S.sl&&S.sl.ni!=null?S.sl.ni:L.qi+1}
+function numBox(i){var q=S.lt.q2[i];if(!q)return;var o=document.createElement('div');o.className='ovl';
+  o.innerHTML='<div class="bx"><h2>'+(i+1)+'. '+esc(q.n)+'</h2>'+(S.lt.micOn&&q.mics?'<div class="note" style="margin:0 0 8px">Откроются микрофоны: '+esc(q.mics)+'</div>':'')+'<div class="lab">Заметка</div><textarea class="inp" maxlength="300" style="height:110px;padding:12px;resize:none" placeholder="Например: ждать поклон, микрофон у Алины"></textarea><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="hb" data-a="go">▶ Запустить сейчас</button><div style="flex:1"></div><button class="hb" data-a="x">Закрыть</button><button class="hb pri" data-a="s">Сохранить</button></div></div>';
+  document.body.appendChild(o);var t=o.querySelector('textarea');t.value=q.note||'';
+  o.onclick=function(e){var a=e.target.dataset&&e.target.dataset.a;if(e.target===o||a==='x')o.remove();else if(a==='s'){send('slNote',{id:q.id,note:t.value.trim()});o.remove();toast('Заметка сохранена')}
+    else if(a==='go'){if(S.lt.tl.mode==='play'&&!confirm('Сейчас идёт другой номер. Перейти на «'+q.n+'»?'))return;send('slGoI',{id:q.id});o.remove()}}}
 function fader(el,key,onv){function setF(e){var r=el.getBoundingClientRect(),v=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height));showF(el,v);onv(v)}
   el.addEventListener('pointerdown',function(e){e.preventDefault();el.setPointerCapture(e.pointerId);el._on=1;DRAG[key]=Date.now();setF(e)});
   el.addEventListener('pointermove',function(e){if(el._on){DRAG[key]=Date.now();setF(e)}});var up=function(){el._on=0;DRAG[key]=Date.now()};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
@@ -379,7 +444,7 @@ var fmt=function(ms){ms=Math.max(0,ms|0);var s=Math.floor(ms/1000);return Math.f
 var MIXOK=null,MIXT=0;
 function mixCheck(){var u='http://'+location.hostname+':8790';fetch(u+'/ver',{cache:'no-store'}).then(function(r){return r.json()}).then(function(){if(MIXOK!==true){MIXOK=true;fullKey='';renderFull()}}).catch(function(){if(MIXOK!==false){MIXOK=false;mixFull(false);fullKey='';renderFull()}})}
 function renderMix(el){var k='mix'+MIXOK;if(k===fullKey)return;fullKey=k;var u='http://'+location.hostname+':8790/';
-  if(MIXOK)el.innerHTML='<iframe src="'+u+'" style="flex:1;border:0;border-radius:12px;background:#000;width:100%;height:100%"></iframe>';
+  if(MIXOK)el.innerHTML='<iframe src="'+u+(TOK?'#t='+encodeURIComponent(TOK):'')+'" style="flex:1;border:0;border-radius:12px;background:#000;width:100%;height:100%"></iframe>';
   else el.innerHTML='<div style="margin:auto;max-width:520px;text-align:center;line-height:1.5"><h2 style="font-family:Unbounded,Onest,sans-serif;font-size:20px">Микшер'+(MIXOK===null?'…':' не отвечает')+'</h2>'+(MIXOK===null?'<p class="note">Проверяю связь с пультом микшера на ноутбуке…</p>':'<p class="note">На ноутбуке не запущен пульт микшера. Перезапустите ярлык «Просто Свет» — он запустит и микшер (окно «Пульт микшера» на панели задач). Сам микшер X32 должен быть подключён сетевым кабелем к той же сети, что и ноутбук.</p><button class="hb" onclick="MIXOK=null;fullKey=\'\';renderFull();mixCheck()">Проверить ещё раз</button>')+'</div>'}
 function renderFull(force){var el=$('#full'),L=S&&S.lt;if(MODE==='mix'){if(force)fullKey='';renderMix(el);if(Date.now()-MIXT>5000){MIXT=Date.now();mixCheck()}return}if(!L){el.innerHTML='<p class="warn">Обновите «Просто Свет» на ноутбуке (Ctrl+F5).</p>';return}
   if(MODE==='q'){var ql=L.ql||[];var kq='q'+JSON.stringify(ql.map(function(x){return x[0]}));
@@ -402,12 +467,20 @@ function renderFull(force){var el=$('#full'),L=S&&S.lt;if(MODE==='mix'){if(force
         var f=s.querySelector('.fl');f.addEventListener('pointerdown',function(e){e.preventDefault();f.classList.add('on');send('pbFl',{i:i,on:true})});var up=function(){if(!f.classList.contains('on'))return;f.classList.remove('on');send('pbFl',{i:i,on:false})};f.addEventListener('pointerup',up);f.addEventListener('pointercancel',up);f.addEventListener('pointerleave',up)})}
     el.querySelectorAll('.strip').forEach(function(s){var p=L.pbs[+s.dataset.i];s.classList.toggle('live',(p.lv>0||p.fl)&&p.n>0);s.querySelector('.cue').textContent=p.n?(p.cur>=0?('сц. '+(p.cur+1)+'/'+p.n+(p.cue?' · '+p.cue:'')):(p.n+' сц.'+(p.mode==='chase'?' · чейз':''))):'пусто';if(!held('pb'+p.i))showF(s.querySelector('.fd'),p.lv/100)});
     if(!held('gm'))showF($('#gmF'),L.gm/100);$('#full1').classList.toggle('on',L.full);var sl=S.sl||{};$('#rel').hidden=!sl.hold}
-  if(MODE==='num'){var key2='num'+JSON.stringify([L.tls,L.curTL]);
-    if(key2!==fullKey||force){fullKey=key2;el.innerHTML='<div class="nums">'+(L.tls.length?L.tls.slice().reverse().map(function(t){return '<button class="num'+(t.id===L.curTL?' on':'')+'" data-id="'+t.id+'">'+esc(t.name)+'<small>'+(t.dur?fmt(t.dur):'')+'</small></button>'}).join(''):'<p class="warn">Номеров пока нет.</p>')+'</div>'+
-      '<div class="player"><div class="card"><div style="font-size:12px;color:var(--m)">Номер</div><div class="ttl" id="pName"></div><div class="time" id="pTime"></div><div class="pbar"><i id="pBar"></i></div></div><div class="ctl"><button class="play" id="pPlay">▶</button><button id="pPause">❚❚</button><button id="pStop">■</button></div><button class="next" id="slNext">Следующий номер<small id="slInfo"></small></button></div>';
+  if(MODE==='num'){var Q=L.q2||[],asQ=Q.length&&NUMV!=='all',key2='num'+JSON.stringify([L.tls,L.curTL,L.q2,L.qi,L.qr,NUMV,L.micOn]);
+    if(key2!==fullKey||force){var sc0=el.querySelector('.qlist,.nums'),st0=sc0?sc0.scrollTop:-1;fullKey=key2;
+      var tabs=Q.length?'<div class="qtabs"><button data-nv="q" class="'+(asQ?'on':'')+'">Очередь концерта</button><button data-nv="all" class="'+(asQ?'':'on')+'">Все записи</button></div>':'';
+      var left=asQ?'<div class="qlist">'+Q.map(function(q,i){return '<button class="qn'+(L.qr&&i===L.qi?' on':'')+(i===nextI(L)?' nx':'')+'" data-qi="'+i+'"><span class="i">'+(i+1)+'</span><span><b>'+esc(q.n)+'</b>'+(q.note?'<em>✎ '+esc(q.note)+'</em>':'')+'<small>'+(q.d?fmt(q.d):'')+(q.dark?' · через темноту':'')+(L.micOn&&q.mics?' · 🎤 '+esc(q.mics):'')+'</small></span></button>'}).join('')+'</div>'
+        :'<div class="nums">'+(L.tls.length?L.tls.slice().reverse().map(function(t){return '<button class="num'+(t.id===L.curTL?' on':'')+'" data-id="'+t.id+'">'+esc(t.name)+'<small>'+(t.dur?fmt(t.dur):'')+'</small></button>'}).join(''):'<p class="warn">Номеров пока нет.</p>')+'</div>';
+      el.innerHTML='<div style="flex:1;min-width:0;display:flex;flex-direction:column">'+tabs+left+'</div>'+
+      '<div class="player"><div class="card"><div style="font-size:12px;color:var(--m)">Номер</div><div class="ttl" id="pName" style="min-height:0"></div><div class="nt" id="pNote"></div><div class="time" id="pTime"></div><div class="pbar"><i id="pBar"></i></div></div><div class="ctl"><button class="play" id="pPlay">▶</button><button id="pPause">❚❚</button><button id="pStop">■</button></div><button class="next" id="slNext">Следующий номер<small id="slInfo"></small></button><div class="nt" id="nNote" style="font-size:15px;margin:0 4px"></div></div>';
+      if(st0>=0){var sc1=el.querySelector('.qlist,.nums');if(sc1)sc1.scrollTop=st0}
+      el.querySelectorAll('[data-nv]').forEach(function(b){b.onclick=function(){NUMV=b.dataset.nv;renderFull(true)}});
+      el.querySelectorAll('.qn').forEach(function(b){b.onclick=function(){numBox(+b.dataset.qi)}});
       el.querySelectorAll('.num').forEach(function(b){b.onclick=function(){send('tlSel',{id:b.dataset.id})}});
       $('#pPlay').onclick=function(){send('tlPlay')};$('#pPause').onclick=function(){send('tlPause')};$('#pStop').onclick=function(){send('tlStop')};$('#slNext').onclick=function(){send('slNext')}}
     var cur=L.tls.filter(function(t){return t.id===L.curTL})[0],tl=L.tl;$('#pName').textContent=cur?cur.name:'— выберите номер слева —';$('#pTime').textContent=fmt(tl.t)+(tl.dur?' / '+fmt(tl.dur):'');$('#pBar').style.width=(tl.dur?Math.min(100,tl.t/tl.dur*100):0)+'%';
+    var qc=L.qr?Q[L.qi]:null,qn=Q[nextI(L)];$('#pNote').textContent=qc&&qc.note?'✎ '+qc.note:'';$('#nNote').textContent=qn&&qn.note?'Перед следующим: '+qn.note:'';
     $('#pPlay').classList.toggle('on',tl.mode==='play');$('#pPause').classList.toggle('on',tl.mode==='pause');var sl2=S.sl||{};$('#slInfo').textContent=sl2.n?(sl2.next?('дальше: '+sl2.next):'очередь закончилась'):'очередь номеров пуста'}
   if(MODE==='scr'){var key3='scr'+JSON.stringify([S.order,S.live,S.cur,Object.keys(TH).length,S.black,S.paused]);if(key3===fullKey&&!force)return;fullKey=key3;
     el.innerHTML='<div class="scr"><div class="scrbtn"><button data-a="prev">◀ Назад</button><button class="nx" data-a="next">Далее ▶</button><button data-a="black" class="'+(S.black?'on':'')+'">Затемнить</button><button data-a="pause" class="'+(S.paused?'on':'')+'">Пауза</button><button data-a="clear">Убрать всё</button></div><div class="grid">'+
@@ -422,7 +495,7 @@ setMode(MODE);document.querySelectorAll('#vt [data-v]').forEach(function(x){x.cl
 // автообновление: ноутбук сам скачивает новую версию пульта, а iPad перезагружает страницу, когда никто не держит палец на экране
 var VER=null,TOUCH=0;
 document.addEventListener('pointerdown',function(){TOUCH++},true);document.addEventListener('pointerup',function(){TOUCH=Math.max(0,TOUCH-1)},true);document.addEventListener('pointercancel',function(){TOUCH=0},true);
-function chkVer(){fetch('/ver',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!VER){VER=j.v;return}if(j.v!==VER){if(TOUCH||Object.keys(DRAG).some(function(k){return held(k)})){setTimeout(chkVer,3000);return}toast('Пульт обновился — перезагружаю…');setTimeout(function(){location.reload()},900)}}).catch(function(){})}
+function chkVer(){fetch('/ver',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!VER){VER=j.v;return}if(j.v!==VER){if(j.show)return;if(TOUCH||Object.keys(DRAG).some(function(k){return held(k)})){setTimeout(chkVer,3000);return}toast('Пульт обновился — перезагружаю…');setTimeout(function(){location.reload()},900)}}).catch(function(){})}
 chkVer();setInterval(chkVer,30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){chkVer();if(!ws||ws.readyState>1){try{ws&&ws.close()}catch(e){}conn()}}});
 $('#rl').onclick=function(){location.reload()};

@@ -348,6 +348,15 @@ button.go{background:var(--ok);border-color:var(--ok);color:#06140c}
 .sl-set select{min-width:90px}
 #showMode{position:fixed;inset:0;z-index:5000;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
 #showMode[hidden]{display:none}
+#liveBtn.on{background:#e5483a;border-color:#e5483a;color:#fff;font-weight:700}
+body.live #fileBtn,body.live #installBtn,body.live nav.tabs [data-tab="patch"],body.live #pRec,body.live #pPunch,body.live #slClear,body.live [data-tdel],body.live #slList [data-a="del"],body.live #pwaUpd{display:none!important}
+.emgbar{position:fixed;left:0;right:0;top:0;z-index:6000;background:#fff3d6;color:#17140f;padding:10px 16px;display:flex;gap:14px;align-items:center;justify-content:center;font-weight:600}
+.emgbar[hidden]{display:none}.emgbar button{background:#17140f;color:#fff;border-color:#17140f}
+.slbox{position:fixed;inset:0;z-index:5500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.slbox>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(560px,100%);max-height:92vh;overflow:auto}
+.slbox h3{margin:0 0 4px}.slbox .mics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0 14px}
+.slbox .mics button{text-align:left;min-height:44px}.slbox .mics button.on{background:#1d5a38;border-color:#5cc08b;color:#fff;font-weight:600}
+.slbox textarea{width:100%;min-height:76px;font:inherit;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
 #showMode .sm-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
 #showMode .lb{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 #smNow{font-size:clamp(24px,5vw,46px);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
@@ -403,12 +412,13 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 .qg{font-size:12px;color:var(--muted,#999);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.06em}.qrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.qb{display:flex;align-items:center;gap:8px;text-align:left;min-height:46px;padding:6px 10px}.qb i{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid #0006}.qb.on{outline:2px solid var(--accent);background:var(--panel2)}
 </style>
 
+<div id="emgBar" class="emgbar" hidden><span>Горит аварийный свет, включённый с планшета. Программа сейчас светом не управляет.</span><button id="emgOff" type="button">Вернуть свет программе</button></div>
 <div id="showMode" hidden role="dialog" aria-label="Режим «Шоу»">
   <div class="sm-top">
-    <div><div class="lb">Сейчас</div><div id="smNow">—</div></div>
+    <div><div class="lb">Сейчас</div><div id="smNow">—</div><div id="smNoteNow" style="color:var(--accent);font-size:18px"></div></div>
     <div style="text-align:right"><div class="lb">до конца</div><div id="smLeft">—</div></div>
   </div>
-  <div class="sm-next"><span class="lb">Дальше</span> <b id="smNext">—</b> <span id="smAuto" class="muted"></span></div>
+  <div class="sm-next"><span class="lb">Дальше</span> <b id="smNext">—</b> <span id="smAuto" class="muted"></span><div id="smNoteNext" style="color:var(--accent)"></div></div>
   <div id="smTrack" hidden>
     <div class="smt-top"><span id="smCue">—</span><span id="smPos">00:00 / 00:00</span></div>
     <div id="smBar" title="Нажмите или проведите, чтобы перейти к месту; переход — когда отпустите палец/кнопку"><div id="smSegs"></div><div id="smFill"></div><div id="smHead"></div><div id="smGhost" hidden><b></b></div></div>
@@ -433,7 +443,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.64</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.65</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -445,6 +455,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
   <span id="outChip" class="chip warn" title="Куда идёт сигнал"><span class="dot"></span><span id="outTxt">Демо: без оборудования</span></span>
   <div class="gm"><label for="gm">Мастер</label><input id="gm" type="range" min="0" max="100" value="100"><span id="gmv" class="mono">100%</span></div>
   <button id="bo" title="Мгновенно погасить весь свет (Пробел)">Блэкаут</button>
+  <button id="liveBtn" type="button" title="На время концерта: обновления ставятся на паузу, опасные кнопки (приборы, удаление, запись, меню «Шоу») прячутся — и здесь, и на планшете, и в микшере">Идёт шоу</button>
   <button id="standbyBtn" title="Аварийный / дежурный свет: тёплый белый на PAR и френелях">Дежурный</button>
   <button id="linkChip" class="chip ok" hidden type="button">🔗 Звук</button>
   <button id="helpBtn" class="on" title="Показывать подсказки">Подсказки</button>
@@ -877,6 +888,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
       <label>Музыка прошлого номера уходит за
         <select id="slXfa"><option value="0">сразу</option><option value="1">1 с</option><option value="2">2 с</option><option value="3">3 с</option><option value="5">5 с</option></select></label>
       <label class="ck"><input type="checkbox" id="slHold"><span>В конце номера свет не гаснет, а остаётся</span></label>
+      <div class="stk"><label class="ck"><input type="checkbox" id="slMicOn"><span>Номера сами открывают и закрывают микрофоны на микшере (X32) — какие, выберите в столбце «Микрофоны, заметка»</span></label></div>
       <div class="stk"><label class="ck"><input type="checkbox" id="slInterOn"><span>Между номерами включать «перебивку» — свой свет для пауз</span></label>
         <button id="slInterSave" type="button" title="Выставьте на пульте свет для пауз (например, тёплый на ведущего) и нажмите">Запомнить текущий свет</button>
         <span id="slInterInfo" class="muted" style="font-size:13px"></span></div>
@@ -1460,7 +1472,7 @@ try{ navigator.usb&&navigator.usb.addEventListener('disconnect',e=>{ if(out.usb&
 function setChip(cls,txt){const c=$('#outChip'); c.className='chip '+cls; $('#outTxt').textContent=txt;
   document.querySelectorAll('.card[data-out]').forEach(el=>el.classList.toggle('active',el.dataset.out===out.kind))}
 async function disconnect(){
-  try{out.writer&&out.writer.releaseLock()}catch(e){} try{out.port&&await out.port.close()}catch(e){} try{out.ws&&out.ws.close()}catch(e){} try{out.usb&&await out.usb.close()}catch(e){}
+  try{out.writer&&out.writer.releaseLock()}catch(e){} try{out.port&&await out.port.close()}catch(e){} try{ if(out.ws){ out.ws.send('{"type":"bye","hold":2}'); out.ws.close() } }catch(e){} try{out.usb&&await out.usb.close()}catch(e){}
   out.port=out.writer=out.ws=out.usb=null; out.kind='demo';
 }
 const LASTOUT=KEY+'-lastout'; const setLast=k=>{try{localStorage.setItem(LASTOUT,k)}catch(e){}};
@@ -1474,7 +1486,7 @@ async function connect(kind,auto){
     try{const ws=new WebSocket($('#wsUrl').value.trim()); ws.binaryType='arraybuffer';
       out.bridge=null;
       ws.onmessage=e=>{ if(typeof e.data!=='string') return; try{ const j=JSON.parse(e.data); if(j&&j.bridge) out.bridge=Object.assign(j,{t:performance.now()}) }catch(_){} };
-      ws.onopen=()=>{out.ws=ws;out.kind='ws';out.wsT=performance.now();setLast('ws');autoTry=0;setChip('ok','Подключено: Art-Net мост');toast(auto?'Свет подключён сам: мост работает.':'Мост подключён. Сигнал идёт в сеть.')};
+      ws.onopen=()=>{out.ws=ws;out.kind='ws';out.wsT=performance.now();out.bye=false;emgSent='';try{ws.send('{"type":"hello","v":65}')}catch(e){}setLast('ws');autoTry=0;setChip('ok','Подключено: Art-Net мост');toast(auto?'Свет подключён сам: мост работает.':'Мост подключён. Сигнал идёт в сеть.')};
       ws.onerror=()=>{ if(auto&&autoTry<40){ setChip('warn','Жду мост… (запускается)'); setTimeout(autoConnect,3000); return } setChip('bad','Мост не отвечает');toast('Мост не отвечает. Запустите artnet_bridge.py и проверьте адрес.')};
       ws.onclose=()=>{if(out.ws===ws){out.ws=null;out.kind='demo';setChip('bad','Мост отключился')}};
     }catch(e){setChip('bad','Мост недоступен');toast('Не удалось подключиться к мосту: '+e.message)}
@@ -1536,7 +1548,7 @@ async function send(){
       await out.port.setSignals({break:true}); await sleep(1); await out.port.setSignals({break:false});
       await out.writer.write(dmx.slice(0,513)); out.lastOk=performance.now();
     }else if(out.kind==='udmx'&&out.usb){ await udmxSend(); 
-    }else if(out.kind==='ws'&&out.ws&&out.ws.readyState===1){ const b=new Uint8Array(1024); b.set(dmx.subarray(1,513),0); b.set(dmx2.subarray(1,513),512); out.ws.send(b); out.lastOk=performance.now(); }
+    }else if(out.kind==='ws'&&out.ws&&out.ws.readyState===1&&!out.bye){ const b=new Uint8Array(1024); b.set(dmx.subarray(1,513),0); b.set(dmx2.subarray(1,513),512); out.ws.send(b); out.lastOk=performance.now(); }
   }catch(e){ await disconnect(); setChip('bad','Адаптер отключился: '+e.message); toast('Связь с адаптером потеряна: '+e.message,15000); }
   out.busy=false;
 }
@@ -1546,7 +1558,25 @@ function showSerialWarn(){
 }
 // таймер в воркере: не замедляется в фоне
 let lastTick=0;
-function tick(){const now=performance.now(); try{timelineTick(now)}catch(e){} compute(now); send(); try{send2()}catch(e){} lastTick=now}
+function tick(){const now=performance.now(); try{timelineTick(now)}catch(e){} compute(now); send(); try{send2()}catch(e){} lastTick=now; try{ remTick(now); emgTick(now) }catch(e){}}
+// в.65: перезагрузка или закрытие программы — предупреждаем мост; если же она зависла, мост сам держит последний свет
+window.addEventListener('pagehide',()=>{ try{ if(out.ws&&out.ws.readyState===1){ out.bye=true; out.ws.send('{"type":"bye","hold":15}') } }catch(e){} });
+window.addEventListener('pageshow',()=>{ out.bye=false });
+// аварийный свет: мост хранит у себя готовый кадр и включает его по кнопке на планшете, даже если программа не отвечает
+let emgSent='', emgT=0;
+function emgFrame(){ const F=new Uint8Array(1024);
+  for(const f of show.fixtures){ if(f.off) continue; const v=defaults(f), p=prof(f), head=p.ch.some(c=>c.a==='pan'), hasDim=p.ch.some(c=>c.a==='dim'), has=a=>p.ch.some(c=>c.a===a);
+    if(head) v.dim=0; else { v.dim=.7; v.red=1; v.green=.82; v.blue=.55; v.white=1; v.amber=.6; v.uv=0 }
+    v.pan=clamp(v.pan??.5); v.tilt=clamp(v.tilt??.5); const k=(!hasDim||p.vdim||v.dim<=0)?v.dim:1, o=LN(f)===2?512:0;
+    p.ch.forEach((c,i)=>{ const ad=f.addr+i; if(ad<1||ad>512) return; let x;
+      if(c.a==='pan') x=has('panf')?Math.round(v.pan*65535)>>8:Math.round(v.pan*255); else if(c.a==='tilt') x=has('tiltf')?Math.round(v.tilt*65535)>>8:Math.round(v.tilt*255);
+      else if(c.a==='panf') x=Math.round(v.pan*65535)&255; else if(c.a==='tiltf') x=Math.round(v.tilt*65535)&255;
+      else if(['red','green','blue','white','amber','uv'].includes(c.a)) x=Math.round(clamp(v[c.a])*k*255);
+      else if(c.a==='raw') x=Math.round(clamp(v['raw'+i])*255); else x=Math.round(clamp(v[c.a]??0)*255);
+      F[o+ad-1]=Math.max(F[o+ad-1],x) }) }
+  return F }
+function emgTick(now){ if(now-emgT<3000) return; emgT=now; if(out.kind!=='ws'||!out.ws||out.ws.readyState!==1||out.bye) return;
+  const F=emgFrame(); if(!F.some(x=>x)) return; const b=btoa(String.fromCharCode.apply(null,F)); if(b!==emgSent){ out.ws.send(JSON.stringify({type:'emerg',frame:b})); emgSent=b } }
 try{
   const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'})));
   wk.onmessage=tick;
@@ -2833,7 +2863,18 @@ function renderInsp(){
 }
 function renderCompCells(){ renderComp(true) }
 // ---------- пульт с телефона (через программу-посредник «Пульт» на этом компьютере) ----------
-const REM={ws:null,on:false,cur:null,last:'',thN:-1,info:null,t:null,iv:null,phones:0};
+const REM={ws:null,on:false,cur:null,last:'',thN:-1,info:null,t:null,iv:null,phones:0,hub:null,tk:0,hbT:0};
+function remTick(now){ if(!REM.on||!REM.ws||REM.ws.readyState!==1) return;   // из таймера в воркере: не замедляется, когда окно программы закрыто другим
+  if(now-REM.hbT>1000){ REM.hbT=now; REM.ws.send('{"type":"hb"}') } if(now-REM.tk>400){ REM.tk=now; remSend() } }
+function hubCmd(o){ if(!REM.ws||REM.ws.readyState!==1) return false; REM.ws.send(JSON.stringify(Object.assign({type:'hubcmd'},o))); return true }
+// в.65: «Идёт шоу»
+let live=false; try{ live=Date.now()-(+localStorage.getItem(KEY+'-live')||0)<14*36e5 }catch(e){}
+function liveUi(){ document.body.classList.toggle('live',live); const b=$('#liveBtn'); b.classList.toggle('on',live); b.textContent=live?'● Идёт шоу':'Идёт шоу'; if(live&&$('#tab-patch').classList.contains('active')) openTab('desk') }
+function liveSet(on,quiet){ live=!!on; try{ localStorage.setItem(KEY+'-live',on?String(Date.now()):'') }catch(e){} liveUi(); if(!quiet) hubCmd({act:'show',on:live}) }
+$('#liveBtn').onclick=()=>{ if(live&&TL.mode==='play'&&!confirm('Номер ещё идёт. Выключить режим «Идёт шоу»?')) return; liveSet(!live); toast(live?'Идёт шоу: обновления на паузе, опасные кнопки спрятаны. После концерта выключите.':'Режим «Идёт шоу» выключен: обновления снова ставятся сами.',6000) };
+liveUi();
+$('#emgOff').onclick=()=>hubCmd({act:'emerg',on:false});
+
 function remOrder(){ const m=MED(), L=m.layers.map(l=>l.id);
   return Object.keys(m.cells).filter(k=>m.cells[k]).sort((a,b)=>{ const ca=+a.slice(a.lastIndexOf(':')+1), cb=+b.slice(b.lastIndexOf(':')+1); return ca-cb||L.indexOf(cellLayer(a))-L.indexOf(cellLayer(b)) }) }
 function remState(){ const m=MED(), order=remOrder(), names={}, files={};
@@ -2844,7 +2885,9 @@ function remState(){ const m=MED(), order=remOrder(), names={}, files={};
 // в.64: пульт света на планшете — фейдеры сцен, мастер, блэкаут, номера (монтажи)
 function remLight(){ const pbs=show.playbacks.map((pb,i)=>{ const r=rt(pb); return {i,name:pb.name,n:pb.cues.length,cur:r.cur,cue:(pb.cues[r.cur]||{}).name||'',lv:Math.round(r.level*100),fl:!!r.flash,mode:pb.mode} });
   const r=curRec(), tl={mode:TL.mode,t:Math.round((TL.mode==='play'?nowT():TL.pausedAt)/250)*250,dur:r?tlTotal():0};
-  return {pbs,q:QCUR,ql:QS.map(q=>[q.n,q.g,q.c]),gm:Math.round(gm*100),bo:!!blackout,sb:(typeof standby!=='undefined'&&standby),full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl} }
+  return {pbs,q:QCUR,ql:QS.map(q=>[q.n,q.g,q.c]),gm:Math.round(gm*100),bo:!!blackout,sb:(typeof standby!=='undefined'&&standby),full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl,
+    qi:SL.i,qr:SL.run,micOn:!!(SLD().mic&&SLD().mic.on),q2:SLD().items.map(it=>{ const x=slRec(it); return {id:it.id,n:x?x.name:'запись удалена',d:x?x.dur||0:0,note:it.note||'',mics:Array.isArray(it.mics)?it.mics.map(mxName).join(', ')||'все закрыть':'',dark:!!it.dark} }),
+    rd:READY.items.map(x=>[x.lvl,x.title,x.detail||''])} }
 // в.64: программер с планшета (макет «Просто Свет — планшет»: Цвет / Позиция / Луч / Эффект / Сцены)
 const RPU=[];   // «Отменить» на планшете
 function rpPush(x){ RPU.push(x||{prog:JSON.stringify(prog),fx:JSON.stringify(progFx),sel:[...sel]}); if(RPU.length>40) RPU.shift() }
@@ -2902,6 +2945,8 @@ function remCmd(m){ const order=remOrder(); let i=order.indexOf(REM.cur);
     case 'clear': mClearAll(false); REM.cur=null; break;
     case 'master': mSetMaster(Math.max(0,Math.min(1,+m.v||0)),0); break;
     case 'slNext': slNext(); break;
+    case 'slGoI': { const i=SLD().items.findIndex(x=>x.id===m.id); if(i>=0){ SL.lastGo=0; slGo(i) } break }
+    case 'slNote': { const it=SLD().items.find(x=>x.id===m.id); if(it){ it.note=String(m.note||'').slice(0,300); save(); slRender() } break }
     case 'slPause': if(TL.mode==='play'||TL.mode==='pause') pauseResume(); break;
     case 'slBO': $('#bo').click(); break;
     case 'slFull': slFull(); break;
@@ -2935,21 +2980,27 @@ function remCmd(m){ const order=remOrder(); let i=order.indexOf(REM.cur);
     case 'pPtSave': { show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); show.tabPoints.push({n:(m.name||'Точка').slice(0,24),x:+m.x||0,z:+m.z||0}); save(); break }
     case 'pPtDel': show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); save(); break; }
   setTimeout(()=>remSend(),30) }
-function remUi(){ try{ remUi0() }finally{ const b=$('#mRemote'), box=$('#remBox'), b2=$('#slRemote'), box2=$('#slRemBox'); if(b&&b2){ b2.classList.toggle('primary',REM.on); b2.textContent=b.textContent } if(box&&box2){ box2.hidden=box.hidden; box2.innerHTML=box.innerHTML } } }
+const remPinHtml=()=>REM.hub&&REM.hub.v>=2?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>Код для планшета:</b> ${REM.hub.pin?'стоит. Без него чужой телефон в этой сети не увидит пульт и не нажмёт «Блэкаут».':'не стоит — любой в этой же сети Wi-Fi может открыть пульт.'}<div class="row" style="margin-top:8px;gap:8px"><input class="remPin" inputmode="numeric" maxlength="12" placeholder="от 4 цифр" style="width:130px" aria-label="Новый код"><button type="button" class="remPinSet primary">${REM.hub.pin?'Сменить код':'Поставить код'}</button>${REM.hub.pin?'<button type="button" class="remPinDel">Убрать код</button>':''}</div></div>`:'';
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.remPinSet,.remPinDel'); if(!b) return;
+  if(b.classList.contains('remPinDel')){ hubCmd({act:'pin',pin:''}); return }
+  const v=b.parentElement.querySelector('.remPin').value.replace(/\D/g,''); if(v.length<4){ toast('Код — от 4 цифр.'); return } hubCmd({act:'pin',pin:v}) });
+const setH=(el,h)=>{ if(el._h!==h){ el._h=h; el.innerHTML=h } };
+function remUi(){ try{ remUi0() }finally{ const b=$('#mRemote'), box=$('#remBox'), b2=$('#slRemote'), box2=$('#slRemBox'); if(b&&b2){ b2.classList.toggle('primary',REM.on); b2.textContent=b.textContent } if(box&&box2){ box2.hidden=box.hidden; setH(box2,box._h||'') } } }
 function remUi0(){ const b=$('#mRemote'); if(!b) return; const ok=REM.ws&&REM.ws.readyState===1;
   b.classList.toggle('primary',REM.on); b.textContent=REM.on?(ok?'📱 Пульт: на связи'+(REM.phones?' · телефонов '+REM.phones:''):'📱 Пульт: жду программу…'):'📱 Пульт с телефона';
   const box=$('#remBox'); if(!box) return; box.hidden=!REM.on;
   if(!REM.on) return;
-  box.innerHTML=ok?(`<b>На телефоне откройте:</b> ${(REM.info&&REM.info.ips&&REM.info.ips.length)?REM.info.ips.map(ip=>`<span class="mono" style="font-size:20px;color:var(--accent)">http://${ip}:${REM.info.port}</span>`).join(' или '):'<span class="muted">адрес покажет окно программы «Пульт»</span>'}<br><span class="muted">Телефон и компьютер — в одной сети (например, раздача Wi-Fi с телефона). На телефоне две вкладки. «Экран»: ◀ Назад / Далее ▶, все кадры, «Затемнить», «Пауза»; порядок кадров — по столбцам «Композиции». «Свет»: «Следующий номер», «Пауза», «Блэкаут», «Свет на сцену» и мастер.</span>`)
-    :`<b>Запустите программу «Пульт»</b> на этом компьютере: на Маке — двойной щелчок по «Пульт с телефона.command», на Windows — по «Пульт с телефона.exe». <span class="muted">Как только она заработает, здесь появится адрес для телефона.</span>` }
+  setH(box,ok?(`<b>На телефоне откройте:</b> ${(REM.info&&REM.info.ips&&REM.info.ips.length)?REM.info.ips.map(ip=>`<span class="mono" style="font-size:20px;color:var(--accent)">http://${ip}:${REM.info.port}</span>`).join(' или '):'<span class="muted">адрес покажет окно программы «Пульт»</span>'}<br><span class="muted">Телефон и компьютер — в одной сети (например, раздача Wi-Fi с телефона). На телефоне две вкладки. «Экран»: ◀ Назад / Далее ▶, все кадры, «Затемнить», «Пауза»; порядок кадров — по столбцам «Композиции». «Свет»: «Следующий номер», «Пауза», «Блэкаут», «Свет на сцену» и мастер.</span>`+remPinHtml())
+    :`<b>Запустите программу «Пульт»</b> на этом компьютере: на Маке — двойной щелчок по «Пульт с телефона.command», на Windows — по «Пульт с телефона.exe». <span class="muted">Как только она заработает, здесь появится адрес для телефона.</span>`) }
 function remConnect(){ if(!REM.on) return; try{ REM.ws=new WebSocket('ws://127.0.0.1:8770/app') }catch(e){ REM.t=setTimeout(remConnect,2000); return }
   REM.ws.onopen=async()=>{ remSend(true); try{ REM.info=await (await fetch('http://127.0.0.1:8770/info')).json() }catch(e){} remUi() };
-  REM.ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data) }catch(_){ return } if(m.type==='cmd') remCmd(m); else if(m.type==='hub'){ REM.phones=m.phones; remUi() } };
-  REM.ws.onclose=()=>{ REM.ws=null; remUi(); if(REM.on) REM.t=setTimeout(remConnect,2000) };
+  REM.ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data) }catch(_){ return } if(m.type==='cmd') remCmd(m); else if(m.type==='pinset'){ toast(m.ok?'Готово. Планшет спросит код один раз и запомнит.':'Код не принят: нужно от 4 цифр.') }
+    else if(m.type==='hub'){ const first=!REM.hub; REM.hub=m; REM.phones=m.phones; if(m.v>=2){ if(first&&live&&!m.show) hubCmd({act:'show',on:true}); else if(!!m.show!==live) liveSet(m.show,true); $('#emgBar').hidden=!(m.light&&m.light.emerg) } remUi() } };
+  REM.ws.onclose=()=>{ REM.ws=null; REM.hub=null; $('#emgBar').hidden=true; remUi(); if(REM.on) REM.t=setTimeout(remConnect,2000) };
   REM.ws.onerror=()=>{} }
 function remSet(on){ REM.on=on; try{ localStorage.setItem(KEY+'-remote',on?'1':'') }catch(e){}
   clearTimeout(REM.t); clearInterval(REM.iv);
-  if(on){ remConnect(); REM.iv=setInterval(()=>remSend(),400) } else { try{ REM.ws&&REM.ws.close() }catch(e){} REM.ws=null }
+  if(on){ remConnect() } else { try{ REM.ws&&REM.ws.close() }catch(e){} REM.ws=null }
   remUi() }
 $('#mRemote').onclick=()=>remSet(!REM.on);
 try{ if(localStorage.getItem(KEY+'-remote')==='1') setTimeout(()=>remSet(true),500) }catch(e){}
@@ -3258,6 +3309,36 @@ const cloneLook=o=>{ const c={}; for(const id in o){ const a=o[id], b={}; for(co
 function blackLook(){ const l={}; for(const f of show.fixtures) l[f.id]={dim:0}; return l }
 function holdLook(look,fade){ xfStart(fade); HOLD.look=look }
 function holdRelease(fade){ if(!HOLD.look) return; xfStart(fade==null?.5:fade); HOLD.look=null; SL.dark=false }
+// в.65: микрофоны номера. Программа говорит мосту микшера, какие каналы открыть; закрываются только те, что отмечены в других номерах очереди
+const MX={ws:null,t:null,st:null,want:false};
+const mxNeed=()=>MX.want||!!(show.setlist&&show.setlist.mic&&show.setlist.mic.on);
+const mxName=n=>{ const c=MX.st&&MX.st.ch&&MX.st.ch[n-1]; return (c&&c.name)||('канал '+n) };
+function mxConnect(){ clearTimeout(MX.t); if(MX.ws||!mxNeed()) return; let ws; try{ ws=new WebSocket('ws://127.0.0.1:8790/ws?role=desk') }catch(e){ return } MX.ws=ws;
+  ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data) }catch(_){ return }
+    if(m.type==='desk'){ MX.st=m; if(MX.onst) MX.onst() }
+    else if(m.type==='status'&&(m.v||1)<3) MX.st={old:true,online:m.online}
+    else if(m.type==='micsres'){ if(!m.ok) toast('⚠ Микрофоны не переключились: '+(m.err||'микшер не ответил')+'. Откройте их руками на пульте.',12000) } };
+  ws.onclose=()=>{ if(MX.ws===ws){ MX.ws=null; MX.st=null; if(MX.onst) MX.onst(); MX.t=setTimeout(mxConnect,4000) } }; ws.onerror=()=>{} }
+setTimeout(()=>{ try{ mxConnect() }catch(e){} },1500);
+function slMics(it){ const d=SLD(); if(!d.mic||!d.mic.on||!Array.isArray(it.mics)) return;
+  const all=new Set(); d.items.forEach(x=>{ if(Array.isArray(x.mics)) x.mics.forEach(n=>all.add(n)) });
+  if(!MX.ws||MX.ws.readyState!==1||!MX.st||MX.st.old||!MX.st.online){ mxConnect(); toast('⚠ Микшер не на связи — микрофоны номера откройте руками.',12000); return }
+  MX.ws.send(JSON.stringify({type:'mics',open:it.mics,close:[...all].filter(n=>!it.mics.includes(n))})) }
+function slBox(i){ const it=SLD().items[i], r=slRec(it); if(!it) return; let mics=Array.isArray(it.mics)?it.mics.slice():null; MX.want=true; mxConnect();
+  const w=document.createElement('div'); w.className='slbox'; w.innerHTML=`<div role="dialog" aria-label="Микрофоны и заметка"><h3>${i+1}. ${esc(r?r.name:'номер')}</h3>
+    <div class="muted" style="font-size:13px">Какие микрофоны открыть, когда начнётся этот номер. Остальные микрофоны, отмеченные в других номерах, закроются сами. Каналы, которых нет ни в одном номере (музыка, ведущий), не трогаются.</div>
+    <div class="row muted" id="sbSt" style="font-size:13px;margin-top:8px"></div><div class="mics"></div>
+    <label style="display:block;margin-bottom:6px"><b>Заметка для себя</b> <span class="muted">— видна на планшете крупно</span></label><textarea maxlength="300" placeholder="Например: ждать поклон, микрофон у Алины"></textarea>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button data-x>Отмена</button><button data-s class="primary">Сохранить</button></div></div>`;
+  document.body.appendChild(w); const ta=w.querySelector('textarea'); ta.value=it.note||'';
+  const draw=()=>{ const st=MX.st; w.querySelector('#sbSt').textContent=!st?'Микшер сейчас не на связи: каналы показаны по номерам.':st.old?'Мост микшера старый: перезапустите ярлык «Просто Свет».':st.online?'Микшер на связи, имена взяты с пульта.':'Мост запущен, но сам микшер не отвечает.';
+    w.querySelector('.mics').innerHTML=`<button type="button" data-n="0" class="${mics?'':'on'}">Не трогать микрофоны</button>`+Array.from({length:16},(_,k)=>k+1).map(n=>`<button type="button" data-n="${n}" class="${mics&&mics.includes(n)?'on':''}">${n}. ${esc(mxName(n))}</button>`).join('') };
+  draw(); MX.onst=draw;
+  const close=()=>{ MX.onst=null; MX.want=false; w.remove() };
+  w.onclick=e=>{ const b=e.target.closest('button'); if(e.target===w||b&&'x' in b.dataset){ close(); return } if(!b) return;
+    if('n' in b.dataset){ const n=+b.dataset.n; if(!n) mics=null; else { mics=mics||[]; mics=mics.includes(n)?mics.filter(x=>x!==n):mics.concat(n).sort((a,b)=>a-b) } draw(); return }
+    if('s' in b.dataset){ it.note=ta.value.trim(); if(mics){ it.mics=mics; const d=SLD(); if(!d.mic){ d.mic={on:true}; toast('Номера теперь переключают микрофоны. Выключить можно галочкой под очередью.',7000) } } else delete it.mics; save(); close(); slRender(); mxConnect() } };
+  w.onkeydown=e=>{ e.stopPropagation(); if(e.key==='Escape') close() }; ta.focus() }
 function slStopAuto(){ clearTimeout(SL.timer); SL.timer=null; SL.autoAt=0; SL.pend=-1 }
 function slArm(i,sec){ slStopAuto(); SL.pend=i; SL.autoAt=performance.now()+sec*1000; SL.timer=setTimeout(()=>{ SL.timer=null; SL.autoAt=0; SL.pend=-1; slGo(i,{skipDark:true}) },sec*1000) }
 // музыка прошлого номера мягко уходит, пока начинается следующий
@@ -3301,7 +3382,7 @@ async function slGo(i,o){ o=o||{}; const d=SLD(), it=d.items[i], r=slRec(it);
   xfStart(fade); HOLD.look=null; SL.dark=false;
   TL.mode='idle'; curTL=r.id; TL.pausedAt=0; TL.idx=0; saveTLS();
   try{ edResetLive(); ED.sel=null; if(edTab()) edRender() }catch(e){}
-  SL.i=i; SL.run=true;
+  SL.i=i; SL.run=true; try{ slMics(it) }catch(e){ console.error(e) }
   uiPlay(); $('#pStart').click();
   renderTLList(); slRender(); slPreload(i+1);
 }
@@ -3344,6 +3425,7 @@ function slFrame(){ const hc=$('#holdChip'), hh=!HOLD.look; if(hc.hidden!==hh){ 
   const goTxt=!s.n?'Следующий номер':(s.ni===0&&!s.run?'Начать с первого номера':(s.ni>=s.n?'Номера закончились':'Следующий номер'));
   set('#slNow',nowTxt); set('#slLeft',left); set('#slNextName',nextTxt); set('#slAuto',autoTxt); set('#slNext','▶ '+goTxt);
   $('#slRelease').hidden=!s.hold; $('#slHoldChip').hidden=!s.hold; set('#slHoldTxt',s.dark?'Темнота между номерами':'Свет удерживается');
+  { const qd=SLD().items, a=qd[SL.i], b=qd[s.ni], q=(it,h)=>it&&it.note?h+it.note:''; set('#smNoteNow',s.run?q(a,'✎ '):''); set('#smNoteNext',q(b,'✎ ')) }
   set('#smNow',nowTxt); set('#smLeft',left); set('#smNext',nextTxt); set('#smAuto',autoTxt);
   const goH=esc(goTxt)+' ▶<small>Enter или стрелка →</small>'; if($('#smGo').dataset.h!==goH){ $('#smGo').innerHTML=goH; $('#smGo').dataset.h=goH }
   const pH=(s.mode==='pause'?'▶ Продолжить':'❚❚ Пауза')+'<small>клавиша P</small>'; if($('#smPause').dataset.h!==pH){ $('#smPause').innerHTML=pH; $('#smPause').dataset.h=pH }
@@ -3356,14 +3438,15 @@ function slRender(){ const t=$('#slList'); if(!t) return; const d=SLD(); slLastK
   sel.innerHTML=TLS.length?TLS.map(r=>`<option value="${r.id}">${esc(r.name)}${used.has(r.id)?' — уже в очереди':''}</option>`).join(''):'<option value="">сначала запишите или загрузите спектакли</option>';
   const firstFree=TLS.find(r=>!used.has(r.id)); if(firstFree) sel.value=firstFree.id;
   $('#slFade').value=String(d.fade); $('#slXfa').value=String(d.xfa); $('#slHold').checked=!!d.hold; $('#slInterOn').checked=!!(d.inter.on&&d.inter.look);
-  $('#slInterInfo').textContent=d.inter.look?'свет для пауз запомнен':'свет для пауз ещё не запомнен';
+  $('#slMicOn').checked=!!(d.mic&&d.mic.on); $('#slInterInfo').textContent=d.inter.look?'свет для пауз запомнен':'свет для пауз ещё не запомнен';
   const o=(v,l,c)=>`<option value="${v}"${String(c)===String(v)?' selected':''}>${l}</option>`;
   if(!d.items.length) t.innerHTML='<tr><td class="muted">Очередь пуста. Выберите запись ниже и нажмите «Добавить в очередь» — или «Добавить все записи».</td></tr>';
-  else t.innerHTML='<tr><th>№</th><th>Номер</th><th>Длина</th><th title="Как этот номер начнётся после окончания предыдущего">Как начнётся этот номер</th><th>Темнота</th><th>Переход света</th><th></th></tr>'+d.items.map((it,i)=>{ const r=slRec(it), fv=it.fade==null?'':it.fade;
+  else t.innerHTML='<tr><th>№</th><th>Номер</th><th>Длина</th><th title="Как этот номер начнётся после окончания предыдущего">Как начнётся этот номер</th><th>Темнота</th><th>Переход света</th><th>Микрофоны, заметка</th><th></th></tr>'+d.items.map((it,i)=>{ const r=slRec(it), fv=it.fade==null?'':it.fade;
     return `<tr data-i="${i}"><td class="mono">${i+1}</td><td class="nm">${r?esc(r.name):'<span class="muted">запись удалена</span>'}</td><td class="mono">${r?fmt(r.dur):'—'}</td>
       <td><div class="row" style="gap:6px;flex-wrap:nowrap"><select data-k="start" aria-label="Как начинается номер ${i+1}">${o('btn','по кнопке',it.start)}${o('now','сразу после прошлого',it.start)}${o('auto','сам через…',it.start)}</select>${it.start==='auto'?`<input data-k="wait" type="number" min="0" max="600" step="1" value="${+it.wait||0}" style="width:72px" aria-label="Через сколько секунд"><span class="muted">с</span>`:''}</div></td>
       <td><label class="row" style="gap:6px;flex-wrap:nowrap"><input type="checkbox" data-k="dark"${it.dark?' checked':''}>через темноту</label></td>
       <td><select data-k="fade" aria-label="Переход света в номер ${i+1}">${o('','как у всех',fv)}${o(0,'сразу',fv)}${o(0.5,'0,5 с',fv)}${o(1,'1 с',fv)}${o(1.5,'1,5 с',fv)}${o(2,'2 с',fv)}${o(3,'3 с',fv)}${o(5,'5 с',fv)}</select></td>
+      <td><button data-a="box" title="Какие микрофоны открыть и что не забыть" style="text-align:left;max-width:230px;white-space:normal;font-size:13px">${Array.isArray(it.mics)?'🎤 '+esc(it.mics.map(mxName).join(', ')||'все закрыть'):''}${it.note?`${Array.isArray(it.mics)?'<br>':''}✎ ${esc(it.note)}`:''}${!Array.isArray(it.mics)&&!it.note?'+ добавить':''}</button></td>
       <td><div class="row" style="gap:4px;flex-wrap:nowrap"><button data-a="go" title="Запустить этот номер сейчас">▶</button><button data-a="up" title="Выше"${i?'':' disabled'}>▲</button><button data-a="dn" title="Ниже"${i<d.items.length-1?'':' disabled'}>▼</button><button data-a="del" title="Убрать из очереди">✕</button></div></td></tr>` }).join('');
   $('#smList').innerHTML=d.items.map((it,i)=>{ const r=slRec(it); return `<span data-i="${i}">${i+1}. ${r?esc(r.name):'—'}</span>` }).join('');
   try{ slFrame() }catch(e){} }
@@ -3379,12 +3462,14 @@ $('#slList').onchange=e=>{ const tr=e.target.closest('tr[data-i]'), k=e.target.d
   save(); slRender() };
 $('#slList').onclick=e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const d=SLD(), i=+b.closest('tr').dataset.i, a=b.dataset.a, curId=d.items[SL.i]?d.items[SL.i].id:null;
   if(a==='go'){ SL.lastGo=0; slGo(i); return }
+  if(a==='box'){ slBox(i); return }
   if(a==='up'&&i>0) [d.items[i-1],d.items[i]]=[d.items[i],d.items[i-1]];
   else if(a==='dn'&&i<d.items.length-1) [d.items[i+1],d.items[i]]=[d.items[i],d.items[i+1]];
   else if(a==='del') d.items.splice(i,1);
   if(curId){ const ni=d.items.findIndex(x=>x.id===curId); SL.i=ni>=0?ni:Math.min(SL.i-1,d.items.length-1) }
   slStopAuto(); save(); slRender() };
 $('#slFade').onchange=e=>{ SLD().fade=+e.target.value; save() };
+$('#slMicOn').onchange=e=>{ SLD().mic={on:e.target.checked}; save(); mxConnect() };
 $('#slXfa').onchange=e=>{ SLD().xfa=+e.target.value; save() };
 $('#slHold').onchange=e=>{ SLD().hold=e.target.checked; save() };
 $('#slInterOn').onchange=e=>{ const d=SLD(); if(e.target.checked&&!d.inter.look){ e.target.checked=false; toast('Сначала выставьте на пульте свет для пауз и нажмите «Запомнить текущий свет».',6000); return } d.inter.on=e.target.checked; save() };
@@ -3428,7 +3513,7 @@ $('#smBack10').onclick=()=>{ const t=TL.mode==='play'?nowT():(TL.pausedAt||0); s
 $('#smFwd10').onclick=()=>{ const t=TL.mode==='play'?nowT():(TL.pausedAt||0); smJump(t+10000) };
 $('#smPrevM').onclick=()=>{ const t=(TL.mode==='play'?nowT():(TL.pausedAt||0))-1500, ms=smMarks(curRec()).filter(m=>m.t<t); smJump(ms.length?ms[ms.length-1].t:0) };
 $('#smNextM').onclick=()=>{ const t=(TL.mode==='play'?nowT():(TL.pausedAt||0))+300, m=smMarks(curRec()).find(m=>m.t>t); if(m) smJump(m.t); else toast('Дальше меток нет.') };
-$('#slShow').onclick=()=>{ if(!SLD().items.length){ toast('Сначала добавьте номера в очередь.'); return } smSet(true) };
+$('#slShow').onclick=()=>{ if(!SLD().items.length){ toast('Сначала добавьте номера в очередь.'); return } smSet(true); if(!live){ liveSet(true); toast('Заодно включён режим «Идёт шоу»: обновления на паузе.',5000) } };
 twoStep($('#smExit'),'Нажмите ещё раз, чтобы выйти',()=>smSet(false));
 $('#smPause').onclick=()=>{ if(TL.mode==='play'||TL.mode==='pause') pauseResume() };
 $('#smBO').onclick=()=>$('#bo').click();
@@ -3974,6 +4059,21 @@ function readyChecks(){
   else if(want) add('audio','bad','Фонограмма не подключена',`Нужен файл «${want}».`,'Выбрать',()=>$('#pAudio').click());
   else if(TL.audio) add('audio','ok','Фонограмма подключена',TL.audioName);
   else add('audio','off','Без фонограммы','Спектакль пойдёт по секундомеру.');
+  // 7б. очередь номеров: записи и фонограммы на месте
+  const Q=SLD().items; if(Q.length){ const noRec=Q.filter(x=>!slRec(x)).length, need=[...new Set(Q.map(x=>slRec(x)).filter(x=>x&&x.audioName).map(x=>x.audioName))];
+    if(now-(READY.qT||-1e9)>8000){ READY.qT=now; IDB.keys().then(k=>{ READY.aud=new Set(k.filter(x=>String(x).startsWith('audio:')).map(x=>x.slice(6))) }).catch(()=>{}) }
+    const miss=READY.aud?need.filter(n=>!READY.aud.has(n)&&!AMEM.has(n)&&TL.audioName!==n):[];
+    if(noRec) add('queue','bad','В очереди удалённые записи: '+noRec,'Уберите эти строки из очереди номеров.');
+    else if(miss.length) add('queue','bad','Нет фонограмм для номеров: '+miss.length,miss.slice(0,3).join(', ')+(miss.length>3?' …':'')+' — выберите файлы в блоке «Фонограмма».');
+    else add('queue','ok','Очередь: '+Q.length+' ном.',need.length?'Все фонограммы на месте: '+need.length:'Без фонограмм') }
+  // 7в. планшет, микшер, Titan
+  const hb=REM.hub&&REM.hub.v>=2?REM.hub:null;
+  if(REM.on){ if(!REM.ws||REM.ws.readyState!==1) add('tablet','warn','Пульт для планшета не запущен','Откройте программу ярлыком «Просто Свет».'); else if(REM.phones>0) add('tablet','ok','Планшет на связи',hb&&!hb.pin?'Код не стоит: пульт откроет любой в этой сети.':''); else add('tablet','warn','Планшет не подключён','Подключите iPad к сети ноутбука и откройте страницу пульта.') }
+  else add('tablet','off','Планшет','Управление с планшета выключено.');
+  if(SLD().mic&&SLD().mic.on){ if(MX.st&&MX.st.online&&!MX.st.old) add('mixer','ok','Микшер на связи','Номера сами переключают микрофоны.'); else add('mixer','bad',MX.st&&MX.st.old?'Мост микшера старый':'Микшер не на связи',MX.st&&MX.st.old?'Перезапустите ярлык «Просто Свет».':'Номера не смогут переключать микрофоны. Проверьте кабель и питание X32.') }
+  if(hb&&hb.titan!=null&&out.kind==='ws') add('titan',hb.titan?'ok':'bad',hb.titan?'Titan открыт':'Titan не запущен',hb.titan?'':'Без него свет до приборов не дойдёт.');
+  if(hb&&hb.light) add('emg',hb.light.can?'ok':'off','Аварийный свет'+(hb.light.can?' готов':''),hb.light.can?'Кнопка есть на планшете, работает даже без программы.':'Мост ещё не получил от программы кадр света.');
+  if(!live) add('live','off','Режим «Идёт шоу» выключен','Включите перед началом — обновления встанут на паузу.','Включить',()=>liveSet(true));
   // 8. ноутбук
   const bt=READY.batt;
   if(bt&&!bt.charging&&bt.level<.99) add('power',bt.level<.4?'bad':'warn','Ноутбук без зарядки — '+Math.round(bt.level*100)+'%','Подключите зарядку на время спектакля.');

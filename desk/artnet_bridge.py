@@ -236,6 +236,7 @@ async def start_pult():
         return
     try:
         srv = await asyncio.start_server(pult_hub.handle, "0.0.0.0", pult_hub.PORT)
+        pult_hub.LIGHT.update(emerg=set_emerg, info=light_info, release=release_hold)
     except OSError:
         print(f"Пульт с планшета: порт {pult_hub.PORT} занят (пульт уже запущен отдельно?) — пропускаю.")
         return
@@ -245,6 +246,66 @@ async def start_pult():
 
 
 LINE2_SEEN = [False]
+
+# ---- мост держит свет сам: если программа зависла или вылетела, повторяем последний кадр ----
+HOLD = {"frame": None, "t": 0.0, "until": 0.0, "lost": False}   # until: 0 = держать, пока программа не вернётся
+EMERG = {"on": False, "frame": None}                             # аварийный свет: кадр заранее присылает программа
+EMERG_FILE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "emerg.bin")
+try:
+    with open(EMERG_FILE, "rb") as _f:
+        EMERG["frame"] = _f.read(1024) or None
+except OSError:
+    pass
+
+
+def got_frame(data):
+    if HOLD["lost"]:
+        print("Программа снова шлёт свет.", flush=True)
+    HOLD.update(frame=data, t=time.time(), until=0.0, lost=False)
+
+
+def set_emerg(on):
+    EMERG["on"] = bool(on and EMERG["frame"])
+    print("АВАРИЙНЫЙ СВЕТ " + ("ВКЛЮЧЁН с планшета." if EMERG["on"] else "выключен."), flush=True)
+
+
+def release_hold():
+    if time.time() - HOLD["t"] > 1:        # программа жива — отпускать нечего
+        HOLD.update(frame=None, lost=False)
+
+
+def light_info():
+    age = time.time() - HOLD["t"] if HOLD["t"] else None
+    return {"emerg": EMERG["on"], "can": bool(EMERG["frame"]), "live": age is not None and age < 1.5, "hold": HOLD["lost"], "err": last_err}
+
+
+async def keep_light():
+    global sent, last_err, last_err_t
+    while True:
+        await asyncio.sleep(0.1)
+        now = time.time()
+        try:
+            if EMERG["on"]:
+                send_frames(EMERG["frame"])
+                sent += 1
+            elif HOLD["frame"] and now - HOLD["t"] > 0.35:
+                if HOLD["until"] and now > HOLD["until"]:
+                    HOLD.update(frame=None, lost=False)
+                    print("Программа закрыта — свет больше не передаю.", flush=True)
+                    continue
+                if not HOLD["lost"] and now - HOLD["t"] > 2:
+                    HOLD["lost"] = True
+                    print("Программа молчит — держу последний свет.", flush=True)
+                send_frames(HOLD["frame"])
+                sent += 1
+            else:
+                continue
+            last_err = None
+        except OSError as e:
+            m = explain(e)
+            if m != last_err or now - last_err_t > 10:
+                print("ОШИБКА:", m)
+                last_err, last_err_t = m, now
 
 
 def explain(e: OSError) -> str:
@@ -262,6 +323,7 @@ async def handler(ws, *_):
     global sent, last_err, last_err_t
     print("Пульт подключился")
     rep = [0.0]
+    modern = [False]      # новая программа сама говорит, что её закрывают; старую после отключения держим минуту
 
     async def report(force=False):
         # раз в секунду говорим пульту, уходит ли сигнал в сеть (для индикатора «всё в норме»)
@@ -270,7 +332,7 @@ async def handler(ws, *_):
             return
         rep[0] = now
         try:
-            await ws.send(json.dumps({"bridge": 2, "ok": not last_err, "err": last_err,
+            await ws.send(json.dumps({"bridge": 3, "emerg": EMERG["on"], "ok": not last_err, "err": last_err,
                                       "proto": PROTO, "target": TARGET, "uni": UNIVERSE}, ensure_ascii=False))
         except Exception:
             pass
@@ -278,6 +340,25 @@ async def handler(ws, *_):
     try:
         async for msg in ws:
             if not isinstance(msg, (bytes, bytearray)):
+                try:
+                    j = json.loads(msg)
+                    if j.get("type") == "hello":
+                        modern[0] = True
+                    elif j.get("type") == "bye":      # перезагрузка страницы не должна моргать светом, поэтому немного держим
+                        HOLD["until"] = time.time() + max(0.0, min(60.0, float(j.get("hold", 15))))
+                    elif j.get("type") == "emerg":
+                        import base64
+                        fr = base64.b64decode(j.get("frame", ""))[:1024]
+                        if any(fr) and fr != EMERG["frame"]:
+                            EMERG["frame"] = fr
+                            with open(EMERG_FILE, "wb") as f:
+                                f.write(fr)
+                except Exception as e:
+                    print("Непонятная команда программы:", e)
+                continue
+            got_frame(bytes(msg))
+            if EMERG["on"]:                           # пока горит аварийный свет, программа его не перебивает
+                await report()
                 continue
             try:
                 send_frames(bytes(msg))
@@ -296,6 +377,8 @@ async def handler(ws, *_):
     except Exception as e:
         print("Связь с пультом оборвалась:", e)
     finally:
+        if not modern[0] and not HOLD["until"]:
+            HOLD["until"] = time.time() + 60
         print("Пульт отключился")
 
 
@@ -383,6 +466,7 @@ async def main():
     serve_page()
     apply_ifaces(iface_ips())
     asyncio.get_running_loop().create_task(watch_ifaces())
+    asyncio.get_running_loop().create_task(keep_light())
     await start_pult()
     print("Сетевые подключения компьютера:")
     ips = local_ips()
