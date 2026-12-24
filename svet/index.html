@@ -71,6 +71,8 @@ section.tab{display:none} section.tab.active{display:block}
 .xtc{display:flex;gap:10px;flex-wrap:wrap;background:#141416;border:1px solid var(--line);border-radius:12px;padding:10px}
 .xtc .xl{display:flex;flex-direction:column;gap:6px;flex:1 1 520px;min-width:0}.xtc .xs{display:flex;flex-direction:column;gap:10px;width:190px}
 .xtc .xr{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}.xtc .xr2{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.xe{display:flex;flex-direction:column;gap:2px;min-width:0}.xk.psh{min-height:20px;padding:2px;font-size:10px;border-radius:5px;opacity:.85}.xk.nil{color:var(--muted);opacity:.55}.xk.lit{background:var(--accent);color:var(--accent-ink)}.seg{display:inline-flex}.seg button{border-radius:0;min-height:32px;padding:4px 14px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg .on{background:var(--accent);color:var(--accent-ink)}
+#mapBox{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--panel);border-top:2px solid var(--accent);box-shadow:0 -12px 40px #000a;padding:12px 16px;height:min(56vh,560px);display:flex;flex-direction:column;gap:10px}#mapBox.mini{height:auto}.mph{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mph b{font-size:17px}.mpb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(420px,1fr) minmax(360px,1fr);gap:16px}.mpp{overflow:auto}.mpp .xk.fd{min-height:52px}.mpp .xtc{flex-wrap:nowrap;padding:8px}.mpp .xl{flex:1 1 0}.mpp .xs{width:128px;flex:none}.mpp .xk{font-size:9.5px;letter-spacing:-.01em;hyphens:auto;word-break:normal;overflow-wrap:anywhere}.mpr{display:flex;flex-direction:column;gap:8px;min-height:0}.mpc{display:flex;gap:6px;flex-wrap:wrap;max-height:74px;overflow:auto;flex:none}.mpc button{min-height:30px;padding:3px 10px;font-size:13px;border-radius:999px}.mpc .on,.mpl .on{background:var(--accent);color:var(--accent-ink)}.mpl{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;align-content:start}.mpl button{text-align:left;min-height:42px;padding:6px 10px;font-size:14px;line-height:1.25}.mpl i{display:inline-block;width:26px;height:13px;border-radius:4px;margin-right:7px;vertical-align:-2px}.mpl small{display:block;opacity:.65;font-size:11px}.mpe{font-size:16px;line-height:1.5;max-width:520px}.mapping main,.mapping body{padding-bottom:60vh}body.mapping{padding-bottom:60vh}body.mapsel :is(#qGrid .qc,[data-qp],.pb,#bo,#standbyBtn,#qOff,#qTap,#lmGo,#gm,#pStart,#edPlay,#pStop,#slNext){outline:2px dashed var(--accent);outline-offset:2px;cursor:crosshair}@media(max-width:900px){.mpb{grid-template-columns:1fr;overflow:auto}}
 .xk{font-size:11px;line-height:1.15;padding:5px 3px;min-height:34px;border-radius:7px;overflow:hidden;text-overflow:ellipsis;word-break:break-word}
 .xk.enc{border-radius:999px;min-height:40px}.xk.fd{min-height:92px;background:var(--panel2)}.xk.main{border-color:var(--accent)}.xk.on{outline:2px solid var(--accent);outline-offset:1px}
 .how{border-left:3px solid var(--accent);background:var(--panel2);border-radius:0 8px 8px 0;padding:10px 12px;font-size:14px;margin-bottom:12px}
@@ -447,7 +449,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.71</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.72</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -460,6 +462,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
   <div class="gm"><label for="gm">Мастер</label><input id="gm" type="range" min="0" max="100" value="100"><span id="gmv" class="mono">100%</span></div>
   <button id="bo" title="Мгновенно погасить весь свет (Пробел)">Блэкаут</button>
   <button id="liveBtn" type="button" title="На время концерта: обновления ставятся на паузу, опасные кнопки (приборы, удаление, запись, меню «Шоу») прячутся — и здесь, и на планшете, и в микшере">Идёт шоу</button>
+  <button id="mapBtn" title="Назначить кнопки, фейдеры и крутилки пульта" hidden>Настроить пульт</button>
   <button id="standbyBtn" title="Аварийный / дежурный свет: тёплый белый на PAR и френелях">Дежурный</button>
   <button id="linkChip" class="chip ok" hidden type="button">🔗 Звук</button>
   <button id="helpBtn" class="on" title="Показывать подсказки">Подсказки</button>
@@ -536,15 +539,15 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
     <p class="muted" style="margin:0 0 10px;font-size:14px">Behringer X-Touch и другие MIDI-контроллеры двигают фейдеры и нажимают кнопки этой программы. Свет они сами не включают: сигнал на приборы всё равно идёт через адаптер выше.</p>
     <div class="row"><button class="primary" id="midiConnect">Подключить MIDI-пульт</button><span id="midiStatus" class="muted" style="font-size:14px">Не подключён</span></div>
     <div id="midiWiz" class="how" style="margin-top:10px" hidden></div>
-    <div class="row" style="margin-top:10px">
+    <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:14px">Другой MIDI-контроллер: пошаговая настройка</summary><div class="row" style="margin-top:10px">
       <button id="midiWizard">Быстрая настройка</button>
       <select id="midiFn" aria-label="Что назначить"></select><button id="midiLearn">Назначить</button>
       <button id="midiReset">Сбросить назначения</button>
     </div>
-    <div class="tblwrap" style="margin-top:10px"><table id="midiTbl"></table></div>
+    <div class="tblwrap" style="margin-top:10px"><table id="midiTbl"></table></div></details>
     <h3 style="margin:18px 0 6px">Behringer X-Touch Compact</h3>
-    <p class="muted" style="margin:0 0 8px;font-size:14px">Готовая раскладка: работает сразу после «Подключить MIDI-пульт», ничего назначать не надо. Нажмите на любую кнопку на картинке — выберете, что она делает, и подпишете по-своему. Кнопки на пульте светятся, когда их сцена включена, фейдеры сами встают на место.</p>
-    <div class="row"><label class="row"><input type="checkbox" id="xtcOn" checked> раскладка включена</label><button id="xtcFind">Найти кнопку на пульте</button><button id="xtcPrint">Распечатать подписи</button><label class="row muted" style="font-size:13px">шаг <input id="xtcMm" type="number" min="20" max="60" value="37" style="width:56px"> мм</label><button id="xtcReset">Вернуть как было</button></div>
+    <p class="muted" style="margin:0 0 8px;font-size:14px">Нажмите «Настроить пульт», троньте на пульте кнопку, фейдер или крутилку и выберите, что она делает. Кнопки светятся, когда их действие включено, фейдеры сами встают на место, кольца крутилок показывают значение.</p>
+    <div class="row"><button id="mapBtn2" class="primary">Настроить пульт</button><label class="row"><input type="checkbox" id="xtcOn" checked> пульт включён</label><button id="xtcPrint">Распечатать подписи</button><label class="row muted" style="font-size:13px">шаг <input id="xtcMm" type="number" min="20" max="60" value="37" style="width:56px"> мм</label></div>
     <div id="xtcBox" style="margin-top:10px"></div>
   </div>
 
@@ -1455,7 +1458,7 @@ function compute(now){
     for(const id in prog){ const v=vals[id]; if(!v) continue; for(const k in prog[id]) if(k in v) v[k]=prog[id][k] } }
   if(standby) for(const f of show.fixtures){ const v=vals[f.id], p=prof(f); if(p.ch.some(c=>c.a==='pan')){ v.dim=0 } else { v.dim=.55; v.red=1; v.green=.82; v.blue=.55; v.white=1; v.amber=.6; v.uv=0 } }
   // в.39: «Свет на сцену» — ровный светлый свет со всех приборов, кроме лучей
-  if(fullStage) for(const f of show.fixtures){ const v=vals[f.id], p=prof(f); if(p.ch.some(c=>c.a==='pan')&&!('red' in v)) continue;
+  if(fullStage||XH.white) for(const f of show.fixtures){ const v=vals[f.id], p=prof(f); if(p.ch.some(c=>c.a==='pan')&&!('red' in v)) continue;
     v.dim=1; if('red' in v){ v.red=1; v.green=.9; v.blue=.75 } if('white' in v) v.white=1; if('amber' in v) v.amber=.5; if('uv' in v) v.uv=0 }
   // в.39: плавный переход — от того, что горело в момент старта, к новому свету
   if(XF.from){ const e=clamp((now-XF.t0)/XF.dur); if(e>=1) XF.from=null; else { const q=e*e*(3-2*e);
@@ -1471,7 +1474,7 @@ function compute(now){
     const D=buf(LN(f));
     const v=vals[f.id], p=prof(f);
     OUTV[f.id]=Object.assign({},v);
-    v.dim=(blackout||f.off)?0:clamp(v.dim)*gm; v.pan=clamp(v.pan??.5); v.tilt=clamp(v.tilt??.5);
+    v.dim=(blackout||XH.dark||f.off)?0:clamp(v.dim)*gm*kSub(f); v.pan=clamp(v.pan??.5); v.tilt=clamp(v.tilt??.5);
     finalVals[f.id]=v;
     const hasDim=p.ch.some(c=>c.a==='dim'), k=(!hasDim||p.vdim||v.dim<=0)?v.dim:1;
     const has=a=>p.ch.some(c=>c.a===a);
@@ -2033,9 +2036,9 @@ const QP=[ // [код, название, A, B, C]
  ['sr','Синий + розовый','blue','magenta','lavender'],['yz','Жёлтый + зелёный','yellow','green','lime'],['bv','Бирюза + фиолет','aqua','violet','cyan'],['ra','Красный + янтарь','red','amber','gold'],
  ['ice','Лёд: голубой + белый','sky','cold','ice'],['sun','Закат: оранж + малина','orange','magenta','amber'],['rb','Красный + синий','red','blue','magenta'],['vg','Фиолет + золото','violet','gold','lavender'],
  ['gw','Золото + тёплый белый','gold','warm','amber'],['eg','Изумруд + золото','emerald','gold','mint'],['nt','Ночь: индиго + бирюза','indigo','cyan','royal'],['pp','Нежный: роза + персик','rose','peach','pink'],
- ['rw','Красный + белый','red','cold','crimson'],['ny','Новый год: красный + зелёный','red','green','gold'],['lp','Кислотный: лайм + фуксия','lime','fuchsia','yellow'],['sea','Море: синий + бирюза','blue','cyan','ice'],
- ['spr','Весна: мята + розовый','mint','pink','sky'],['aut','Осень: оранж + вино','orange','wine','gold'],['sp','Космос: индиго + фуксия','indigo','fuchsia','cyan'],['lil','Сирень','lilac','pink','lavender'],
- ['fire','Огонь','red','orange','yellow'],['bw','Синий + золото','blue','gold','sky'],['tp','Бирюза + персик','aqua','peach','mint'],['uvg','Неон: УФ + зелёный','uv','lime','aqua'],
+ ['rw','Красный + белый','red','cold','crimson'],['ny','Новый год: красный + зелёный','red','green','gold'],['lp','Лайм + солнце','lime','yellow','mint'],['sea','Море: синий + бирюза','blue','cyan','ice'],
+ ['spr','Весна: мята + небо','mint','sky','aqua'],['aut','Осень: оранж + вино','orange','wine','gold'],['sp','Космос: индиго + фуксия','indigo','fuchsia','cyan'],['lil','Сирень','lilac','pink','lavender'],
+ ['fire','Огонь','red','orange','yellow'],['bw','Синий + золото','blue','gold','sky'],['tp','Бирюза + персик','aqua','peach','mint'],['uvg','Неон: УФ + бирюза','uv','aqua','cyan'],
  ['m1','Только синий','blue','royal','sky'],['m2','Только красный','red','crimson','wine'],['m3','Только фиолет','violet','lilac','dusk'],['m4','Только янтарь','amber','candle','gold'],['m5','Только белый','cold','white','warm']];
 const QPI={}; QP.forEach(p=>QPI[p[0]]=p);
 // куда смотрят головы: x −1…1 (право…лево сцены), z 0…1 — глубина сцены, минус — в зал
@@ -2239,7 +2242,7 @@ let QCURP=null, QMV={n:0,t:0}; const qK=()=>(QST.tempo||120)/120;
 const qFd=S=>S.n in QST.sf?QST.sf[S.n]:QST.fd!=null?QST.fd:Math.min(2,S.f*.5);
 function qGo(i,v,pal,x){ x=x||{}; const now=performance.now(), r=rt(QPB), S=QS[i]; if(!x.lm&&LM.on&&i<0) lmStop(); const snap=QCUR>=0?cueBlend(QPB,now):null; const p=S?(pal!==undefined?pal:qPalOf(S,v)):null, same=i===QCUR; if(!same||x.mv==null) QMV={n:x.mv||0,t:now};
   QPB.cues=[snap?{name:'',fade:0,values:JSON.parse(JSON.stringify(snap.values)),fx:snap.fx}:{name:'',fade:0,values:{},fx:[]}, qBuild(i,{pal:p==='own'?null:p,k:qK(),mv:S&&S.mv?QMV.n:null})];
-  r.prev=snap?{values:QPB.cues[0].values,fx:snap.fx}:null; r.cur=1; r.fs=now; r.fd=(x.fd??(i<0?.8:same?Math.min(.6,qFd(S)):qFd(S)))*1000; r.level=1; r.ts=now; r.flash=false;
+  r.prev=snap?{values:QPB.cues[0].values,fx:snap.fx}:null; r.cur=1; r.fs=now; r.fd=(x.fd??(i<0?.8:same?Math.min(.6,qFd(S)):qFd(S)))*1000; r.level=i<0?1:QLV; r.ts=now; r.flash=false;
   if(blackout&&i>=0&&!x.lm) $('#bo').click(); QCUR=i; QCURP=p; if(!x.quiet) qRender(); if(i<0) setTimeout(()=>{ if(QCUR<0){ r.level=0; QPB.cues=[] } },1000) }
 // позы голов сменяются в такт сами, даже без живого режима
 function qMvTick(now){ const S=QS[QCUR]; if(!S||!S.mv||LM.on) return; const per=60000/(QST.tempo||120), step=(S.mb||4)*per; if(now-QMV.t<step) return; QMV.t=now-QMV.t>step*2?now:QMV.t+step; QMV.n++; qGo(QCUR,undefined,QCURP,{mv:QMV.n,fd:Math.min(.7,per*.0011),quiet:1}) }
@@ -2661,12 +2664,12 @@ function midiOut(id,val){
 }
 function bindMidi(){
   const names=[]; midiAcc.inputs.forEach(i=>{i.onmidimessage=midiMsg; names.push(i.name)});
-  setTimeout(()=>{try{xtcSync(true)}catch(e){}},300);
+  setTimeout(()=>{try{xtcSync(true)}catch(e){}},300); $('#mapBtn').hidden=!names.length;
   $('#midiStatus').textContent=names.length?'Подключён: '+names.join(', ')+(names.some(n=>/x-?touch\s*compact/i.test(n))?' — раскладка X-Touch Compact работает':''):'MIDI-пульт не найден. Проверьте USB-кабель и питание пульта.';
 }
 $('#midiConnect').onclick=async()=>{
   if(!navigator.requestMIDIAccess){$('#midiStatus').textContent='Здесь MIDI недоступен. Откройте программу в Google Chrome.';return}
-  try{midiAcc=await navigator.requestMIDIAccess({sysex:false}); midiAcc.onstatechange=bindMidi; bindMidi()}
+  try{midiAcc=await navigator.requestMIDIAccess({sysex:false}); midiAcc.onstatechange=bindMidi; bindMidi(); try{ localStorage.setItem(KEY+'-midiok','1') }catch(e){} }
   catch(e){$('#midiStatus').textContent='Доступ к MIDI не разрешён. Нажмите «Подключить» ещё раз и выберите «Разрешить».'}
 };
 function renderMidi(){
@@ -2694,155 +2697,193 @@ function wizNext(){
 }
 renderMidi();
 // ---------- Behringer X-Touch Compact: готовая раскладка, свои подписи, подсветка кнопок, моторные фейдеры ----------
-// Пульт в стандартном режиме, слой A, MIDI-канал 1 (заводские настройки).
-// Передаёт: фейдеры 1–8 и MAIN — CC 1–9; регуляторы 1–16 — CC 10–25; нажатие регуляторов — ноты 0–15; кнопки 1–39 — ноты 16–54.
-// Принимает: фейдеры — CC 1–9 (мотор), подсветка кнопки N — нота N−1 (0 выкл, 1 горит, 2 мигает).
+// ===================== в.72: X-TOUCH COMPACT И ЛЮБОЙ MIDI-ПУЛЬТ — назначение в два касания =====================
+// Пульт передаёт (стандартный режим). Слой A: фейдеры CC 1–9, крутилки CC 10–25, педаль CC 26, ножная кнопка CC 27, нажатия крутилок — ноты 0–15, кнопки — ноты 16–54, касание фейдеров CC 101–109.
+// Слой B: фейдеры CC 28–36, крутилки CC 37–52, педаль CC 63, ножная кнопка CC 64, нажатия — ноты 55–70, кнопки — ноты 71–109, касание CC 111–119.
+// Принимает: моторы CC 1–9, подсветка кнопки N — нота N−1 (0/1/2 мигает), кольцо крутилки N — CC 25+N (1–13), слой — Program Change 0/1.
 const XTC_CTL = (() => { const a = [];
-  for (let i = 1; i <= 8; i++) a.push({ id: 'e' + i, t: 'enc', cc: 9 + i, n: 'Регулятор ' + i });
-  for (let i = 9; i <= 16; i++) a.push({ id: 'e' + i, t: 'enc', cc: 9 + i, n: 'Регулятор ' + i });
-  for (let i = 1; i <= 16; i++) a.push({ id: 'p' + i, t: 'btn', note: i - 1, n: 'Нажатие регулятора ' + i });
+  for (let i = 1; i <= 16; i++) a.push({ id: 'e' + i, t: 'enc', cc: 9 + i, ccB: 36 + i, ring: 25 + i, n: 'Крутилка ' + i });
+  for (let i = 1; i <= 16; i++) a.push({ id: 'p' + i, t: 'btn', note: i - 1, noteB: 54 + i, n: 'Нажатие на крутилку ' + i });
   const row = ['верхний ряд', 'второй ряд', 'третий ряд'];
-  for (let i = 1; i <= 24; i++) a.push({ id: 'b' + i, t: 'btn', note: 15 + i, led: i - 1, n: `Кнопка ${(i - 1) % 8 + 1}, ${row[Math.floor((i - 1) / 8)]}` });
-  for (let i = 25; i <= 33; i++) a.push({ id: 'b' + i, t: 'btn', note: 15 + i, led: i - 1, n: i === 33 ? 'Кнопка под MAIN' : `Кнопка под фейдером ${i - 24}` });
+  for (let i = 1; i <= 24; i++) a.push({ id: 'b' + i, t: 'btn', note: 15 + i, noteB: 70 + i, led: i - 1, n: `Кнопка ${(i - 1) % 8 + 1}, ${row[Math.floor((i - 1) / 8)]}` });
+  for (let i = 25; i <= 33; i++) a.push({ id: 'b' + i, t: 'btn', note: 15 + i, noteB: 70 + i, led: i - 1, n: i === 33 ? 'Кнопка под MAIN' : `Кнопка под фейдером ${i - 24}` });
   const tr = ['◀◀', '▶▶', 'LOOP', '● запись', '■ стоп', '▶ пуск'];
-  for (let i = 34; i <= 39; i++) a.push({ id: 'b' + i, t: 'btn', note: 15 + i, led: i - 1, n: 'Кнопка ' + tr[i - 34] });
-  for (let i = 1; i <= 8; i++) a.push({ id: 'f' + i, t: 'fader', cc: i, n: 'Фейдер ' + i });
-  a.push({ id: 'f9', t: 'fader', cc: 9, n: 'Фейдер MAIN' });
+  for (let i = 34; i <= 39; i++) a.push({ id: 'b' + i, t: 'btn', note: 15 + i, noteB: 70 + i, led: i - 1, n: 'Кнопка ' + tr[i - 34] });
+  for (let i = 1; i <= 8; i++) a.push({ id: 'f' + i, t: 'fader', cc: i, ccB: 27 + i, n: 'Фейдер ' + i });
+  a.push({ id: 'f9', t: 'fader', cc: 9, ccB: 36, n: 'Фейдер MAIN' });
+  a.push({ id: 'x1', t: 'enc', cc: 26, ccB: 63, n: 'Педаль' }, { id: 'x2', t: 'btn', ccn: 27, ccnB: 64, n: 'Ножная кнопка' });
   return a; })();
 const XTC_BY = {}; for (const c of XTC_CTL) XTC_BY[c.id] = c;
+const xP = fn => { const i = String(fn || '').indexOf(':'); return i < 0 ? [fn || '', null] : [fn.slice(0, i), fn.slice(i + 1)] };
+function xtcGroupFaders(m) { const gs = (show.groups || []).slice(0, 4); let k = 1;
+  for (const g of gs) { m['f' + k] = 'grp:' + g.id; k++; } for (let i = k; i <= 8; i++) m['f' + i] = 'pb:' + (i - k); }
 function xtcDefaults() { const m = {};
   for (let i = 1; i <= 8; i++) { m['f' + i] = 'pb:' + (i - 1); m['b' + i] = 'go:' + (i - 1); m['b' + (8 + i)] = 'back:' + (i - 1); m['b' + (16 + i)] = 'flash:' + (i - 1); m['b' + (24 + i)] = 'off:' + (i - 1); }
-  m.f9 = 'gm'; m.b33 = 'bo';
-  xtcGroupFaders(m);
-  Object.assign(m, { e1: 'a:dim', e2: 'a:hue', e3: 'a:sat', e4: 'a:white', e5: 'a:pan', e6: 'a:tilt', e7: 'a:zoom', e8: 'a:amber', e9: 'pb:8', e10: 'pb:9' });
-  Object.assign(m, { b34: 'standby', b35: 'clear', b36: 'selall', b37: 'selnone', b38: 'alloff', b39: 'go:0' });
-  return m; }
-function xtcGroupFaders(m) { const gs = (show.groups || []).slice(0, 4); let k = 1;
-  for (const g of gs) { m['f' + k] = 'grp:' + g.id; k++; }
-  for (let i = k; i <= 8; i++) m['f' + i] = 'pb:' + (i - k); }
-function xtcCfg() { if (!show.xtc || typeof show.xtc !== 'object') show.xtc = { on: true, fn: xtcDefaults(), lbl: {} }; show.xtc.fn = show.xtc.fn || xtcDefaults(); show.xtc.lbl = show.xtc.lbl || {};
-  if (show.xtc.v !== 2) { show.xtc.v = 2; const f = show.xtc.fn; let same = true; for (let i = 1; i <= 8; i++) if (f['f' + i] !== 'pb:' + (i - 1)) same = false; if (same) xtcGroupFaders(f); }
-  return show.xtc; }
+  m.f9 = 'gm'; m.b33 = 'bo'; xtcGroupFaders(m);
+  return Object.assign(m, { e1: 'a:dim', e2: 'a:hue', e3: 'a:sat', e4: 'a:white', e5: 'a:pan', e6: 'a:tilt', e7: 'a:zoom', e8: 'a:amber', e9: 'pb:8', e10: 'pb:9', b34: 'standby', b35: 'clear', b36: 'selall', b37: 'selnone', b38: 'alloff', b39: 'go:0' }) }
+// слой B из коробки: библиотека сцен, цвета и номера концерта
+function xtcDefaultsB() { const m = { f1: 'kd:par', f2: 'kd:wash', f3: 'kd:beam', f4: 'kd:fr', f5: 'qlv', f6: 'tempo', f7: 'qfd', f8: 'mscr', f9: 'gm', b33: 'bo', b34: 'slPrev', b35: 'slNext', b36: 'lm', b37: 'tap', b38: 'tlStop', b39: 'tlPlay', e1: 'a:dim', e2: 'a:hue', e3: 'a:sat', e4: 'a:pan', e5: 'a:tilt', e6: 'a:zoom' };
+  const pick = ['Ведущий: ярко, фон цветной', 'Признание: тёплый центр', 'Мягкий перелив', 'Куплет: лицо и глубина', 'Куплет: медленные головы', 'Припев: всё раскрылось', 'Припев: пульс в долю', 'Последний припев: максимум', 'Разрыв: веер взлетает', 'Разрыв: ножницы', 'Качает весь зал', 'Танец: клубный бит', 'Танец: вальс', 'Детям: карусель', 'Волшебный лес', 'Поклон'];
+  pick.forEach((n, i) => m['b' + (i + 1)] = 'qs:' + n); ['sr', 'gw', 'ra', 'sea', 'vg', 'sun', 'eg', 'ice'].forEach((p, i) => m['b' + (17 + i)] = 'qp:' + p);
+  ['white', 'dark', 'full', 'standby', 'qoff', 'alloff', 'qvar', 'qpoff'].forEach((f, i) => m['b' + (25 + i)] = f); return m }
+function xtcCfg() { if (!show.xtc || typeof show.xtc !== 'object') show.xtc = { on: true, fn: xtcDefaults(), lbl: {} }; const x = show.xtc; x.fn = x.fn || xtcDefaults(); x.lbl = x.lbl || {};
+  if (!x.v || x.v < 2) { x.v = 2; const f = x.fn; let same = true; for (let i = 1; i <= 8; i++) if (f['f' + i] !== 'pb:' + (i - 1)) same = false; if (same) xtcGroupFaders(f); }
+  if (x.v < 3) { x.v = 3; x.fnB = x.fnB || xtcDefaultsB(); } x.fnB = x.fnB || {}; x.lblB = x.lblB || {}; x.any = x.any || {}; return x }
+let xtcLayer = 'A';
+const xF = (l) => { const c = xtcCfg(); return (l || xtcLayer) === 'B' ? c.fnB : c.fn }, xL = (l) => { const c = xtcCfg(); return (l || xtcLayer) === 'B' ? c.lblB : c.lbl };
 const pbNm = i => (show.playbacks[i] && show.playbacks[i].name) || ('Фейдер ' + (i + 1));
-function xtcFnList(kind) {
-  const L = [{ id: '', t: '— ничего —' }];
-  if (kind === 'fader' || kind === 'enc') { L.push({ id: 'gm', t: 'Мастер' }); for (const g of show.groups || []) L.push({ id: 'grp:' + g.id, t: 'Яркость группы: ' + g.name }); for (let i = 0; i < PB_COUNT; i++) L.push({ id: 'pb:' + i, t: 'Уровень: ' + pbNm(i) }); }
-  if (kind === 'enc') for (const [k, t] of [['dim', 'Яркость выбранных'], ['hue', 'Цвет (оттенок) выбранных'], ['sat', 'Насыщенность выбранных'], ['red', 'Красный'], ['green', 'Зелёный'], ['blue', 'Синий'], ['white', 'Белый'], ['amber', 'Янтарный'], ['pan', 'Поворот (Pan)'], ['tilt', 'Наклон (Tilt)'], ['zoom', 'Зум (размер луча)'], ['strobe', 'Строб']]) L.push({ id: 'a:' + k, t });
-  if (kind === 'btn') { L.push({ id: 'bo', t: 'Блэкаут' }, { id: 'standby', t: 'Дежурный свет' }, { id: 'clear', t: 'Очистить программер' }, { id: 'selall', t: 'Выбрать все приборы' }, { id: 'selnone', t: 'Снять выбор' }, { id: 'alloff', t: 'Погасить все сцены' });
-    for (let i = 0; i < PB_COUNT; i++) L.push({ id: 'go:' + i, t: 'GO: ' + pbNm(i) }, { id: 'back:' + i, t: 'Назад: ' + pbNm(i) }, { id: 'flash:' + i, t: 'Вспышка: ' + pbNm(i) }, { id: 'off:' + i, t: 'Погасить: ' + pbNm(i) }); }
-  return L; }
-function xtcFnName(id, kind) { const f = xtcFnList(kind).find(x => x.id === id); return f ? f.t : '—'; }
-// подпись кнопки: своя, если задана, иначе короткая по функции
-function xtcShort(id) { if (!id) return ''; const [f, i] = id.split(':'), n = i != null ? pbNm(+i) : '';
-  if (f === 'grp') { const g = (show.groups || []).find(x => x.id === i); return g ? g.name : 'группа'; }
-  return ({ gm: 'Мастер', bo: 'Блэкаут', standby: 'Дежурный', clear: 'Очистить', selall: 'Все', selnone: 'Снять выбор', alloff: 'Всё погасить', pb: n, go: 'GO ' + n, back: '◀ ' + n, flash: 'Вспышка ' + n, off: 'Погасить ' + n,
-    a: ({ dim: 'Яркость', hue: 'Цвет', sat: 'Насыщ.', red: 'Красный', green: 'Зелёный', blue: 'Синий', white: 'Белый', amber: 'Янтарный', pan: 'Pan', tilt: 'Tilt', zoom: 'Зум', strobe: 'Строб' })[i] })[f] || id; }
-const xtcLabel = c => (xtcCfg().lbl[c] || '').trim() || xtcShort(xtcCfg().fn[c]);
+const XKD = { par: 'PAR', wash: 'Wash', beam: 'Beam', fr: 'френели' }, KSUB = { par: 1, wash: 1, beam: 1, fr: 1 }, KCH = new WeakMap();
+const kSub = f => { let k = KCH.get(f); if (!k) { try { k = v3Kind(f) } catch (e) { k = 'par' } k = k === 'fresnel' ? 'fr' : k in KSUB ? k : 'par'; KCH.set(f, k) } return KSUB[k] };
+const XH = { white: false, dark: false }; let QLV = 1;
+// ---------- что можно назначить: [раздел, список]
+function xtcCat(kind) { const pbs = show.playbacks.map((p, i) => [i, p.cues.length]).sort((a, b) => (b[1] > 0) - (a[1] > 0) || a[0] - b[0]).map(x => x[0]), C = [];
+  if (kind === 'btn') {
+    C.push(['Главное', [['bo', 'Блэкаут (вкл/выкл)'], ['dark', 'Темнота, пока держу'], ['white', 'Белая вспышка, пока держу'], ['full', 'Свет на всю сцену'], ['standby', 'Дежурный свет'], ['qoff', 'Погасить сцену библиотеки'], ['alloff', 'Погасить все мои фейдеры'], ['release', 'Отпустить удержанный свет']]]);
+    for (const g of QGO) C.push(['Сцены: ' + g, QS.filter(q => q.g === g).map(q => ['qs:' + q.n, q.n])]);
+    C.push(['Цвет', [['qvar', 'Следующая расцветка этой сцены'], ['qpnext', 'Следующая палитра'], ['qpoff', 'Вернуть сценам свои цвета'], ...QP.map(p => ['qp:' + p[0], p[1]])]]);
+    C.push(['Музыка', [['lm', 'Слушать музыку (вкл/выкл)'], ['tap', 'Стучать в такт'], ['tm:5', 'Темп быстрее'], ['tm:-5', 'Темп медленнее'], ['qnext', 'Следующая сцена раздела'], ['qprev', 'Предыдущая сцена раздела']]]);
+    C.push(['Номера концерта', [['slNext', 'Следующий номер'], ['slPrev', 'Предыдущий номер'], ['tlPlay', 'Старт / продолжить'], ['tlPause', 'Пауза'], ['tlStop', 'Стоп'], ...SLD().items.map((it, i) => { const r = TLS.find(t => t.id === it.rec); return ['num:' + it.id, `Номер ${i + 1}: ${r ? r.name : 'удалён'}`] })]]);
+    C.push(['Мои фейдеры', pbs.flatMap(i => [['go:' + i, 'GO: ' + pbNm(i)], ['back:' + i, 'Назад: ' + pbNm(i)], ['flash:' + i, 'Вспышка, пока держу: ' + pbNm(i)], ['off:' + i, 'Погасить: ' + pbNm(i)]])]);
+    C.push(['Экран', [['scNext', 'Следующий кадр'], ['scPrev', 'Предыдущий кадр'], ['scBlack', 'Затемнить экран']]]);
+    C.push(['Приборы', [['selall', 'Выбрать все приборы'], ['selnone', 'Снять выбор'], ['clear', 'Сбросить ручные настройки'], ...Object.entries(XKD).map(([k, n]) => ['sk:' + k, 'Выбрать ' + n]), ...(show.groups || []).map(g => ['sg:' + g.id, 'Выбрать группу: ' + g.name])]]);
+    C.push(['Вкладки', [['tab:desk', 'Открыть «Пульт»'], ['tab:edit', 'Открыть «Монтаж»'], ['tab:play', 'Открыть «Спектакль»'], ['tab:screen', 'Открыть «Экран»'], ['tab:stage3d', 'Открыть «3D-сцена»']]]);
+  } else {
+    C.push(['Яркость', [['gm', 'Мастер: весь свет'], ...Object.entries(XKD).map(([k, n]) => ['kd:' + k, 'Все ' + n]), ['qlv', 'Сцена библиотеки'], ...(show.groups || []).map(g => ['grp:' + g.id, 'Группа: ' + g.name])]]);
+    C.push(['Мои фейдеры', pbs.map(i => ['pb:' + i, pbNm(i)])]);
+    C.push(['Выбранные приборы', [['a:dim', 'Яркость'], ['a:hue', 'Цвет (оттенок)'], ['a:sat', 'Насыщенность'], ['a:red', 'Красный'], ['a:green', 'Зелёный'], ['a:blue', 'Синий'], ['a:white', 'Белый'], ['a:amber', 'Янтарный'], ['a:uv', 'Ультрафиолет'], ['a:pan', 'Поворот (Pan)'], ['a:tilt', 'Наклон (Tilt)'], ['a:zoom', 'Ширина луча'], ['a:focus', 'Резкость']]]);
+    C.push(['Скорость и плавность', [['tempo', 'Темп движения'], ['qfd', 'Плавность перехода'], ['lmp', 'Сила ударов (живой режим)']]]);
+    C.push(['Экран и звук', [['mscr', 'Яркость экрана'], ['avol', 'Громкость фонограммы']]]);
+  }
+  return C }
+const xtcFnList = kind => [{ id: '', t: '— ничего —' }, ...xtcCat(kind).flatMap(([g, L]) => L.map(([id, t]) => ({ id, t, g })))];
+function xtcFnName(id, kind) { if (!id) return 'ничего'; if (id.includes('|')) { const [a, v] = id.split('|'), q = QS.find(q => 'qs:' + q.n === a); return (q ? q.n : a) + (q && q.p ? ' · ' + qPName(q.p[+v]) : '') } for (const [g, L] of xtcCat(kind === 'btn' ? 'btn' : 'enc')) for (const [k, t] of L) if (k === id) return g === 'Мои фейдеры' && kind !== 'btn' ? 'Уровень: ' + t : g === 'Выбранные приборы' ? t + ' выбранных' : g === 'Яркость' ? 'Яркость: ' + t : t; return id }
+function xtcShort(id) { if (!id) return ''; const [f, i] = xP(id), n = i != null && /^\d+$/.test(i) ? pbNm(+i) : '';
+  if (f === 'grp' || f === 'sg') { const g = (show.groups || []).find(x => x.id === i); return g ? g.name : 'группа' } if (f === 'qs') return i.split('|')[0].replace(/^(Куплет|Припев|Нарастание|Танец|Детям|Лучи|Акцент|Рок|Разрыв|Ведущий): /, ''); if (f === 'qp') return qPName(i); if (f === 'kd' || f === 'sk') return XKD[i] || i; if (f === 'num') { const k = SLD().items.findIndex(x => x.id === i); return k < 0 ? 'номер' : '№ ' + (k + 1) }
+  return ({ gm: 'Мастер', bo: 'Блэкаут', standby: 'Дежурный', clear: 'Сброс', selall: 'Все', selnone: 'Снять выбор', alloff: 'Всё погасить', pb: n, go: 'GO ' + n, back: '◀ ' + n, flash: 'Вспышка ' + n, off: 'Погасить ' + n, dark: 'Темнота', white: 'Вспышка', full: 'Свет на сцену', qoff: 'Погасить сцену', release: 'Отпустить', qvar: 'Другой цвет', qpnext: 'След. палитра', qpoff: 'Свои цвета', lm: 'Слушать', tap: 'Такт', tm: +i > 0 ? 'Темп +' : 'Темп −', qnext: 'След. сцена', qprev: 'Пред. сцена', slNext: 'След. номер', slPrev: 'Пред. номер', tlPlay: '▶ Старт', tlPause: 'Пауза', tlStop: '■ Стоп', scNext: 'Кадр ▶', scPrev: '◀ Кадр', scBlack: 'Экран чёрный', qlv: 'Сцена', tempo: 'Темп', qfd: 'Плавность', lmp: 'Сила ударов', mscr: 'Экран', avol: 'Звук',
+    tab: ({ desk: 'Пульт', edit: 'Монтаж', play: 'Спектакль', screen: 'Экран', stage3d: '3D' })[i], a: ({ dim: 'Яркость', hue: 'Цвет', sat: 'Насыщ.', red: 'Красный', green: 'Зелёный', blue: 'Синий', white: 'Белый', amber: 'Янтарный', uv: 'УФ', pan: 'Pan', tilt: 'Tilt', zoom: 'Зум', focus: 'Резкость', strobe: 'Строб' })[i] })[f] || id }
+const xtcLabel = (c, l) => (xL(l)[c] || '').trim() || xtcShort(xF(l)[c]);
 const isXtc = port => /x-?touch\s*compact/i.test((port && port.name) || '');
-const XHS = { hue: 0, sat: 0 };
+const XHS = { hue: 0, sat: 1 };
+// ---------- текущее значение для моторов и колец
+function xtcVal(fn) { const [f, ix] = xP(fn); switch (f) { case 'gm': return gm; case 'grp': return GSUB[ix] || 0; case 'pb': return show.playbacks[+ix] ? rt(show.playbacks[+ix]).level : null; case 'kd': return KSUB[ix]; case 'qlv': return QLV; case 'tempo': return clamp((QST.tempo - 40) / 160); case 'qfd': return clamp((QST.fd ?? .5) / 8); case 'lmp': return clamp(LM.o.pow / 1.5); case 'mscr': return M.master; case 'avol': return TL.audio ? TL.audio.volume : 1; case 'a': return ix === 'hue' || ix === 'sat' ? XHS[ix] : sel.size ? clamp(curVal(ix)) : null } return null }
+// ---------- выполнить действие
 function xtcRun(fn, val, ctl) {
-  const [f, ix] = fn.split(':'), pb = (ix != null && /^\d+$/.test(ix)) ? show.playbacks[+ix] : null, r = pb ? rt(pb) : null, press = val > .5;
-  if (f === 'pb' && r) { const was = r.level; r.level = val; if (was === 0 && val > 0) { r.ts = performance.now(); if (r.cur < 0) { r.cur = 0; r.prev = null; r.fd = 0 } } lastPb = pb; return; }
-  if (f === 'grp') { GSUB[ix] = val; return; }
-  if (f === 'gm') { gm = val; $('#gm').value = Math.round(val * 100); $('#gmv').textContent = Math.round(val * 100) + '%'; return; }
-  if (f === 'a') { if (!sel.size) { xtcHint(ctl, 'сначала выберите приборы на «Пульте»'); return; }
-    if (ix === 'hue' || ix === 'sat') { XHS[ix] = val; const c = hsv(XHS.hue), s = XHS.sat; setProg('red', 1 - s * (1 - c[0])); setProg('green', 1 - s * (1 - c[1])); setProg('blue', 1 - s * (1 - c[2])); }
-    else setProg(ix, val); clearTimeout(xtcRun.t); xtcRun.t = setTimeout(renderProg, 120); return; }
-  if (f === 'flash' && r) { r.flash = press; if (press) { r.ts = performance.now(); if (r.cur < 0) { r.cur = 0; r.prev = null } } return; }
+  const [f, ix] = xP(fn), pb = (ix != null && /^\d+$/.test(ix)) ? show.playbacks[+ix] : null, r = pb ? rt(pb) : null, press = val > .5; val = clamp(val);
+  switch (f) {
+    case 'pb': if (r) { const was = r.level; r.level = val; if (was === 0 && val > 0) { r.ts = performance.now(); if (r.cur < 0) { r.cur = 0; r.prev = null; r.fd = 0 } } lastPb = pb } return;
+    case 'grp': GSUB[ix] = val; return; case 'kd': KSUB[ix] = val; return;
+    case 'gm': gm = val; $('#gm').value = Math.round(val * 100); $('#gmv').textContent = Math.round(val * 100) + '%'; return;
+    case 'qlv': QLV = val; if (QCUR >= 0) rt(QPB).level = val; return;
+    case 'tempo': clearTimeout(xtcRun.tt); QST.tempo = Math.round(40 + val * 160); $('#qT') && ($('#qT').textContent = QST.tempo); xtcRun.tt = setTimeout(() => qSetTempo(QST.tempo), 200); return;
+    case 'qfd': qSetFd(Math.round(val * 80) / 10); return; case 'lmp': LM.o.pow = Math.round(val * 15) / 10; lmSave(); return;
+    case 'mscr': mSetMaster(val, 0); return; case 'avol': if (TL.audio) TL.audio.volume = val; return;
+    case 'a': if (!sel.size) { xtcHint(ctl, 'сначала выберите приборы на «Пульте»'); return }
+      if (ix === 'hue' || ix === 'sat') { XHS[ix] = val; const c = hsv(XHS.hue), s = XHS.sat; setProg('red', 1 - s * (1 - c[0])); setProg('green', 1 - s * (1 - c[1])); setProg('blue', 1 - s * (1 - c[2])) } else setProg(ix, val); clearTimeout(xtcRun.t); xtcRun.t = setTimeout(renderProg, 120); return;
+    case 'flash': if (r) { r.flash = press; if (press) { r.ts = performance.now(); if (r.cur < 0) { r.cur = 0; r.prev = null } } } return;
+    case 'white': XH.white = press; return; case 'dark': XH.dark = press; return }
   if (!press) return;
-  if (f === 'go' && pb) go(pb);
-  else if (f === 'back' && pb) back(pb);
-  else if (f === 'off' && r) { r.level = 0; xtcFader('pb:' + ix, 0); }
-  else if (f === 'alloff') show.playbacks.forEach((p, i) => { rt(p).level = 0; xtcFader('pb:' + i, 0); });
-  else if (f === 'bo') $('#bo').click();
-  else if (f === 'standby') $('#standbyBtn').click();
-  else if (f === 'clear') { prog = {}; progFx = []; renderProg(); }
-  else if (f === 'selall') { show.fixtures.forEach(x => sel.add(x.id)); selChanged(); }
-  else if (f === 'selnone') { sel.clear(); selChanged(); }
-}
-function xtcHint(ctl, extra) { const c = XTC_BY[ctl]; if (!c) return; const t = `${c.n}: ${xtcLabel(ctl) || 'ничего не назначено'}` + (extra ? ' — ' + extra : '');
-  const now = performance.now(); if (xtcHint.last === t && now - xtcHint.at < 1500) return; xtcHint.last = t; xtcHint.at = now; toast(t, 2000); }
-// разбор сообщения с X-Touch Compact; true — сообщение обработано
+  const scene = d => { const S = QS[QCUR], g = S ? S.g : QGO[0], L = QS.map((q, i) => i).filter(i => QS[i].g === g); qGo(S ? L[(L.indexOf(QCUR) + d + L.length) % L.length] : L[0]) };
+  switch (f) {
+    case 'go': if (pb) go(pb); break; case 'back': if (pb) back(pb); break; case 'off': if (r) r.level = 0; break; case 'alloff': show.playbacks.forEach(p => rt(p).level = 0); break;
+    case 'bo': $('#bo').click(); break; case 'standby': $('#standbyBtn').click(); break; case 'full': slFull(); break; case 'release': holdRelease(1); break;
+    case 'clear': prog = {}; progFx = []; renderProg(); break; case 'selall': show.fixtures.forEach(x => sel.add(x.id)); selChanged(); break; case 'selnone': sel.clear(); selChanged(); break;
+    case 'sg': { const g = (show.groups || []).find(x => x.id === ix); if (g) { sel.clear(); g.ids.forEach(i => fixById(i) && sel.add(i)); selChanged() } break }
+    case 'sk': sel.clear(); qKinds()[ix].forEach(x => sel.add(x.id)); selChanged(); break;
+    case 'qs': { const [n, v] = ix.split('|'), i = QS.findIndex(q => q.n === n); if (i < 0) { xtcHint(ctl, 'такой сцены больше нет'); break } if (i === QCUR && (v == null || QS[i].p && QCURP === QS[i].p[+v])) qGo(-1); else qGo(i, v != null ? +v : undefined, v != null && QS[i].p ? QS[i].p[+v] : undefined); break }
+    case 'qoff': qGo(-1); break; case 'qnext': scene(1); break; case 'qprev': scene(-1); break;
+    case 'qvar': { const S = QS[QCUR]; if (S && S.p) qGo(QCUR, undefined, S.p[(S.p.indexOf(QCURP) + 1) % S.p.length]); break }
+    case 'qp': qSetPal(QST.pal === ix ? '' : ix); break; case 'qpoff': qSetPal(''); break; case 'qpnext': { const k = QP.findIndex(p => p[0] === QST.pal); qSetPal(QP[(k + 1) % QP.length][0]); break }
+    case 'lm': lmToggle(); break; case 'tap': qTap(); break; case 'tm': qSetTempo(QST.tempo + (+ix)); break;
+    case 'slNext': slNext(); break; case 'slPrev': { const i = Math.max(0, SL.i - 1); if (SLD().items[i]) { SL.lastGo = 0; slGo(i) } break } case 'num': { const i = SLD().items.findIndex(x => x.id === ix); if (i >= 0) { SL.lastGo = 0; slGo(i) } break }
+    case 'tlPlay': if (TL.mode === 'pause') pauseResume(); else if (TL.mode !== 'play') $('#pStart').click(); break; case 'tlPause': pauseResume(); break; case 'tlStop': $('#pStop').click(); break;
+    case 'scNext': remCmd({ act: 'next' }); break; case 'scPrev': remCmd({ act: 'prev' }); break; case 'scBlack': remCmd({ act: 'black' }); break;
+    case 'tab': openTab(ix); break } }
+function xtcHint(ctl, extra) { const c = XTC_BY[ctl]; const nm = c ? c.n + (xtcLayer === 'B' ? ' (слой B)' : '') : 'Пульт', t = `${nm}: ${(c && xtcLabel(ctl)) || 'ничего не назначено'}` + (extra ? ' — ' + extra : '');
+  const now = performance.now(); if (xtcHint.last === t && now - xtcHint.at < 1500) return; xtcHint.last = t; xtcHint.at = now; toast(t, 1600) }
+// горит — включено, мигает — внимание
+function xtcOn(fn) { const [f, ix] = xP(fn), pb = ix != null && /^\d+$/.test(ix) ? show.playbacks[+ix] : null, r = pb ? rt(pb) : null; switch (f) { case 'go': case 'off': return r && r.level > 0 ? 1 : 0; case 'flash': return r && r.flash ? 1 : 0; case 'bo': return blackout ? 2 : 0; case 'standby': return standby ? 1 : 0; case 'full': return fullStage ? 1 : 0; case 'white': return XH.white ? 1 : 0; case 'dark': return XH.dark ? 1 : 0; case 'release': return HOLD.look ? 2 : 0;
+  case 'qs': { const [n, v] = ix.split('|'), S = QS[QCUR]; return S && S.n === n && (v == null || S.p && S.p[+v] === QCURP) ? 1 : 0 } case 'qp': return QST.pal === ix ? 1 : 0; case 'qpoff': return QST.pal ? 0 : 1; case 'lm': return LM.on ? 1 : 0; case 'tap': return LM.on && LM.beatT && performance.now() / 1000 - LM.beatT < .12 ? 1 : 0; case 'tlPlay': return TL.mode === 'play' ? 1 : 0; case 'tlPause': return TL.mode === 'pause' ? 2 : 0; case 'num': { const i = SLD().items.findIndex(x => x.id === ix); return SL.run && SL.i === i ? 1 : 0 } case 'scBlack': return M.black ? 2 : 0; case 'tab': { const t = document.getElementById('tab-' + ix); return t && t.classList.contains('active') ? 1 : 0 } case 'sg': { const g = (show.groups || []).find(x => x.id === ix); return g && g.ids.length && sel.size === g.ids.length && g.ids.every(i => sel.has(i)) ? 1 : 0 } } return 0 }
+// ---------- разбор сообщений; true — сообщение обработано
+const xEnc = {}, xtcSent = {}, xtcLed = {}, xtcRing = {}, xtcTouch = {}; let xtcLvl = {}, xtcMode = 'std';
 function xtcMsg(e) {
-  const cfg = xtcCfg(); if (!cfg.on || !isXtc(e.target)) return false;
-  const d = e.data; if (!d || d.length < 2) return true; const type = d[0] & 0xF0, num = d[1], v = d[2] || 0;
-  let c = null, val = 0;
-  if (type === 0xB0) { c = XTC_CTL.find(x => x.cc === num && x.t !== 'btn'); val = v / 127; }
-  else if (type === 0x90 || type === 0x80) { c = XTC_CTL.find(x => x.t === 'btn' && x.note === num); val = type === 0x90 && v > 0 ? 1 : 0; }
-  if (type === 0xE0) { const ch = d[0] & 15; if (ch > 8) return true; c = XTC_BY['f' + (ch + 1)]; val = ((v << 7) | num) / 16383; xtcMode = 'mc'; }
-  if (type === 0xB0 && num >= 28 && num <= 36) { c = XTC_BY['f' + (num - 27)]; val = v / 127; }
-  if ((type === 0x90 || type === 0x80) && num >= 104 && num <= 112 && !c) { xtcMode = 'mc'; xtcTouch['f' + (num - 103)] = type === 0x90 && v > 0 ? 1e15 : performance.now(); return true; } // касание фейдера в режиме MC
-  if (type === 0xB0 && num >= 111 && num <= 119) { xtcTouch['f' + (num - 110)] = v > 0 ? 1e15 : performance.now(); return true; }
-  if (type === 0xB0 && num >= 101 && num <= 109) { xtcTouch['f' + (num - 100)] = v > 0 ? 1e15 : performance.now(); return true; } // касание фейдера
-  if (!c) { const now = performance.now(); if (now - (xtcMsg.t || 0) > 1500) { xtcMsg.t = now; toast('Пульт прислал неизвестный сигнал: ' + Array.from(d).join(' ') + '. Сфотографируйте это сообщение.', 4000); } return true; }
+  const cfg = xtcCfg(), d = e.data; if (!d || d.length < 2) return false; const type = d[0] & 0xF0, num = d[1], v = d[2] || 0, on = type === 0x90 && v > 0;
+  if (!isXtc(e.target)) return xtcAny(e, type, num, v, on);
+  if (!cfg.on && !MAP.on) return false; let c = null, val = 0, lay = xtcLayer;
+  if (type === 0xE0) { const ch = d[0] & 15; if (ch > 8) return true; c = XTC_BY['f' + (ch + 1)]; val = ((v << 7) | num) / 16383; xtcMode = 'mc' }
+  else if (type === 0xB0) { if ((num >= 101 && num <= 109) || (num >= 111 && num <= 119)) { const id = 'f' + (num >= 111 ? num - 110 : num - 100); xtcTouch[id] = v > 0 ? 1e15 : performance.now(); return true }
+    c = XTC_CTL.find(x => x.cc === num || x.ccn === num); if (c) lay = 'A'; else { c = XTC_CTL.find(x => x.ccB === num || x.ccnB === num); lay = 'B' } val = v / 127 }
+  else if (type === 0x90 || type === 0x80) { if (xtcMode === 'mc' && num >= 104 && num <= 112) { xtcTouch['f' + (num - 103)] = on ? 1e15 : performance.now(); return true }
+    c = XTC_CTL.find(x => x.note === num); if (c) lay = 'A'; else { c = XTC_CTL.find(x => x.noteB === num); lay = 'B' } val = on ? 1 : 0 }
+  if (!c) { const now = performance.now(); if (now - (xtcMsg.t || 0) > 1500) { xtcMsg.t = now; toast('Пульт прислал незнакомый сигнал: ' + Array.from(d).join(' ') + '. Пришлите мне это число.', 5000) } return true }
+  if (lay !== xtcLayer) xtcSetLayer(lay);
   if (c.t === 'fader') xtcLvl[c.id] = Math.round(val * 127);
-  if (xtcLearn) { xtcLearn(c.id); return true; }
-  const fn = cfg.fn[c.id]; if (c.t !== 'btn' || val > 0) xtcHint(c.id); if (!fn) return true;
-  if (c.t === 'fader' && performance.now() - (xtcSent[c.id] || 0) < 250) return true; // это наш же мотор
-  xtcRun(fn, val, c.id); return true;
-}
-let xtcLearn = null; const xtcSent = {}, xtcLed = {};
-function xtcSend(msg) { if (!midiAcc) return; midiAcc.outputs.forEach(o => { if (isXtc(o)) try { o.send(msg) } catch (e) {} }); }
-let xtcMode = 'std';
-function xtcMotor(c, val) { const v = Math.round(clamp(val) * 16383);
-  if (xtcMode === 'mc') xtcSend([0xE0 | (c.cc - 1), v & 127, v >> 7]); else xtcSend([0xB0, c.cc, Math.round(clamp(val) * 127)]); }
-function xtcFader(fn, val) { const cfg = show.xtc; if (!cfg || !cfg.on) return; for (const id in cfg.fn) { if (cfg.fn[id] !== fn) continue; const c = XTC_BY[id]; if (!c || c.t !== 'fader') continue; xtcSent[id] = performance.now(); xtcMotor(c, val); } }
-// подсветка кнопок: горит — сцена включена / дежурный включён; мигает — блэкаут
-function xtcLeds(force) { const cfg = show.xtc; if (!cfg || !cfg.on || !midiAcc) return;
-  if (xtcMode === 'mc') { if (!xtcLeds.off) { xtcLeds.off = true; for (let n = 0; n < 128; n++) xtcSend([0x90, n, 0]); } return; }
-  for (const c of XTC_CTL) { if (c.led == null) continue; const fn = cfg.fn[c.id] || '', [f, ix] = fn.split(':'), pb = ix != null && /^\d+$/.test(ix) ? show.playbacks[+ix] : null, r = pb ? rt(pb) : null;
-    let s = 0; if (r && (f === 'go' || f === 'off')) s = r.level > 0 ? 1 : 0; else if (r && f === 'flash') s = r.flash ? 1 : 0;
-    else if (f === 'bo') s = blackout ? 2 : 0; else if (f === 'standby') s = standby ? 1 : 0;
-    if (force || xtcLed[c.id] !== s) { xtcLed[c.id] = s; xtcSend([0x90, c.led, s]); } } }
-let xtcLvl = {};
-function xtcSync(force) { const cfg = show.xtc; if (!cfg || !cfg.on || !midiAcc) return; xtcLeds(force);
-  for (const id in cfg.fn) { const c = XTC_BY[id]; if (!c || c.t !== 'fader') continue; const fn = cfg.fn[id], [f, ix] = fn.split(':');
-    const v = f === 'gm' ? gm : f === 'grp' ? (GSUB[ix] || 0) : f === 'pb' && show.playbacks[+ix] ? rt(show.playbacks[+ix]).level : null; if (v == null) continue;
-    const q = Math.round(clamp(v) * 127); if (force || xtcLvl[id] !== q) { xtcLvl[id] = q; if (performance.now() - (xtcTouch[id] || 0) > 400) { xtcSent[id] = performance.now(); xtcMotor(c, q / 127); } } } }
-const xtcTouch = {};
+  if (c.t === 'fader' && xtcTouch[c.id] !== 1e15 && performance.now() - (xtcSent[c.id] || 0) < 250) return true;   // это наш же мотор
+  if (MAP.on) { mapTouch(c.id, c.t, val); return true }
+  const fn = xF()[c.id]; if (c.t !== 'btn' || val > 0) xtcHint(c.id); if (!fn) return true;
+  if (c.t === 'enc' && c.ring) val = xtcEnc(c.id + xtcLayer, fn, val); xtcRun(fn, val, c.id); return true }
+// крутилка меняет значение от того места, где оно сейчас, а не прыгает
+function xtcEnc(key, fn, val) { const was = xEnc[key]; xEnc[key] = val; const cur = xtcVal(fn); if (cur == null) return val; if (val <= 0) return 0; if (val >= 1) return 1; if (was == null) return cur; return clamp(cur + (val - was)) }
+// любой другой MIDI-пульт: назначается так же
+function xtcAny(e, type, num, v, on) { const ch = (e.data[0] & 15); let kind, val; if (type === 0xB0) { kind = 'cc'; val = v / 127 } else if (type === 0x90 || type === 0x80) { kind = 'n'; val = on ? 1 : 0 } else if (type === 0xE0) { kind = 'bend'; val = ((v << 7) | num) / 16383; num = 0 } else return false;
+  const id = `m:${kind}:${ch}:${num}`; if (MAP.on && !midiLearnFn) { mapTouch(id, kind === 'n' ? 'btn' : 'enc', val); return true } const fn = xtcCfg().any[id]; if (!fn) return false; xtcRun(fn, val, id); return true }
+function xtcSend(msg) { if (!midiAcc) return; midiAcc.outputs.forEach(o => { if (isXtc(o)) try { o.send(msg) } catch (e) {} }) }
+function xtcSetLayer(l, tell) { xtcLayer = l; xtcLvl = {}; if (tell) xtcSend([0xC0, l === 'B' ? 1 : 0]); xtcSync(true); renderXtc(); if (MAP.on) mapRender() }
+function xtcMotor(c, val) { const v = Math.round(clamp(val) * 16383); if (xtcMode === 'mc') xtcSend([0xE0 | (c.cc - 1), v & 127, v >> 7]); else xtcSend([0xB0, c.cc, Math.round(clamp(val) * 127)]) }
+function xtcFader(fn, val) { const cfg = show.xtc; if (!cfg || !cfg.on) return; const F = xF(); for (const id in F) { if (F[id] !== fn) continue; const c = XTC_BY[id]; if (!c || c.t !== 'fader') continue; xtcSent[id] = performance.now(); xtcMotor(c, val) } }
+function xtcSync(force) { const cfg = show.xtc; if (!cfg || !cfg.on || !midiAcc) return; const F = xF(), now = performance.now();
+  if (xtcMode === 'mc') { if (!xtcSync.off) { xtcSync.off = true; for (let n = 0; n < 128; n++) xtcSend([0x90, n, 0]) } }
+  else for (const c of XTC_CTL) { if (c.led != null) { const s = MAP.on && MAP.id === c.id ? 2 : xtcOn(F[c.id]); if (force || xtcLed[c.id] !== s) { xtcLed[c.id] = s; xtcSend([0x90, c.led, s]) } }
+    else if (c.ring) { const v = F[c.id] ? xtcVal(F[c.id]) : null, s = MAP.on && MAP.id === c.id ? 28 : v == null ? 0 : 1 + Math.round(v * 12); if (force || xtcRing[c.id] !== s) { xtcRing[c.id] = s; xtcSend([0xB0, c.ring, s]) } } }
+  for (const id in F) { const c = XTC_BY[id]; if (!c || c.t !== 'fader') continue; const v = xtcVal(F[id]); if (v == null) continue; const q = Math.round(clamp(v) * 127); if (force || xtcLvl[id] !== q) { if (now - (xtcTouch[id] || 0) > 400) { xtcLvl[id] = q; xtcSent[id] = now; xtcMotor(c, q / 127) } } } }
 setInterval(() => { try { xtcSync(false) } catch (e) {} }, 120);
-
-// ----- карта пульта на экране -----
-function renderXtc() {
-  const box = $('#xtcBox'); if (!box) return; const cfg = xtcCfg();
-  const cell = (id, cls) => { const c = XTC_BY[id], lb = xtcLabel(id); return `<button class="xk ${cls || ''} ${xtcEdit === id ? 'on' : ''}" data-xk="${id}" title="${esc(c.n)}">${esc(lb || '·')}</button>`; };
-  const enc = i => cell('e' + i, 'enc'), btn = i => cell('b' + i);
-  let h = `<div class="xtc"><div class="xl">
-    <div class="xr">${[1, 2, 3, 4, 5, 6, 7, 8].map(enc).join('')}</div>
-    <div class="xr">${[1, 2, 3, 4, 5, 6, 7, 8].map(btn).join('')}</div>
-    <div class="xr">${[9, 10, 11, 12, 13, 14, 15, 16].map(btn).join('')}</div>
-    <div class="xr">${[17, 18, 19, 20, 21, 22, 23, 24].map(btn).join('')}</div>
-    <div class="xr">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => cell('f' + i, 'fd')).join('')}${cell('f9', 'fd main')}</div>
-    <div class="xr">${[25, 26, 27, 28, 29, 30, 31, 32, 33].map(btn).join('')}</div></div>
-    <div class="xs"><div class="xr2">${[9, 10, 11, 12, 13, 14, 15, 16].map(enc).join('')}</div><div class="xr2">${[34, 35, 36, 37, 38, 39].map(btn).join('')}</div></div></div>`;
-  if (xtcEdit) { const c = XTC_BY[xtcEdit], kind = c.t, isPb = /^pb:\d+$/.test(cfg.fn[xtcEdit] || '') && c.t === 'fader';
-    h += `<div class="how" style="margin-top:10px"><b>${esc(c.n)}</b>
-      <label class="row" style="margin-top:6px">Что делает <select id="xtcFn">${xtcFnList(kind).map(f => `<option value="${f.id}" ${f.id === (cfg.fn[xtcEdit] || '') ? 'selected' : ''}>${esc(f.t)}</option>`).join('')}</select></label>
-      <label class="row" style="margin-top:6px">${isPb ? 'Название сцены (видно и на «Пульте»)' : 'Своя подпись'} <input id="xtcLbl" type="text" maxlength="24" value="${esc(isPb ? pbNm(+cfg.fn[xtcEdit].split(':')[1]) : (cfg.lbl[xtcEdit] || ''))}" placeholder="${esc(xtcShort(cfg.fn[xtcEdit]))}"></label>
-      <div class="row" style="margin-top:6px"><button id="xtcDone">Готово</button></div></div>`; }
-  box.innerHTML = h;
-  box.querySelectorAll('[data-xk]').forEach(b => b.onclick = () => { xtcEdit = xtcEdit === b.dataset.xk ? null : b.dataset.xk; renderXtc(); });
-  if (xtcEdit) { $('#xtcFn').onchange = e => { cfg.fn[xtcEdit] = e.target.value; save(); xtcSync(true); renderXtc(); };
-    $('#xtcLbl').onchange = e => { const fn = cfg.fn[xtcEdit] || '', v = e.target.value.trim(); if (/^pb:\d+$/.test(fn) && XTC_BY[xtcEdit].t === 'fader') { const pb = show.playbacks[+fn.split(':')[1]]; pb.name = v || pb.name; try { renderPbs() } catch (_) {} } else cfg.lbl[xtcEdit] = v; save(); renderXtc(); };
-    $('#xtcDone').onclick = () => { xtcEdit = null; renderXtc(); }; }
-  $('#xtcOn').checked = !!cfg.on;
-}
-let xtcEdit = null;
-$('#xtcOn').onchange = e => { xtcCfg().on = e.target.checked; save(); xtcSync(true); };
-twoStep($('#xtcReset'), 'Точно вернуть?', () => { const c = xtcCfg(); c.fn = xtcDefaults(); c.lbl = {}; save(); xtcSync(true); renderXtc(); toast('Раскладка X-Touch Compact — как была изначально.'); });
-$('#xtcFind').onclick = () => { if (!midiAcc) { toast('Сначала нажмите «Подключить MIDI-пульт».'); return; } toast('Нажмите кнопку, покрутите регулятор или подвиньте фейдер на пульте — он подсветится здесь.', 5000);
-  xtcLearn = id => { xtcLearn = null; xtcEdit = id; renderXtc(); const el = document.querySelector(`[data-xk="${id}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }; };
+// ---------- картинка пульта
+function xtcPic() { const cell = (id, cls) => { const c = XTC_BY[id], lb = xtcLabel(id), f = xF()[id]; return `<button class="xk ${cls || ''}${MAP.on && MAP.id === id ? ' on' : ''}${f ? '' : ' nil'}${f && c.t === 'btn' && xtcOn(f) ? ' lit' : ''}" data-xk="${id}" title="${esc(c.n)}${f ? ': ' + esc(xtcFnName(f, c.t)) : ''}">${esc(lb || '·')}</button>` };
+  const enc = i => `<span class="xe">${cell('e' + i, 'enc')}${cell('p' + i, 'psh')}</span>`, btn = i => cell('b' + i), rng = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  return `<div class="xtc"><div class="xl"><div class="xr">${rng(1, 8).map(enc).join('')}</div><div class="xr">${rng(1, 8).map(btn).join('')}</div><div class="xr">${rng(9, 16).map(btn).join('')}</div><div class="xr">${rng(17, 24).map(btn).join('')}</div>
+    <div class="xr">${rng(1, 8).map(i => cell('f' + i, 'fd')).join('')}${cell('f9', 'fd main')}</div><div class="xr">${rng(25, 33).map(btn).join('')}</div></div>
+    <div class="xs"><div class="xr2">${rng(9, 16).map(enc).join('')}</div><div class="xr2">${rng(34, 39).map(btn).join('')}</div><div class="xr2">${cell('x1')}${cell('x2')}</div></div></div>` }
+const xtcLay = () => `<span class="seg"><button data-lay="A" class="${xtcLayer === 'A' ? 'on' : ''}">Слой A</button><button data-lay="B" class="${xtcLayer === 'B' ? 'on' : ''}">Слой B</button></span>`;
+function renderXtc() { const box = $('#xtcBox'); if (!box) return; const cfg = xtcCfg(); box.innerHTML = `<div class="row" style="margin-bottom:8px;gap:10px">${xtcLay()}<span class="muted" style="font-size:13px">Слои переключаются кнопками A и B на самом пульте: каждая кнопка и фейдер работают дважды.</span></div>` + xtcPic();
+  box.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => xtcSetLayer(b.dataset.lay, true)); box.querySelectorAll('[data-xk]').forEach(b => b.onclick = () => { mapOpen(); mapPick(b.dataset.xk, XTC_BY[b.dataset.xk].t) }); $('#xtcOn').checked = !!cfg.on }
+// ---------- назначение: тронул на пульте → выбрал действие (или щёлкнул по нему прямо в программе)
+const MAP = { on: false, id: null, t: 'btn', cat: '', q: '', hist: [], mini: false, base: null };
+const mapStore = (id) => id.startsWith('m:') ? xtcCfg().any : xF(), mapName = id => { if (XTC_BY[id]) return XTC_BY[id].n; const [, k, ch, n] = id.split(':'); return (k === 'n' ? 'Кнопка ' : k === 'bend' ? 'Фейдер ' : 'Регулятор ') + n + (ch > 0 ? ', канал ' + (+ch + 1) : '') };
+function mapOpen() { if (!MAP.on) { MAP.on = true; MAP.id = null; MAP.hist = []; MAP.q = ''; MAP.cat = ''; MAP.mini = false; document.body.classList.add('mapping') } mapRender() }
+function mapClose() { MAP.on = false; MAP.id = null; document.body.classList.remove('mapping', 'mapsel'); const b = $('#mapBox'); if (b) b.remove(); xtcSync(true); renderXtc() }
+function mapPick(id, t) { if (MAP.id !== id) { MAP.q = ''; const cur = mapStore(id)[id]; MAP.cat = ''; if (cur) for (const [g, L] of xtcCat(t === 'btn' ? 'btn' : 'enc')) if (L.some(x => x[0] === cur.split('|')[0])) { MAP.cat = g; break } } MAP.id = id; MAP.t = t === 'btn' ? 'btn' : 'enc'; xtcSync(true); mapRender() }
+function mapTouch(id, t, val) { if (t === 'btn') { if (val > 0) mapPick(id, t); return } const b = MAP.base; if (!b || b[0] !== id || performance.now() - b[2] > 1500) { MAP.base = [id, val, performance.now()]; if (t === 'enc' && XTC_BY[id] && XTC_BY[id].ring) mapPick(id, t); return } b[2] = performance.now(); if (MAP.id !== id && Math.abs(val - b[1]) > .03) mapPick(id, t) }
+function mapSet(fn) { if (!MAP.id) return; const S = mapStore(MAP.id); MAP.hist.push([MAP.id, xtcLayer, S[MAP.id] || '']); if (fn) S[MAP.id] = fn; else delete S[MAP.id]; if (!MAP.id.startsWith('m:')) delete xL()[MAP.id]; else for (const k in midiMap) if ('m:' + k === MAP.id) { delete midiMap[k]; saveMidi() } save(); xtcSync(true); toast(fn ? `${mapName(MAP.id)} → ${xtcFnName(fn, MAP.t)}. Можно трогать следующую.` : `${mapName(MAP.id)}: назначение снято.`, 2500); mapRender(); renderXtc() }
+function mapUndo() { const h = MAP.hist.pop(); if (!h) return; const S = h[0].startsWith('m:') ? xtcCfg().any : xF(h[1]); if (h[2]) S[h[0]] = h[2]; else delete S[h[0]]; save(); xtcSync(true); mapRender(); renderXtc() }
+// что стоит за элементом программы, по которому щёлкнули
+function mapOf(el, kind) { const c = s => el.closest(s), btn = kind === 'btn'; let x;
+  if ((x = c('#qGrid [data-q]'))) { const S = QS[+x.dataset.q], v = c('[data-v]'); return btn ? 'qs:' + S.n + (v ? '|' + v.dataset.v : '') : 'qlv' } if ((x = c('[data-qp]'))) return btn ? (x.dataset.qp ? 'qp:' + x.dataset.qp : 'qpoff') : null;
+  if ((x = c('.pb[data-pb]'))) { const i = x.dataset.pb; if (!btn) return 'pb:' + i; if (c('[data-back]')) return 'back:' + i; if (c('[data-flash]')) return 'flash:' + i; if (c('[data-stop]')) return 'off:' + i; return 'go:' + i }
+  if (c('#gm') || c('.gm')) return btn ? null : 'gm'; if (c('#qFd')) return btn ? null : 'qfd'; if (c('#mMaster')) return btn ? null : 'mscr'; if (!btn) return null;
+  for (const [s, f] of [['#bo', 'bo'], ['#standbyBtn', 'standby'], ['#qOff', 'qoff'], ['#qTap', 'tap'], ['#qTp', 'tm:5'], ['#qTm', 'tm:-5'], ['#lmGo', 'lm'], ['#clearBtn', 'clear'], ['#pStart', 'tlPlay'], ['#edPlay', 'tlPlay'], ['#pStop', 'tlStop'], ['#slNext', 'slNext'], ['#mBlack', 'scBlack']]) if (c(s)) return f;
+  if ((x = c('#slList tr[data-i]')) && SLD().items[+x.dataset.i]) return 'num:' + SLD().items[+x.dataset.i].id; return null }
+document.addEventListener('click', e => { if (!MAP.on || !MAP.id || !e.target.closest || e.target.closest('#mapBox') || e.target.closest('#toast')) return; const f = mapOf(e.target, MAP.t); if (!f) return; e.preventDefault(); e.stopPropagation(); mapSet(f) }, true);
+document.addEventListener('keydown', e => { if (MAP.on && e.key === 'Escape') { e.stopPropagation(); mapClose() } }, true);
+const xtcSaved = () => { try { return JSON.parse(localStorage.getItem(KEY + '-xtl') || '[]') } catch (e) { return [] } };
+function mapRender() { let b = $('#mapBox'); if (!b) { b = document.createElement('div'); b.id = 'mapBox'; document.body.appendChild(b) } document.body.classList.toggle('mapsel', !!MAP.id); const id = MAP.id, cur = id ? mapStore(id)[id] : '', sc = b.querySelector('.mpl'), st = sc ? sc.scrollTop : 0, foc = document.activeElement && document.activeElement.id === 'mapQ';
+  const cats = id ? xtcCat(MAP.t) : [], q = MAP.q.trim().toLowerCase(); if (id && !cats.some(c => c[0] === MAP.cat)) MAP.cat = cats[0][0]; const L = !id ? [] : q ? cats.flatMap(([g, L]) => L.filter(x => (x[1] + ' ' + g).toLowerCase().includes(q)).map(x => [...x, g])).slice(0, 80) : cats.find(c => c[0] === MAP.cat)[1];
+  b.className = MAP.mini ? 'mini' : ''; b.innerHTML = `<div class="mph"><b>${id ? esc(mapName(id)) + (xtcLayer === 'B' && !id.startsWith('m:') ? ' · слой B' : '') : 'Назначение пульта'}</b><span class="muted">${id ? 'сейчас: ' + esc(xtcFnName(cur, MAP.t)) : midiAcc ? 'Тронь на пульте кнопку, фейдер или крутилку' : 'Пульт не подключён — выбери элемент на картинке'}</span><span style="flex:1"></span>${MAP.hist.length ? '<button data-m="undo">Отменить</button>' : ''}${id ? `<button data-m="del"${cur ? '' : ' disabled'}>Убрать</button>` : ''}<button data-m="mini">${MAP.mini ? 'Развернуть' : 'Свернуть'}</button><button data-m="ok" class="primary">Готово</button></div>` +
+    (MAP.mini ? '' : `<div class="mpb"><div class="mpp"><div class="row" style="gap:8px;margin-bottom:6px">${xtcLay()}<select data-m="load"><option value="">Раскладки…</option><option value="save">Сохранить эту раскладку…</option>${xtcSaved().map((x, i) => `<option value="${i}">Загрузить: ${esc(x.name)}</option>`).join('')}<option value="def">Вернуть заводскую</option><option value="empty">Очистить этот слой</option></select></div>${xtcPic()}</div>
+    <div class="mpr">${id ? `<div class="row" style="gap:8px"><input id="mapQ" type="search" placeholder="Найти действие: припев, вспышка, темп…" value="${esc(MAP.q)}" style="flex:1"><input id="mapL" type="text" maxlength="24" placeholder="Своя подпись" value="${esc(id.startsWith('m:') ? '' : xL()[id] || '')}" style="width:130px"${id.startsWith('m:') ? ' hidden' : ''}></div><div class="mpc">${q ? '' : cats.map(c => `<button data-c="${esc(c[0])}" class="${c[0] === MAP.cat ? 'on' : ''}">${esc(c[0])}</button>`).join('')}</div><div class="mpl">${L.map(x => `<button data-f="${esc(x[0])}" class="${x[0] === (cur || '').split('|')[0] ? 'on' : ''}">${x[0].startsWith('qp:') ? `<i style="background:${qSw(x[0].slice(3))}"></i>` : ''}${esc(x[1])}${x[2] ? `<small>${esc(x[2])}</small>` : ''}</button>`).join('') || '<p class="muted">Ничего не нашлось.</p>'}</div>` : `<div class="mpe"><p><b>1.</b> Тронь на пульте то, что хочешь назначить. Или щёлкни на картинке слева.</p><p><b>2.</b> Выбери действие из списка. Или сверни это окно и щёлкни прямо в программе по сцене, кнопке или фейдеру.</p><p class="muted">Сохраняется сразу. Работает и во время концерта: пока это окно открыто, пульт светом не управляет.</p></div>`}</div></div>`);
+  b.querySelectorAll('[data-lay]').forEach(x => x.onclick = () => xtcSetLayer(x.dataset.lay, true)); b.querySelectorAll('[data-xk]').forEach(x => x.onclick = () => mapPick(x.dataset.xk, XTC_BY[x.dataset.xk].t)); b.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { MAP.cat = x.dataset.c; mapRender(); b.querySelector('.mpl').scrollTop = 0 }); b.querySelectorAll('[data-f]').forEach(x => x.onclick = () => mapSet(x.dataset.f));
+  const m = { undo: mapUndo, del: () => mapSet(''), mini: () => { MAP.mini = !MAP.mini; mapRender() }, ok: mapClose }; b.querySelectorAll('button[data-m]').forEach(x => x.onclick = m[x.dataset.m]);
+  const ld = b.querySelector('[data-m=load]'); if (ld) ld.onchange = () => { const v = ld.value, c = xtcCfg(), S = xtcSaved(); if (v === 'save') { const n = (prompt('Как назвать раскладку?', 'Моя раскладка') || '').trim(); if (n) { const k = S.findIndex(x => x.name === n), o = JSON.parse(JSON.stringify({ name: n, fn: c.fn, fnB: c.fnB, lbl: c.lbl, lblB: c.lblB, any: c.any })); if (k >= 0) S[k] = o; else S.push(o); try { localStorage.setItem(KEY + '-xtl', JSON.stringify(S)) } catch (e) {} toast('Раскладка «' + n + '» сохранена.') } } else if (v === 'empty') { if (confirm('Очистить все назначения этого слоя?')) { if (xtcLayer === 'B') c.fnB = {}; else c.fn = {} } } else if (v === 'def') { if (confirm('Вернуть заводские назначения на оба слоя? Ваши пропадут, если вы их не сохранили.')) { c.fn = xtcDefaults(); c.fnB = xtcDefaultsB(); c.lbl = {}; c.lblB = {} } } else if (v !== '' && S[+v]) { const o = JSON.parse(JSON.stringify(S[+v])); Object.assign(c, { fn: o.fn, fnB: o.fnB, lbl: o.lbl, lblB: o.lblB, any: o.any || {} }); toast('Загружена раскладка «' + o.name + '».') } MAP.hist = []; save(); xtcSync(true); mapRender(); renderXtc() };
+  const qi = $('#mapQ'); if (qi) { qi.oninput = () => { MAP.q = qi.value; mapRender() }; if (foc) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length) } $('#mapL').onchange = e => { const v = e.target.value.trim(); if (v) xL()[id] = v; else delete xL()[id]; save(); mapRender(); renderXtc() } } const s2 = b.querySelector('.mpl'); if (s2) s2.scrollTop = st }
+$('#mapBtn').onclick = () => MAP.on ? mapClose() : mapOpen(); $('#mapBtn2').onclick = mapOpen;
+$('#xtcOn').onchange = e => { xtcCfg().on = e.target.checked; save(); xtcSync(true) };
 // подписи для печати: полоски под фейдеры и кнопки
-$('#xtcPrint').onclick = () => { const mm = Math.max(20, Math.min(60, +($('#xtcMm').value) || 37)); const L = id => esc(xtcLabel(id) || '');
-  const strip = (ids, t) => `<h3>${t}</h3><table><tr>${ids.map(id => `<td>${L(id)}</td>`).join('')}</tr></table>`;
-  const w = window.open('', '_blank'); if (!w) { toast('Браузер не дал открыть окно печати. Разрешите всплывающие окна.'); return; }
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Подписи X-Touch Compact</title><style>body{font:12px/1.2 sans-serif;margin:10mm}h3{font-size:11px;margin:8mm 0 2mm;color:#555}table{border-collapse:collapse}td{width:${mm}mm;height:9mm;border:1px dashed #999;text-align:center;font-weight:700;font-size:11px;padding:0 1mm}p{color:#555}</style>
-    <p>Вырежьте полоски по пунктиру и приклейте над рядами. Ширина клетки — ${mm} мм (меняется в программе, если не совпадёт с шагом фейдеров).</p>
-    ${strip([1, 2, 3, 4, 5, 6, 7, 8].map(i => 'e' + i), 'Регуляторы 1–8')}${strip([1, 2, 3, 4, 5, 6, 7, 8].map(i => 'b' + i), 'Кнопки — верхний ряд')}${strip([9, 10, 11, 12, 13, 14, 15, 16].map(i => 'b' + i), 'Кнопки — второй ряд')}${strip([17, 18, 19, 20, 21, 22, 23, 24].map(i => 'b' + i), 'Кнопки — третий ряд')}
-    ${strip(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9'], 'Фейдеры (последний — MAIN)')}${strip([25, 26, 27, 28, 29, 30, 31, 32, 33].map(i => 'b' + i), 'Кнопки под фейдерами')}
-    ${strip([9, 10, 11, 12, 13, 14, 15, 16].map(i => 'e' + i), 'Регуляторы 9–16 (справа)')}${strip([34, 35, 36, 37, 38, 39].map(i => 'b' + i), 'Кнопки справа: ◀◀ ▶▶ LOOP ● ■ ▶')}
-    <script>setTimeout(()=>print(),300)<\/script>`); w.document.close(); };
-renderXtc();
+$('#xtcPrint').onclick = () => { const mm = Math.max(20, Math.min(60, +($('#xtcMm').value) || 37)); const L = id => esc(xtcLabel(id) || ''), R = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => p + (a + i));
+  const strip = (ids, t) => `<h3>${t}</h3><table><tr>${ids.map(id => `<td>${L(id)}</td>`).join('')}</tr></table>`; const w = window.open('', '_blank'); if (!w) { toast('Браузер не дал открыть окно печати. Разрешите всплывающие окна.'); return }
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Подписи X-Touch Compact, слой ${xtcLayer}</title><style>body{font:12px/1.2 sans-serif;margin:10mm}h3{font-size:11px;margin:8mm 0 2mm;color:#555}table{border-collapse:collapse}td{width:${mm}mm;height:9mm;border:1px dashed #999;text-align:center;font-weight:700;font-size:11px;padding:0 1mm}p{color:#555}</style>
+    <p>Слой ${xtcLayer}. Вырежьте полоски по пунктиру и приклейте над рядами. Ширина клетки — ${mm} мм.</p>${strip(R('e', 1, 8), 'Крутилки 1–8')}${strip(R('p', 1, 8), 'Нажатия на крутилки 1–8')}${strip(R('b', 1, 8), 'Кнопки — верхний ряд')}${strip(R('b', 9, 16), 'Кнопки — второй ряд')}${strip(R('b', 17, 24), 'Кнопки — третий ряд')}${strip(R('f', 1, 9), 'Фейдеры (последний — MAIN)')}${strip(R('b', 25, 33), 'Кнопки под фейдерами')}${strip(R('e', 9, 16), 'Крутилки 9–16 (справа)')}${strip(R('b', 34, 39), 'Кнопки справа: ◀◀ ▶▶ LOOP ● ■ ▶')}
+    <script>setTimeout(()=>print(),300)<\/script>`); w.document.close() };
+setTimeout(() => { try { renderXtc() } catch (e) { console.error(e) } }, 0);
+// пульт подключается сам, если доступ уже разрешали
+setTimeout(async () => { try { if (midiAcc || !navigator.requestMIDIAccess || !navigator.permissions) return; const p = await navigator.permissions.query({ name: 'midi' }); if (p.state === 'granted' && localStorage.getItem(KEY + '-midiok')) $('#midiConnect').click() } catch (e) {} }, 1200);
 
 
 // ---------- экран: композиция слои × кадры, как в Resolume ----------
@@ -3908,21 +3949,22 @@ function edChanged(){ const r=curRec(); if(!r||r.type!=='edit') return;
   r.dur=Math.max(0,...edAllBlocks(r).map(([,b])=>b.end)); saveTLS(); edRender(); edRefresh(); uiPlay(); renderTLList() }
 function edRefresh(){ if(!isEdit()) return; EDL.bid=undefined; if(TL.mode==='play') edApply(nowT(),false,false); else edApply(TL.pausedAt,true,false) }
 // --- свет из монтажа
-function blendVals(prev,cur,t){
+function blendVals(prev,cur,t,tf){
   if(t>=1||!prev) return cur;
   const out={}, ids=new Set([...Object.keys(prev.values),...Object.keys(cur.values)]);
-  for(const id of ids){ const a=prev.values[id]||{}, b=cur.values[id]||{}, o={};
+  const T0=t; for(const id of ids){ const a=prev.values[id]||{}, b=cur.values[id]||{}, o={}; if(tf) t=tf(id);
     for(const k of new Set([...Object.keys(a),...Object.keys(b)])){ const va=k==='dim'?(a.dim??0):(a[k]??b[k]), vb=k==='dim'?(b.dim??0):(b[k]??a[k]); o[k]=va+(vb-va)*t }
     out[id]=o }
-  return {values:out,fx:fxMix(prev.fx,cur.fx,t)};
+  return {values:out,fx:fxMix(prev.fx,cur.fx,T0)};
 }
-function edlBlend(now){ const t=EDL.fd>0?clamp((now-EDL.fs)/EDL.fd):1; return blendVals(EDL.prev,EDL.cur,t) }
+function edlBlend(now){ if(EDL.dl){ const e=now-EDL.fs, fd=Math.max(60,EDL.fd); return blendVals(EDL.prev,EDL.cur,clamp(e/(fd+EDL.dm)),id=>clamp((e-(EDL.dl[id]||0)*1000)/fd)) } const t=EDL.fd>0?clamp((now-EDL.fs)/EDL.fd):1; return blendVals(EDL.prev,EDL.cur,t) }
 function edlSet(b,instant){
   const id=b?b.id:null; if(EDL.bid===id&&EDL.cur) return;
   const now=performance.now(), snap=EDL.cur&&!instant?edlBlend(now):null;
   EDL.prev=snap?{values:JSON.parse(JSON.stringify(snap.values)),fx:snap.fx||[]}:null;
   EDL.cur={values:b?(b.values||{}):{},fx:b?(b.fx||[]):[]}; EDL.bid=id; EDL.fs=now;
   EDL.fd=instant?0:(b?(b.fade??1):EDL.lastFade)*1000;
+  EDL.dl=b&&!instant&&b.dl||null; EDL.dm=(b&&b.dm||0)*1000;
   if(b) EDL.lastFade=b.fade??1;
 }
 // --- экран из монтажа
@@ -5144,25 +5186,25 @@ function swIdea(an,o,skip){ const st=o.style==='auto'?swStyle(an):o.style, past=
   const score=L=>{ const w=L.filter(swWarm).length/L.length; let far=0; for(const a of L) for(const b of L) far=Math.max(far,swDist(a,b)); return r()*1.5+(an.mode==='min'?1-w:w)*.5-(st==='l'?far/360:0)+(st==='k'?far/400:0)-past2.reduce((s,c,i)=>s+c.q.slice(0,4).filter(x=>L.includes(x)).length/L.length*(1.1/(1+i*.45)),0)-(L.includes(120)&&st!=='k'?.35:0) };
   const Q=best(swSets(4),score), main=best(Q,x=>r()*.9+(an.mode==='min'?!swWarm(x):swWarm(x))*.4-past2.reduce((s,c,i)=>s+(c.q[0]===x?1.3/(1+i*.4):0),0)), rest=Q.filter(x=>x!==main).sort((x,y)=>swDist(y,main)-swDist(x,main)), ex=SWH.filter(x=>!Q.includes(x)&&Q.every(y=>swOk(x,y))); return {a,b,q:[main,...rest,...ex]} }
 // новая сцена из идеи: v — номер вариации (второй куплет, вторая фраза припева) — меняется часть картинки, а почерк остаётся
-function swMake(cp,o,k,n,v,e,st,last){ const A=SWI[cp.a]||SWI.веер, B=SWI[cp.b]||A, kk={intro:1,verse:2,pre:3,chorus:4,break:5,solo:6,outro:7}[k], r0=swRnd(o.seed*101+kk*977), r1=swRnd(o.seed*103+kk*991+n*61+v*17), pow=o.power??1, main=k==='solo'||k==='pre'?B:A, mix=k==='chorus'&&(n>1||v)?B:k==='verse'&&n>1?B:main;
+function swMake(cp,o,k,n,v,e,st,last,grow){ grow=grow??1; const A=SWI[cp.a]||SWI.веер, B=SWI[cp.b]||A, kk={intro:1,verse:2,pre:3,chorus:4,break:5,solo:6,outro:7}[k], r0=swRnd(o.seed*101+kk*977), r1=swRnd(o.seed*103+kk*991+n*61+v*17), pow=o.power??1, main=k==='solo'||k==='pre'?B:A, mix=k==='chorus'&&(n>1||v)?B:k==='verse'&&n>1?B:main;
   const pick=(L,r,not)=>{ const M=L.filter(x=>x!==not); return (M.length?M:L)[Math.floor(r()*(M.length||1))] }, seq=(L,r,c,first)=>{ const M=[...L], o2=first?[first]:[]; if(first) M.splice(M.indexOf(first)>=0?M.indexOf(first):M.length,1); while(o2.length<c&&M.length) o2.push(M.splice(Math.floor(r()*M.length),1)[0]); return o2 };
   const q={intro:0,verse:1,pre:1,chorus:3,break:0,solo:2,outro:0}[k], cnt=st==='l'?Math.min(2,q+1):q===3?3+(last?1:0):q===2?3:q===1?2:1, sig=pick(main.w,r0), sgb=pick(main.b,r0); // подпись части — общая для всех её повторов
-  const W=seq([...new Set([...main.w,...(mix!==main?mix.w:[])])],r1,cnt,v%2?pick(mix.w,r1,sig):sig), BB=seq([...new Set([...main.b,...(mix!==main?mix.b:[])])],r1,cnt,v%2?pick(mix.b,r1,sgb):sgb);
+  const W=seq([...new Set([...main.w,...(mix!==main?mix.w:[])])],r1,cnt,v%2||k!=='chorus'&&n>1?pick(mix.w,r1,sig):sig), BB=seq([...new Set([...main.b,...(mix!==main?mix.b:[])])],r1,cnt,v%2||k!=='chorus'&&n>1?pick(mix.b,r1,sgb):sgb);
   const dim=(a,b)=>Math.round((a+(b-a)*r1())*100)/100, lo=k==='intro'||k==='outro'||k==='break', big=k==='chorus', hall=['fan','up','para','x','canA','canB','diag','diag2','toL','toR','vee','ave','two','split'];
   const S={gen:1,lo,g:'',e:big?5:lo?1:3,f:1,k:'x'}, pt=pick(v||n>1?mix.p:main.p,v||n>1?r1:r0), ms=lo?pick(['back','out','back','cross','in'],r1):big?'all':pick([...main.m,...mix.m],r1);
   S.par={c:st==='l'&&pt.length>6?'AB:row':pt,d:lo?dim(.25,.5):big?1:k==='pre'?dim(.7,.9):k==='solo'?dim(.35,.75):dim(.55,.8),m:ms,ml:ms==='all'?0:lo?dim(0,.1):dim(.12,.3)};
   const wc=pick(lo?['B','CB','D']:big?['CDDC','BCCB','DEED','CD','BCDE']:['C','CD','BCCB','DB'],r1), z=Math.round((mix.z[0]+(mix.z[1]-mix.z[0])*r1())*100)/100; if(!(k==='intro'&&cp.a==='конт')) S.wash={c:wc,d:lo?dim(.35,.65):big?dim(.92,1):dim(.65,.9),z,a:W[0]};
-  const bw=lo?(r1()<.3&&cp.a!=='остр'?.45:0):big?1:k==='solo'?.9:k==='pre'?.75:(n>1||v||r1()<.45)?.6:0; if(bw&&!(st==='l'&&!big&&k!=='solo')){ let L=BB; if(!big&&k!=='solo'&&k!=='pre') L=BB.filter(x=>!hall.includes(x)); if(!L.length) L=[pick(['floor','back','gate','arc'],r1)]; S.beam={d:st==='l'?bw*.75:bw,a:L[0],focus:.3}; if(big&&pow>0&&(last||r1()<.35)){ S.beam.prism=1; S.beam.rot=dim(.2,.5) } BB.length=0; BB.push(...L) } else BB.length=0;
-  if(cnt>1&&k!=='pre'||big){ S.mv=W.map((w,i)=>[w,BB.length?BB[i%BB.length]:'floor']); for(let i=W.length;i<BB.length;i++) S.mv.push([W[i%W.length],BB[i]]); S.mb=big?(st==='l'?16:pick(pow>1?[2,4,4]:[4,4,8],r0)):k==='solo'?pick([4,8],r0):pick([8,16],r0) }
+  const bw=lo?(r1()<.3&&cp.a!=='остр'?.45:0):big?1:k==='solo'?.9:k==='pre'?.75:(n>1||v||r1()<.45)?.6:0; if(bw&&!(st==='l'&&!big&&k!=='solo')){ let L=BB; if(!big&&k!=='solo'&&k!=='pre') L=BB.filter(x=>!hall.includes(x)); if(!L.length) L=[pick(['floor','back','gate','arc'],r1)]; S.beam={d:st==='l'?bw*.75:bw,a:L[0],focus:.3}; if(big&&pow>0&&(last||grow>.6&&r1()<.35)){ S.beam.prism=1; S.beam.rot=dim(.2,.5) } BB.length=0; BB.push(...L) } else BB.length=0;
+  if(cnt>1&&k!=='pre'||big){ S.mv=W.map((w,i)=>[w,BB.length?BB[i%BB.length]:'floor']); for(let i=W.length;i<BB.length;i++) S.mv.push([W[i%W.length],BB[i]]); S.mb=big?(st==='l'?16:Math.max(2,pick(pow>1?[2,4,4]:[4,4,8],r0)*(last?.5:grow<.5?2:1))):k==='solo'?pick([4,8],r0):pick([8,16],r0) }
   S.fr=[k==='chorus'?.5:k==='verse'?.42:k==='solo'?.2:k==='pre'?.35:.18,Math.round(r0()*10)/10,dim(.25,.6)];
   const fx=[], sp=st==='l'?.5:1, mvT=pick(mix.mv,r1), iT0=pick(mix.i,r1), iT=lo&&['swap','alt','bump','chase'].includes(iT0)?pick(['wave','duo'],r1):iT0; if(!lo&&(big||r1()<.7)) fx.push(F(mvT,'wash',(big?pick([15,30],r1):pick([7.5,15],r1))*sp,big?dim(.1,.22):dim(.05,.12),pick([0,.25,.5,1],r1))); if(S.beam&&!lo&&(big||r1()<.5)) fx.push(F(pick(main.mv,r1),'beam',(big?pick([15,30],r1):7.5)*sp,big?dim(.08,.2):dim(.04,.1),pick([0,.25,.5,1],r1)));
   if(st!=='l'||!['alt','bump','swap','chase'].includes(iT)) fx.push(F(iT,'par',{duo:lo?5:15,wave:lo?7.5:30,comet:30,chase:120,alt:60,swap:big?60:30,bump:60,spark:lo?60:90}[iT]*sp,iT==='duo'||iT==='swap'?dim(.6,1):lo?dim(.3,.5):dim(.45,.8),pick([.5,1],r1))); else fx.push(F('duo','par',7.5,dim(.5,.9),.5));
-  S.fx=fx; if((A.cyc||B.cyc)&&(big||k==='solo')||big&&r0()<.4) S.cyc=pick(['wash','par'],r0); S.hm=pick(big||k==='solo'?[...A.hm,...B.hm]:main.hm,r0);
+  if(big) for(const x of fx) if(['wash','beam'].includes(x.on)) x.sz=Math.round(x.sz*(.65+.45*grow)*100)/100; S.fx=fx; if((A.cyc||B.cyc)&&(big||k==='solo')||big&&r0()<.4) S.cyc=pick(['wash','par'],r0); S.hm=pick(big||k==='solo'?[...A.hm,...B.hm]:main.hm,r0);
   S.n=[S.mv?S.mv[0][0]:W[0],BB[0]].filter(Boolean).map(x=>SWPN[x]).filter((x,i,a)=>x&&a.indexOf(x)===i).join(', '); S.n=S.n[0].toUpperCase()+S.n.slice(1)+(S.mv&&S.mv.length>1?' · поз '+S.mv.length:''); return S }
 // план: какая сцена и какие цвета на каждой части. Человек может поменять тип части, сцену и цвет — остальное не тронется
 function swPlan(an,o){ const st=o.style==='auto'?swStyle(an):o.style, nCh=an.secs.filter((s,i)=>(o.k[i]||s.k)==='chorus').length, cp=o.cp||{a:'веер',b:'волна'}; let ic=0; const cnt={}, total={}; an.secs.forEach((s,i)=>{ const k=o.k[i]||s.k; total[k]=(total[k]||0)+1 });
   return {st,cp,secs:an.secs.map((s,i)=>{ const k=o.k[i]||s.k, last=k==='chorus'&&++ic===nCh&&nCh>1, n=cnt[k]=(cnt[k]||0)+1, S=o.sc[i]!=null?QS[o.sc[i]]:null; const nv=S?1:k==='chorus'||k==='verse'||k==='solo'?3:2;
-    return {i,k,last,S:S||null,V:S?[S]:Array.from({length:nv},(_,v)=>swMake(cp,o,k,n,v,s.e,st,last)),name:SWK[k]+(total[k]>1?' '+n:'')} })} }
+    return {i,k,last,S:S||null,V:S?[S]:Array.from({length:nv},(_,v)=>swMake(cp,o,k,n,v,s.e,st,last,k==='chorus'&&nCh>1?n/nCh:1)),name:SWK[k]+(total[k]>1?' '+n:'')} })} }
 // удары в свет: бочка — PAR, малый — Wash, хэты — бегут по лучам, тарелка — короткая белая вспышка, сбивка — россыпь по PAR
 const swIn=(L,a,b)=>{ const o=[]; for(const e of L) if(e[0]>=a-.6&&e[0]<b-.03) o.push([Math.round(e[0]*1000)/1000,Math.round(e[1]*100)/100]); while(o.length>1&&o[1][0]<=a+.02) o.shift(); return o };
 const swThin=(L,gap)=>{ const o=[]; for(const e of L){ const p=o[o.length-1]; if(p&&e[0]-p[0]<gap){ if(e[1]>p[1]*1.35){ if(o.length<2||e[0]-o[o.length-2][0]>=gap) o[o.length-1]=e } } else o.push(e) } return o };
@@ -5182,8 +5224,10 @@ function swHits(an,o,k,i,a,b,ids,st){ const D=an.dr, set=o.dr||{k:1,s:1,h:1}, ou
   if(set.s&&!an.beatless&&k!=='outro'){ const bl=60/an.bpm*an.meter, F=swIn(D.snare,b-bl,b).filter(e=>e[0]>=b-bl); if(F.length>=5){ put(ids.par,F,.6*S,{g:5,dec:.12,up:.25,t1:b-bl}) } }
   return {fx:out,own} }
 const swCrash=(an,o,a,b,ids,first)=>{ if((o.power??1)===0||!an.dr) return null; let C=first?[[a,1]]:[]; if((o.dr||{c:1}).c!==0) C=C.concat(swIn(an.dr.crash,a,b).filter(e=>e[1]>.5&&e[0]>a+(first?1:-.05))); C=swThin(C,1.4); return C.length?{id:uid(),type:'hit',fixtures:ids,ev:C,g:1,dk:0,up:.45,dec:.45,col:SWWHITE,cw:(o.power??1)>1?.75:.55,speed:0,size:1,spread:0}:null };
+// смена картинки волной: слева направо, от центра к краям, с дальнего ряда к ближнему. Вспышка в начале припева — всегда у всех сразу
+function swWaves(kinds){ const L=[...kinds.par,...kinds.wash,...kinds.beam].map(f=>[f.id,headCfg(f)]).filter(x=>x[1]); if(L.length<4) return null; const mx=Math.max(...L.map(x=>Math.abs(x[1].x)))||1, zs=L.map(x=>x[1].z), z0=Math.min(...zs), dz=Math.max(...zs)-z0||1, W={lr:c=>.5-c.x/mx/2,rl:c=>.5+c.x/mx/2,co:c=>Math.abs(c.x)/mx,oc:c=>1-Math.abs(c.x)/mx,bf:c=>1-(c.z-z0)/dz}; return (k,sp)=>{ const d={}; for(const [id,c] of L) d[id]=Math.round(W[k](c)*sp*100)/100; return d } }
 function swBuild(an,o){ const P=swPlan(an,o), L=[], marks=[], kinds=qKinds(), pow=o.power??1, lyr=P.st==='l', acc=P.st==='a', mb=an.beatless?.6:60/an.bpm, ms=v=>Math.round(v*1000), gb=an.beats, tr=o.tr??1;
-  const face=o.who==='dance'?[0,.25]:o.who==='group'?[.45,.8]:[.35,.75]; const add=(a,b,n,q,fade)=>{ if(b-a<.09) return; L.push({id:uid(),start:ms(a),end:ms(b),name:n,values:q?q.values:{},fx:q?q.fx:[],fade:Math.round(fade*100)/100}) };
+  const face=o.who==='dance'?[0,.25]:o.who==='group'?[.45,.8]:[.35,.75]; const wv=swWaves(kinds), wr=swRnd(o.seed*41+3), wk=['lr','rl','co','oc','bf'].sort(()=>wr()-.5).slice(0,3); const add=(a,b,n,q,fade,wave)=>{ if(b-a<.09) return; L.push({id:uid(),start:ms(a),end:ms(b),name:n,values:q?q.values:{},fx:q?q.fx:[],fade:Math.round(fade*100)/100}); if(wave&&wv&&q&&(o.power??1)>0){ const sp=Math.min(wave,(b-a)*.4), B=L[L.length-1]; B.dl=wv(wk[Math.floor(wr()*wk.length)],sp); B.dm=Math.round(sp*100)/100 } };
   const look=(j,pal,a,b,gain,fc,h,mv)=>{ // темп берём прямо из долей этого куска — шаги не уезжают; h — часть песни, если нужны удары
     let bpm=an.bpm; if(!an.beatless){ const p=gb.filter(t=>t>=a-.05&&t<b+.05); if(p.length>4) bpm=60*(p.length-1)/(p[p.length-1]-p[0]) } else bpm=80; const q=qBuild(typeof j==='object'?swFit(j,qRoles(pal)||[]):j,{clean:1,pal,k:bpm/120*(pow===0?.5:1),t0:h&&h.t0!=null?h.t0:a,gain,kinds,face:fc,mv:(typeof j==='object'?j:QS[j]).mv?(mv||0):null}); if(!h) return q;
     const lit=L=>L.filter(f=>q.values[f.id]).map(f=>f.id), rows=qRow(kinds.par), ids={par:lit(kinds.par).sort((x,y)=>rows.get(x).i-rows.get(y).i||rows.get(x).r-rows.get(y).r),wash:lit(kinds.wash),beam:lit(kinds.beam),hm:typeof j==='object'?j.hm:0,cyc:typeof j==='object'?j.cyc:null,cols:(qRoles(pal)||[]).slice(0,2).map(c=>{ const q=qCol(c,1); delete q.dim; return q }),lite:(c=>{ if(!c) return null; const q=qCol(c,1); delete q.dim; return q })((qRoles(pal)||[])[4])}; ids.front=ids.par.filter(x=>!rows.get(x).r); ids.back=ids.par.filter(x=>rows.get(x).r); const H=swHits(an,o,h.k,h.i,a,b,ids,P.st);
@@ -5203,15 +5247,15 @@ function swBuild(an,o){ const P=swPlan(an,o), L=[], marks=[], kinds=qKinds(), po
     else { // смена картинки — ровно на сильную долю; внутри длинной части меняются только цвета, и мягко
       const step=(q.k==='chorus'?(lyr?8:4):q.k==='verse'?8:q.k==='solo'?4:8)*(mb<.4?2:1), B=an.bars.filter(t=>t>a+.05&&t<end-1), cuts=[a]; for(let i=step-1;i<B.length;i+=step) if(end-B[i]>step*.45*mb*an.meter) cuts.push(B[i]);
       cuts.forEach((c,i)=>{ const y=cuts[i+1]||end, RR=rot(R,i,q), one=Math.min(1,mb*(mb<.45?2:1)), fd=i?(q.k==='chorus'&&!lyr?one*.6:one*2):n===0?(s.e>.6?.3:2.2):q.k==='chorus'?(lyr?one:.08):q.k==='outro'?2:q.k==='break'?one*1.3:one*.8;
-        const f0=Math.min(q.k==='chorus'&&!i&&!lyr?.08*Math.max(1,tr):fd*tr,(y-c)*.8), G=g*(1+Math.min(.12,i*.05)), S=Vv(i), nm2=nm+' · '+S.n.replace(/^[^:]+: /,'')+(i?` (${i+1})`:'');
-        if(S.mv&&!an.beatless&&pow>0){ const m=(S.mb||4)*(mb<.4?2:1), bb=gb.filter(t=>t>=c-.05&&t<y-m*mb*.6), P0=[c]; for(let k=m;k<bb.length;k+=m) P0.push(bb[k]); P0.forEach((x,k)=>add(x,P0[k+1]||y,k?nm2+' · ход':nm2,look(S,RR,x,P0[k+1]||y,G,fc,Object.assign(hh(!i&&!k),{t0:c}),k),k?Math.min(.6,mb*.9):f0)) }
-        else add(c,y,nm2,look(S,RR,c,y,G,fc,hh(!i)),f0) }) }
+        const f0=Math.min(q.k==='chorus'&&!i&&!lyr?.08*Math.max(1,tr):fd*tr,(y-c)*.8), G=g*(1+Math.min(.12,i*.05)), wave=lyr?one*1.6:(q.k==='chorus'&&!i)||n===0&&!i?0:one*(i?.9:.7), S=Vv(i), nm2=nm+' · '+S.n.replace(/^[^:]+: /,'')+(i?` (${i+1})`:'');
+        if(S.mv&&!an.beatless&&pow>0){ const m=(S.mb||4)*(mb<.4?2:1), bb=gb.filter(t=>t>=c-.05&&t<y-m*mb*.6), P0=[c]; for(let k=m;k<bb.length;k+=m) P0.push(bb[k]); P0.forEach((x,k)=>add(x,P0[k+1]||y,k?nm2+' · ход':nm2,look(S,RR,x,P0[k+1]||y,G,fc,Object.assign(hh(!i&&!k),{t0:c}),k),k?Math.min(.6,mb*.9):f0,k?0:wave)) }
+        else add(c,y,nm2,look(S,RR,c,y,G,fc,hh(!i)),f0,wave) }) }
     if(end<b) add(end,b,'Темнота перед ударом',null,.05) });
   // паузы в музыке — темнота ровно на паузу
   let st=an.stops.filter(p=>p[1]-p[0]>=.3); if(st.length>6) st=st.filter(p=>p[1]-p[0]>=.7).slice(0,6); if(pow>0) for(const p of st) swCut(L,ms(p[0]),ms(p[1]),'Пауза в музыке',lyr?.3:.06);
   // последний удар и затухание
   const hit=an.endHit, D=an.dur, off=Math.max(hit+.35,Math.min(an.endLoud,D-.3)), lastE=Q[Q.length-1].e, strongEnd=(lastE>.35||(Q.length>1&&Q[Q.length-1].b-Q[Q.length-1].a<9&&Q[Q.length-2].e>.5))&&!lyr&&pow>0;
-  if(strongEnd&&hit<D-.3&&hit>D*.5){ const j=QS.findIndex(x=>/последний аккорд/.test(x.n)), h=ms(hit), z=ms(Math.min(D,Math.max(hit+.6,off))); swCut(L,h,z,'Последний аккорд',.03,look(j,palOf(P.secs[P.secs.length-1]),hit,D,1,[.4,.9])); swCut(L,z,ms(D),'Темнота',clamp(an.endSil-z/1000,.8,4)) } else swCut(L,ms(Math.min(off,D-.5)),ms(D),'Темнота',clamp(an.endSil-off,1.5,6));
+  if(strongEnd&&hit<D-.3&&hit>D*.5){ const j={gen:1,n:'Последний аккорд',hm:1,par:{c:'AB:row',d:1},wash:{c:'B',d:1,z:.75,a:'wide'},beam:{d:1,a:'fan',focus:.3},fr:[.8,.5,.2],fx:[]}, h=ms(hit), z=ms(Math.min(D,Math.max(hit+.6,off))); swCut(L,h,z,'Последний аккорд',.03,look(j,palOf(P.secs[P.secs.length-1]),hit,D,1,[.4,.9])); swCut(L,z,ms(D),'Темнота',clamp(an.endSil-z/1000,.8,4)) } else swCut(L,ms(Math.min(off,D-.5)),ms(D),'Темнота',clamp(an.endSil-off,1.5,6));
   L.sort((a,b)=>a.start-b.start); const G=L.filter(b=>b.end-b.start>=90); for(let i=0;i<G.length-1;i++) G[i].end=G[i+1].start; for(const b of G) for(const x of b.fx) if(x.type==='hit') x.ev=x.ev.filter((e,j)=>e[0]<b.end/1000&&(j+1>=x.ev.length||x.ev[j+1][0]>b.start/1000-.6));
   return {light:G,marks,plan:P} }
 function swCut(L,a,b,name,fade,q){ if(b-a<100) return; for(let i=L.length-1;i>=0;i--){ const x=L[i]; if(x.end<=a||x.start>=b) continue; if(x.start<a&&x.end>b){ const c=Object.assign({},x,{id:uid(),start:b,fade:Math.min(x.fade,.1)}); x.end=a; L.push(c) } else if(x.start<a) x.end=a; else if(x.end>b){ x.start=b; x.fade=Math.min(x.fade,.3) } else L.splice(i,1) } L.push({id:uid(),start:a,end:b,name,values:q?q.values:{},fx:q?q.fx:[],fade}) }
