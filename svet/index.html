@@ -409,7 +409,10 @@ details.panel summary{cursor:pointer}
 #v3Mon:hover{opacity:1}
 body.v3dark #v3Wrap{border-color:#000}body.v3dark #v3Hud{opacity:0}body.v3dark #v3Mon{opacity:.08}body.v3dark #v3Mon:hover{opacity:.9}
 body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opacity:1}
-.qg{font-size:12px;color:var(--muted,#999);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.06em}.qrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.qb{display:flex;align-items:center;gap:8px;text-align:left;min-height:46px;padding:6px 10px}.qb i{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid #0006}.qb.on{outline:2px solid var(--accent);background:var(--panel2)}
+.qg{font-size:12px;color:var(--muted,#999);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.06em}.qrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.qb{display:flex;align-items:center;gap:8px;text-align:left;min-height:46px;padding:6px 10px}.qb i{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid #0006}.qb.on{outline:2px solid var(--accent);background:var(--panel2)}.qbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.qbar input{flex:1;min-width:200px}.qtm{display:flex;gap:6px;align-items:center}.qtm b{min-width:32px;text-align:center}.qcats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.qcats button{min-height:34px;padding:4px 12px;border-radius:999px}.qcats button.on,.qown.on{background:var(--accent);color:var(--accent-ink)}
+.qpals{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}.qown{min-height:30px;padding:3px 10px;font-size:13px}.qsw{width:38px;min-height:30px;padding:0;border-radius:7px;border:1px solid #0008}.qsw.on{outline:2px solid var(--fg);outline-offset:1px}.qpals input[type=color]{width:38px;height:30px;padding:0;border:0;background:none;vertical-align:middle;margin-right:4px}
+.qgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;max-height:640px;overflow:auto;padding:2px}.qc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}.qc.on{outline:2px solid var(--accent)}.qm{border:0;border-radius:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex:1}.qm svg{display:block;width:100%;height:auto}.qm span{display:block;padding:7px 9px 5px;font-size:13px;line-height:1.3}.qv{display:flex;gap:5px;padding:0 8px 8px;align-items:center}.qv button{min-height:24px;height:24px;padding:0;flex:1;border-radius:6px;border:1px solid #0008}.qv button.on{outline:2px solid var(--fg)}.qv .qf{flex:none;width:28px;background:none;border:0;color:var(--muted);margin-left:auto}.qv .qf.on{color:var(--accent)}
+.swt{display:flex;flex-direction:column;gap:6px}.swr{display:grid;grid-template-columns:92px 150px minmax(180px,1fr) 170px 90px;gap:8px;align-items:center}.swr select,.swr button{min-height:36px;width:100%;min-width:0}.swe{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}.swe b{display:block;height:100%;background:var(--accent)}#swMsg i{display:block;height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:6px}#swBar{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}@media(max-width:900px){.swr{grid-template-columns:92px 1fr 1fr}.swe{display:none}}
 </style>
 
 <div id="emgBar" class="emgbar" hidden><span>Горит аварийный свет, включённый с планшета. Программа сейчас светом не управляет.</span><button id="emgOff" type="button">Вернуть свет программе</button></div>
@@ -443,7 +446,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.66</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.67</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -640,7 +643,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
       <div id="pals" class="stack" style="gap:6px"></div>
     </div>
   </div>
-  <div class="panel" style="margin-top:14px"><h2>★ Готовые сцены — просто нажмите</h2><div class="how" style="margin-bottom:8px">30 готовых картинок света для всего зала: нажали — свет плавно перешёл. Яркость всего — мастер наверху. Ваши фейдеры работают поверх.</div><div id="qBox"></div></div>
+  <div class="panel" style="margin-top:14px"><h2>★ Библиотека сцен — просто нажмите</h2><div class="how" style="margin-bottom:8px">Больше сотни готовых картинок света для всего зала: нажали — свет плавно перешёл. Цветные полоски под сценой — та же сцена в других цветах: приборы и движение те же, меняется только цвет. Яркость всего — мастер наверху, ваши фейдеры работают поверх.</div><div id="qBox"></div></div>
   <div class="panel" style="margin-top:14px">
     <h2>Фейдеры — ваши сцены</h2>
     <div class="how" style="margin-bottom:10px">«Записать» — сохраняет текущую настройку как новую сцену (кью) в этот фейдер. Поднимите фейдер — сцена появится. <b>GO</b> — следующая сцена, <b>◀</b> — предыдущая. «Чейз» — сцены переключаются сами по кругу. <b>Вспышка</b> — сцена горит, пока держите кнопку.</div>
@@ -762,6 +765,14 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
       <li>Клавиши: <b>[</b> и <b>]</b> — начало и конец выбранного блока по курсору, <b>S</b> — разрезать, <b>Delete</b> — удалить, <b>Ctrl/⌘+C / V</b> — копировать и вставить на курсор, <b>← →</b> — на секунду (с Shift — на 10). На спектакле: вкладка «Спектакль» → выберите монтаж → <b>«Старт»</b>.</li>
     </ol>
   </div>
+  <div class="panel" id="swPanel" style="margin-bottom:14px"><h2>✨ Свет по песне — программа напишет сама</h2>
+    <div class="how" style="margin-bottom:10px">Выберите песню (или видео). Программа найдёт темп, доли, куплеты и припевы, паузы и последний удар и разложит по ним сцены из библиотеки. Всё работает без интернета, четырёхминутная песня — несколько секунд. Потом можно поменять цвета, сцену на любой части или подвинуть блоки руками ниже.</div>
+    <div class="row" style="gap:10px;align-items:center"><button id="swPick" class="primary">Выбрать песню или видео…</button><input type="file" id="swFile" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.mov,.webm" multiple hidden>
+      <label>Стиль <select id="swStyle"><option value="auto">Подобрать самой</option><option value="l">Лирика, баллада</option><option value="p">Поп, эстрада</option><option value="r">Рок</option><option value="d">Танцевальная</option><option value="k">Детская, праздник</option><option value="t">Сказка, театр</option><option value="a">Световое шоу (акценты)</option></select></label>
+      <label>На сцене <select id="swWho"><option value="solo">солист</option><option value="group">группа, хор</option><option value="dance">танец</option></select></label>
+      <label>Эффекты <select id="swPow"><option value="0">спокойно</option><option value="1" selected>обычно</option><option value="2">ярко</option></select></label>
+      <label><input type="checkbox" id="swQ"> сразу в очередь концерта</label><label><input type="checkbox" id="swScr" checked> видео — на экран</label></div>
+    <div id="swMsg" hidden style="margin-top:10px"><span id="swTxt"></span><i><b id="swBar"></b></i></div><div id="swRes" hidden style="margin-top:14px"></div></div>
   <div class="panel ed-top">
     <select id="edPick" aria-label="Какой монтаж"></select>
     <button id="edNew" class="primary">+ Новый монтаж</button>
@@ -1214,7 +1225,13 @@ const FXT = {
   rainbow:{n:'Радуга',g:'col',speed:10,size:1,spread:.5},
   strobe:{n:'Стробоскоп',g:'int',speed:300,size:1,spread:0},
   nod:{n:'Кивок (вверх-вниз)',g:'pos',speed:20,size:.4,spread:1},
-  sway:{n:'Качание (влево-вправо)',g:'pos',speed:20,size:.4,spread:1}
+  sway:{n:'Качание (влево-вправо)',g:'pos',speed:20,size:.4,spread:1},
+  bump:{n:'Удар в долю',g:'int',speed:60,size:.7,spread:0},
+  alt:{n:'Через один',g:'int',speed:60,size:1,spread:1},
+  comet:{n:'Комета (бег с хвостом)',g:'int',speed:30,size:.9,spread:1},
+  spark:{n:'Искры (вразнобой)',g:'int',speed:90,size:.8,spread:0},
+  duo:{n:'Перелив двух цветов',g:'col',speed:10,size:1,spread:.5},
+  swap:{n:'Смена цвета рывком',g:'col',speed:40,size:1,spread:1}
 };
 const PB_COUNT = 20;
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
@@ -1365,9 +1382,11 @@ function cueBlend(pb,now){
     }
     out[id]=o;
   }
-  return {values:out,fx:t<.5?(prev.fx||[]):(cur.fx||[])};
+  return {values:out,fx:fxMix(prev.fx,cur.fx,t)};
 }
-let FXT_LAST=0; const FXPH=new WeakMap();
+let FXT_LAST=0, QT0=0; const FXPH=new WeakMap();
+// в.67: при плавном переходе эффекты старой сцены гаснут, а новой — нарастают, без скачка посередине
+const fxMix=(a,b,t)=>[...(a||[]).map(x=>Object.assign({},x,{size:x.size*(1-t),_o:x._o||x})),...(b||[]).map(x=>Object.assign({},x,{size:x.size*t,_o:x._o||x}))];
 function hsv(h){h=((h%1)+1)%1;const i=Math.floor(h*6),f=h*6-i,q=1-f;return [[1,f,0],[q,1,0],[0,1,f],[0,q,1],[f,0,1],[1,0,q]][i]}
 function compute(now){
   const sec=now/1000;
@@ -1402,7 +1421,7 @@ function compute(now){
   const dts=FXT_LAST?Math.min(.5,Math.max(0,sec-FXT_LAST)):0; FXT_LAST=sec;
   for(const [fx,sc,km,mt] of fxl){
     const ids=fx.fixtures.filter(id=>vals[id]), n=ids.length||1, s=fx.size*sc;
-    let ph; if(mt!=null){ ph=(mt-(fx.t0||0))*fx.speed/60 } else if(fx.id&&km!=null&&km!==1){ if(!FXPH.has(fx)) FXPH.set(fx,sec*fx.speed/60); ph=FXPH.get(fx)+dts*fx.speed*km/60; FXPH.set(fx,ph) } else { ph=sec*fx.speed/60; FXPH.delete(fx) }
+    let ph; if(mt!=null){ ph=(mt-(fx.t0||0))*fx.speed/60 } else if(fx.id&&km!=null&&km!==1){ const fk=fx._o||fx; if(!FXPH.has(fk)) FXPH.set(fk,sec*fx.speed/60); ph=FXPH.get(fk)+dts*fx.speed*km/60; FXPH.set(fk,ph) } else { ph=(fx.live?sec-QT0:sec)*fx.speed/60; FXPH.delete(fx) }
     ids.forEach((id,i)=>{
       const v=vals[id], p=ph+(i/n)*fx.spread, TAU=Math.PI*2;
       switch(fx.type){
@@ -1414,6 +1433,11 @@ function compute(now){
         case 'sway': if('pan' in v) v.pan+=s*.25*Math.sin(TAU*p); break;
         case 'rainbow': if('red' in v){const c=hsv(p); v.red+=(c[0]-v.red)*s; v.green+=(c[1]-v.green)*s; v.blue+=(c[2]-v.blue)*s} break;
         case 'strobe': {const on=(ph%1)<.5; v.dim*=on?1:1-Math.min(1,s); break}
+        case 'bump': v.dim*=1-Math.min(1,s)*(1-Math.exp(-3.2*(((p%1)+1)%1))); break;
+        case 'alt': {const on=((Math.floor(ph)+i)%2+2)%2===0; v.dim*=on?1:1-Math.min(1,s); break}
+        case 'comet': v.dim*=1-Math.min(1,s)*(1-Math.exp(-4*((((ph-(i/n)*fx.spread)%1)+1)%1))); break;
+        case 'spark': {const st=Math.floor(ph), h=Math.sin((i+1)*127.1+st*311.7)*43758.5453, r=h-Math.floor(h); v.dim*=1-Math.min(1,s)*(r>.62?1-Math.exp(-2.2*(((ph%1)+1)%1)):1); break}
+        case 'duo': case 'swap': if('red' in v){ const k=(fx.type==='duo'?.5-.5*Math.cos(TAU*p):((Math.floor(ph)+(fx.spread>=.5?i:0))%2+2)%2)*Math.min(1,s), c=fx.col||{red:1,green:1,blue:1}; for(const a of ['red','green','blue','white','amber','uv']) if(a in v) v[a]+=((c[a]||0)-v[a])*k } break;
       }
     });
   }
@@ -1991,32 +2015,235 @@ const QS=[
  {n:'Строб (бело, 2 вспышки в сек.)',g:'Движение',c:'repeating-linear-gradient(90deg,#fff 0 8px,#222 8px 16px)',f:0,par:{c:'white',d:1},fx:[{t:'strobe',on:'par',sp:120,sz:1,spr:0}]}
 ];
 const QPB={id:'__quick',name:'Готовые сцены',cues:[],mode:'list',bpm:60,fade:1}; let QCUR=-1;
-function qCol(name,d){ const c=QC[name]||QC.white; return {dim:d,red:c[0],green:c[1],blue:c[2],white:c[3]||0,amber:c[4]||0,uv:c[5]||0} }
+function qCol(name,d){ const c=Array.isArray(name)?name:(QC[name]||QC.white); return {dim:d,red:c[0],green:c[1],blue:c[2],white:c[3]||0,amber:c[4]||0,uv:c[5]||0} }
 function qNum(f){ const m=String(f.name).match(/(\d+)\s*$/); return m?+m[1]:0 }
-function qBuild(i){ const S=QS[i]; if(!S) return {name:'Темнота',fade:1.5,values:{},fx:[]};
-  let R={stageW:12,stageD:6}; try{ R=v3Data().room }catch(e){}
-  const kinds={par:[],fr:[],wash:[],beam:[]}; for(const f of show.fixtures){ let k='par'; try{ k=v3Kind(f) }catch(e){} (kinds[k==='fresnel'?'fr':k]||kinds.par).push(f) }
+// ===================== в.67: БИБЛИОТЕКА СЦЕН — 100+ картинок, у каждой несколько расцветок =====================
+// Сцена = куда светят приборы + что движется. Цвета записаны ролями A/B/C, а какие это цвета — решает палитра. Поэтому одну и ту же сцену можно перекрасить одним нажатием.
+Object.assign(QC,{yellow:[1,.8,0],lime:[.55,1,0],mint:[.1,1,.45],peach:[1,.42,.22,.1,.2],sky:[.2,.55,1,.1],rose:[1,.12,.35],lilac:[.6,.25,1],emerald:[0,.75,.22],aqua:[0,1,.7],fuchsia:[1,0,.85],dusk:[.35,.08,.6],candle:[1,.42,.06,.1,.8],steel:[.3,.45,.8,.2],wine:[.5,0,.1]});
+const QP=[ // [код, название, A, B, C]
+ ['sr','Синий + розовый','blue','magenta','lavender'],['yz','Жёлтый + зелёный','yellow','green','lime'],['bv','Бирюза + фиолет','aqua','violet','cyan'],['ra','Красный + янтарь','red','amber','gold'],
+ ['ice','Лёд: голубой + белый','sky','cold','ice'],['sun','Закат: оранж + малина','orange','magenta','amber'],['rb','Красный + синий','red','blue','magenta'],['vg','Фиолет + золото','violet','gold','lavender'],
+ ['gw','Золото + тёплый белый','gold','warm','amber'],['eg','Изумруд + золото','emerald','gold','mint'],['nt','Ночь: индиго + бирюза','indigo','cyan','royal'],['pp','Нежный: роза + персик','rose','peach','pink'],
+ ['rw','Красный + белый','red','cold','crimson'],['ny','Новый год: красный + зелёный','red','green','gold'],['lp','Кислотный: лайм + фуксия','lime','fuchsia','yellow'],['sea','Море: синий + бирюза','blue','cyan','ice'],
+ ['spr','Весна: мята + розовый','mint','pink','sky'],['aut','Осень: оранж + вино','orange','wine','gold'],['sp','Космос: индиго + фуксия','indigo','fuchsia','cyan'],['lil','Сирень','lilac','pink','lavender'],
+ ['fire','Огонь','red','orange','yellow'],['bw','Синий + золото','blue','gold','sky'],['tp','Бирюза + персик','aqua','peach','mint'],['uvg','Неон: УФ + зелёный','uv','lime','aqua'],
+ ['m1','Только синий','blue','royal','sky'],['m2','Только красный','red','crimson','wine'],['m3','Только фиолет','violet','lilac','dusk'],['m4','Только янтарь','amber','candle','gold'],['m5','Только белый','cold','white','warm']];
+const QPI={}; QP.forEach(p=>QPI[p[0]]=p);
+// куда смотрят головы: x −1…1 (право…лево сцены), z 0…1 — глубина сцены, минус — в зал
+const QW={wide:[[.6,.45],[.2,.45],[-.2,.45],[-.6,.45]],ctr:[[0,.4]],solo:[[0,.28]],front:[[.55,.2],[.18,.2],[-.18,.2],[-.55,.2]],back:[[.65,.85],[.22,.85],[-.22,.85],[-.65,.85]],cross:[[-.55,.45],[-.2,.45],[.2,.45],[.55,.45]],pair:[[.42,.35],[.42,.35],[-.42,.35],[-.42,.35]],
+ three:[[.6,.4],[0,.35],[0,.35],[-.6,.4]],line:[[.6,.1],[.2,.1],[-.2,.1],[-.6,.1]],left:[[.45,.35]],right:[[-.45,.35]],diag:[[.6,.15],[.2,.35],[-.2,.6],[-.6,.85]],sides:[[.85,.4],[.75,.6],[-.75,.6],[-.85,.4]],door:[[0,.88]],hall:[[.7,-1.6],[.25,-1.6],[-.25,-1.6],[-.7,-1.6]]};
+const QB={fan:[[.95,-2.6],[.32,-2.6],[-.32,-2.6],[-.95,-2.6]],para:[[.55,-3],[.18,-3],[-.18,-3],[-.55,-3]],x:[[-.9,-2.4],[-.3,-2.4],[.3,-2.4],[.9,-2.4]],tent:[[0,.4]],solo:[[0,.28]],floor:[[.7,.5],[.24,.5],[-.24,.5],[-.7,.5]],fx:[[-.6,.35],[-.2,.35],[.2,.35],[.6,.35]],gate:[[.75,.3],[.6,.3],[-.6,.3],[-.75,.3]],pt:[[0,-3]],back:[[.8,.92],[.28,.92],[-.28,.92],[-.8,.92]],diag:[[.9,-1.6],[.5,-2.2],[.1,-2.8],[-.3,-3.2]],pair:[[.42,.35],[.42,.35],[-.42,.35],[-.42,.35]]};
+// w — волна, b — удар в долю, d — перелив A⇄B, s — смена A/B рывком, k — искры, c — бег, a — через один, m — комета; скорость — при 120 ударах в минуту
+const F=(t,on,sp,sz,spr,x)=>Object.assign({t,on,sp,sz,spr:spr??1},x||{});
+const Lb=(n,g,p,f,e,k,o)=>QS.push(Object.assign({n,g,p:p.split(' '),f,e,k},o));
+let G_='Начало номера';
+Lb('Из темноты: один луч',G_,'ice pp vg',3,1,'i',{wash:{c:'B',d:.8,z:0,a:'solo',only:[1,2]},fr:[.12,.5,.8]});
+Lb('Силуэт: свет только сзади',G_,'sr yz sun',3,1,'i b',{par:{c:'A',d:.7,m:'back',ml:0},wash:{c:'AB',d:.7,z:.8,a:'back'}});
+Lb('Рассвет: горизонт загорается',G_,'sun bv spr',5,2,'i',{par:{c:'AB',d:.45,m:'back',ml:.12},wash:{c:'B',d:.75,z:1,a:'back'},fx:[F('duo','par',7.5,.6,.4)]});
+Lb('Туман и четыре луча вниз',G_,'nt ra eg',3,2,'i',{par:{c:'A',d:.18},wash:{c:'A',d:.4,z:.9,a:'back'},beam:{d:.8,a:'floor'}});
+Lb('Занавес света по краям',G_,'sea rw vg',2,2,'i',{par:{c:'A',d:.7,m:'out',ml:.08},wash:{c:'B',d:.6,z:.3,a:'sides'}});
+Lb('Ожидание: медленный пульс',G_,'sp fire uvg',3,2,'i p',{par:{c:'A',d:.5},wash:{c:'B',d:.35,z:.9,a:'back'},fx:[F('wave','par',15,.75,0)]});
+Lb('Звёзды загораются',G_,'nt gw lil',3,2,'i b',{par:{c:'AC',d:.8},wash:{c:'A',d:.3,z:1,a:'back'},fx:[F('spark','par',60,.92,0)]});
+Lb('Выход артистов: дорожка света',G_,'gw sr eg',1.5,3,'i',{par:{c:'A',d:.4},wash:{c:'B',d:1,z:.25,a:'diag'},fr:[.3,.4,.4]});
+G_='Лирика';
+Lb('Признание: тёплый центр',G_,'pp gw lil',3,1,'v b',{par:{c:'A',d:.2},wash:{c:'B',d:.7,z:.25,a:'solo'},fr:[.4,.2,.7]});
+Lb('Лунная дорожка',G_,'ice nt bv',3,1,'v b i',{par:{c:'A',d:.3,m:'back',ml:.06},wash:{c:'B',d:.8,z:.2,a:'door'},fr:[.22,1,.6]});
+Lb('Свечи',G_,'m4 ra pp',3,1,'v b',{par:{c:'A',d:.42},wash:{c:'B',d:.35,z:.8,a:'wide'},fr:[.3,0,.4],fx:[F('spark','par',90,.35,0)]});
+Lb('Мягкий перелив',G_,'sr tp sun',3,2,'v',{par:{c:'A',d:.55},wash:{c:'C',d:.6,z:.8,a:'wide'},fr:[.35,.5,.4],fx:[F('duo','par',7.5,.9,.5)]});
+Lb('Дыхание сцены',G_,'lil spr sea',3,2,'v i',{par:{c:'AB:row',d:.6},wash:{c:'C',d:.6,z:.6,a:'ctr'},fr:[.3,.5,.4],fx:[F('wave','par',7.5,.55,0),F('wave','wash',7.5,.3,0)]});
+Lb('Последний танец: два пятна',G_,'pp vg ice',3,2,'v s',{par:{c:'A',d:.25},wash:{c:'BC',d:.85,z:.3,a:'pair'},fr:[.2,.4,.5]});
+Lb('Письмо: половина сцены в тени',G_,'nt aut eg',3,1,'v b',{par:{c:'A',d:.5,m:'left',ml:.04},wash:{c:'B',d:.7,z:.3,a:'left'},fr:[.2,.4,.6]});
+Lb('Облака: волна по залу',G_,'ice pp lil',3,2,'v b',{par:{c:'AB:row',d:.6},wash:{c:'B',d:.5,z:1,a:'wide'},fr:[.3,.6,.4],fx:[F('wave','par',7.5,.6,1),F('sway','wash',7.5,.1,.5)]});
+Lb('Лирический припев: раскрытие',G_,'sr gw bv',2,3,'c',{par:{c:'AB:row',d:.85},wash:{c:'C',d:.9,z:.7,a:'wide'},beam:{d:.6,a:'floor'},fr:[.5,.5,.3],fx:[F('duo','wash',7.5,.6,.5)]});
+Lb('Лирический припев: шатёр лучей',G_,'vg ice pp',2,3,'c s',{par:{c:'A',d:.7},wash:{c:'B',d:.85,z:.5,a:'ctr'},beam:{d:.8,a:'tent'},fr:[.5,.5,.4]});
+Lb('Тишина: почти темно',G_,'nt m3 m4',3,0,'b o i',{par:{c:'A',d:.12,m:'back',ml:.03},wash:{c:'A',d:.3,z:.2,a:'solo'},fr:[.15,.5,.8]});
+G_='Куплет';
+Lb('Куплет: лицо и глубина',G_,'sr yz bv',1.5,2,'v',{par:{c:'A',d:.5,m:'back',ml:.2},wash:{c:'B',d:.6,z:.5,a:'ctr'},fr:[.45,.5,.4]});
+Lb('Куплет: цветные бока',G_,'rb tp vg',1.5,2,'v',{par:{c:'AB:half',d:.6,m:'out',ml:.12},wash:{c:'C',d:.55,z:.5,a:'ctr'},fr:[.45,.5,.4]});
+Lb('Куплет: тихий бит',G_,'nt fire lp',1,3,'v',{par:{c:'A',d:.55},wash:{c:'B',d:.6,z:.6,a:'wide'},fr:[.4,.6,.4],fx:[F('bump','par',60,.35,0)]});
+Lb('Куплет: шахматка',G_,'sr eg sun',1.5,3,'v',{par:{c:'AB',d:.6},wash:{c:'C',d:.6,z:.6,a:'wide'},fr:[.4,.5,.4]});
+Lb('Куплет: медленные головы',G_,'bv ra lil',1.5,3,'v',{par:{c:'A',d:.45},wash:{c:'B',d:.75,z:.35,a:'wide'},fr:[.4,.5,.4],fx:[F('sway','wash',15,.12,.5)]});
+Lb('Куплет: контровой ряд',G_,'sea sp aut',1.5,2,'v',{par:{c:'A',d:.65,m:'back',ml:.1},wash:{c:'B',d:.6,z:.6,a:'back'},fr:[.45,.5,.4]});
+Lb('Куплет: три пятна (трио)',G_,'vg sr spr',1.5,3,'v s',{par:{c:'A',d:.3},wash:{c:'B',d:.85,z:.2,a:'three'},fr:[.4,.5,.4]});
+Lb('Куплет: линия у рампы',G_,'rw bw tp',1.5,3,'v',{par:{c:'A',d:.4,m:'back',ml:.2},wash:{c:'B',d:.8,z:.35,a:'line'},fr:[.4,.5,.3]});
+Lb('Куплет: качающийся перелив',G_,'lil yz sea',1.5,3,'v',{par:{c:'A',d:.6},wash:{c:'C',d:.6,z:.6,a:'wide'},fr:[.4,.5,.4],fx:[F('duo','par',15,.8,1)]});
+G_='Нарастание';
+Lb('Нарастание: пульс ускоряется',G_,'sr fire uvg',1,3,'p',{par:{c:'A',d:.75},wash:{c:'B',d:.6,z:.6,a:'ctr'},fr:[.3,.5,.4],fx:[F('bump','par',120,.6,0)]});
+Lb('Нарастание: бег к центру',G_,'bv ra lp',1,4,'p',{par:{c:'B',d:.9},wash:{c:'A',d:.5,z:.4,a:'ctr'},fx:[F('comet','par',60,.85,1)]});
+Lb('Нарастание: лучи собираются',G_,'ice vg sp',1.5,3,'p',{par:{c:'A',d:.35},wash:{c:'B',d:.6,z:.2,a:'ctr'},beam:{d:.8,a:'tent'},fr:[.3,.5,.5],fx:[F('nod','beam',30,.06,.5)]});
+Lb('Нарастание: по одному',G_,'sun nt eg',1,3,'p',{par:{c:'AB',d:.9},wash:{c:'C',d:.4,z:.8,a:'wide'},fr:[.3,.5,.4],fx:[F('chase','par',120,.8,1)]});
+Lb('Нарастание: тревожный красный',G_,'m2 rb uvg',1,4,'p',{par:{c:'A',d:.8,m:'back',ml:.4},wash:{c:'B',d:.7,z:.3,a:'cross'},fx:[F('wave','par',60,.7,.5)]});
+G_='Припев';
+Lb('Припев: всё раскрылось',G_,'sr yz bv',.4,4,'c',{par:{c:'AB',d:.95},wash:{c:'C',d:.9,z:.8,a:'wide'},beam:{d:.9,a:'fan'},fr:[.55,.6,.3]});
+Lb('Припев: лучи веером плывут',G_,'vg sea sun',.5,4,'c',{par:{c:'A',d:.85},wash:{c:'B',d:.85,z:.7,a:'wide'},beam:{d:1,a:'fan'},fr:[.5,.6,.3],fx:[F('sway','beam',15,.12,.5)]});
+Lb('Припев: цвет меняется в такт',G_,'sr lp ra',.3,4,'c d',{par:{c:'A',d:.95},wash:{c:'B',d:.85,z:.8,a:'wide'},beam:{d:.8,a:'para'},fr:[.5,.6,.3],fx:[F('swap','par',30,1,1)]});
+Lb('Припев: качели',G_,'yz sr tp',.4,4,'c',{par:{c:'AB:half',d:.95},wash:{c:'C',d:.9,z:.5,a:'wide'},beam:{d:.8,a:'fan'},fr:[.5,.6,.3],fx:[F('sway','wash',30,.14,0),F('sway','beam',30,.1,0)]});
+Lb('Припев: два этажа цвета',G_,'rb eg sp',.4,4,'c',{par:{c:'AB:row',d:1},wash:{c:'C',d:.9,z:.9,a:'back'},beam:{d:.9,a:'x'},fr:[.5,.6,.3]});
+Lb('Припев: пульс в долю',G_,'sun nt lp',.3,4,'c d',{par:{c:'AB',d:1},wash:{c:'C',d:.9,z:.7,a:'wide'},beam:{d:.9,a:'para'},fr:[.5,.6,.3],fx:[F('bump','par',60,.45,0)]});
+Lb('Припев: волна через сцену',G_,'sea pp uvg',.4,4,'c',{par:{c:'AB:row',d:1},wash:{c:'C',d:.85,z:.7,a:'wide'},beam:{d:.8,a:'fan'},fr:[.5,.6,.3],fx:[F('wave','par',30,.6,1),F('wave','beam',30,.6,1)]});
+Lb('Припев: головы по кругу',G_,'lil fire bv',.4,4,'c d',{par:{c:'A',d:.9},wash:{c:'BC',d:.95,z:.4,a:'wide'},beam:{d:.8,a:'x'},fr:[.5,.6,.3],fx:[F('circle','wash',15,.14,.5)]});
+Lb('Припев: светлый и праздничный',G_,'gw spr bw',.5,4,'c',{par:{c:'AB',d:.95},wash:{c:'B',d:.95,z:.9,a:'wide'},beam:{d:.8,a:'fan'},fr:[.65,.6,.2],fx:[F('duo','par',15,.5,1)]});
+Lb('Припев: крест лучей с призмой',G_,'sp rw sr',.4,5,'c d',{par:{c:'A',d:.9},wash:{c:'B',d:.85,z:.6,a:'cross'},beam:{d:1,a:'x',prism:1,rot:.3},fr:[.45,.6,.3],fx:[F('sway','beam',15,.08,1)]});
+Lb('Последний припев: максимум',G_,'sr yz ra',.2,5,'c f',{par:{c:'AB',d:1},wash:{c:'C',d:1,z:.9,a:'wide'},beam:{d:1,a:'fan',prism:1,rot:.3},fr:[.7,.6,.2],fx:[F('swap','par',60,.8,1),F('circle','beam',15,.1,.5)]});
+G_='Рок';
+Lb('Рок: красная стена',G_,'m2 rb fire',.3,4,'v c',{st:'r',par:{c:'A',d:1},wash:{c:'B',d:.8,z:.7,a:'back'},beam:{d:.7,a:'back'},fr:[.3,.6,.4]});
+Lb('Рок: белые удары на цвете',G_,'rw ice bw',.1,5,'c d',{st:'r',par:{c:'A',d:1},wash:{c:'B',d:1,z:.6,a:'wide'},beam:{d:1,a:'para'},fr:[.35,.8,.3],fx:[F('bump','wash',60,.8,0)]});
+Lb('Рок: гитарное соло',G_,'ra sr nt',.5,4,'s',{st:'r',par:{c:'A',d:.4,m:'back',ml:.08},wash:{c:'B',d:1,z:.05,a:'left'},beam:{d:.9,a:'pair'},fx:[F('wave','par',30,.6,1)]});
+Lb('Рок: барабаны (задний план)',G_,'fire rb uvg',.3,4,'s p',{st:'r',par:{c:'A',d:.7,m:'back',ml:.15},wash:{c:'B',d:.9,z:.3,a:'door'},beam:{d:.8,a:'back'},fx:[F('alt','par',120,.8,1)]});
+Lb('Рок: через один, жёстко',G_,'rb lp rw',.1,5,'c d',{st:'r',par:{c:'AB',d:1},wash:{c:'C',d:.85,z:.6,a:'cross'},beam:{d:1,a:'fx'},fr:[.3,.8,.3],fx:[F('alt','par',120,.85,1)]});
+Lb('Рок: ворота из лучей',G_,'sun nt eg',.5,3,'v',{st:'r',par:{c:'A',d:.6,m:'back',ml:.2},wash:{c:'B',d:.5,z:.6,a:'ctr'},beam:{d:1,a:'gate'},fr:[.4,.6,.4]});
+Lb('Рок-баллада',G_,'vg sea aut',1.5,3,'v c',{st:'r',par:{c:'A',d:.6},wash:{c:'B',d:.7,z:.3,a:'three'},beam:{d:.7,a:'floor'},fr:[.4,.5,.4],fx:[F('wave','par',15,.4,.5)]});
+Lb('Рок: лучи режут зал',G_,'rw ra ice',.2,5,'c',{st:'r',par:{c:'A',d:1},wash:{c:'C',d:.9,z:.5,a:'back'},beam:{d:1,a:'diag'},fr:[.35,.8,.3],fx:[F('sway','beam',30,.15,0)]});
+G_='Танец';
+Lb('Танец: клубный бит',G_,'sr lp uvg',.2,4,'c d',{st:'d',par:{c:'AB',d:1},wash:{c:'C',d:.8,z:.3,a:'wide'},beam:{d:1,a:'fan'},fx:[F('alt','par',120,.9,1),F('circle','wash',30,.12,.5)]});
+Lb('Танец: свет сбоку, видно тело',G_,'ice pp vg',1,2,'v i',{st:'d',par:{c:'A',d:.75,m:'out',ml:.05},wash:{c:'B',d:.8,z:.5,a:'sides'}});
+Lb('Танец: четыре круга на полу',G_,'bv ra sr',.7,3,'v',{st:'d',par:{c:'A',d:.2},wash:{c:'BC',d:1,z:.12,a:'wide'},fr:[.15,.5,.4]});
+Lb('Танец: круги гуляют',G_,'yz sr sp',.7,3,'v c',{st:'d',par:{c:'A',d:.35},wash:{c:'BC',d:1,z:.12,a:'wide'},fr:[.15,.5,.4],fx:[F('circle','wash',15,.2,.5)]});
+Lb('Танец: диагональ',G_,'fire bw tp',.8,3,'v',{st:'d',par:{c:'A',d:.4,m:'left',ml:.15},wash:{c:'B',d:1,z:.3,a:'diag'},beam:{d:.6,a:'fx'}});
+Lb('Танец: переход цвета слева направо',G_,'sea sun lil',.6,3,'v p',{st:'d',par:{c:'A',d:.9},wash:{c:'C',d:.6,z:.8,a:'wide'},fr:[.15,.5,.3],fx:[F('duo','par',30,1,1)]});
+Lb('Танец: диско-шар',G_,'vg gw sr',.7,4,'c',{st:'d',par:{c:'AB',d:.7},wash:{c:'C',d:.6,z:.6,a:'wide'},beam:{d:1,a:'floor',prism:1,rot:.5},fx:[F('circle','beam',15,.2,.5),F('spark','par',120,.6,0)]});
+Lb('Танец: латино',G_,'sun ra spr',.4,4,'c v',{st:'d',par:{c:'AB',d:.95},wash:{c:'C',d:.9,z:.5,a:'wide'},fr:[.25,.2,.3],fx:[F('sway','wash',30,.15,1),F('swap','par',60,.7,1)]});
+Lb('Танец: хип-хоп',G_,'uvg rb lp',.1,4,'v c d',{st:'d',par:{c:'A',d:1,m:'back',ml:.25},wash:{c:'B',d:.9,z:.25,a:'front'},beam:{d:.8,a:'gate'},fx:[F('bump','par',60,.7,0)]});
+Lb('Танец: вальс',G_,'gw pp ice',2,2,'v c',{st:'d',par:{c:'A',d:.6},wash:{c:'B',d:.8,z:.7,a:'wide'},fr:[.35,.3,.3],fx:[F('circle','wash',7.5,.12,.25)]});
+Lb('Танец: удар и темнота',G_,'rw sp fire',0,5,'d',{st:'d',par:{c:'A',d:1},wash:{c:'B',d:1,z:.5,a:'wide'},beam:{d:1,a:'para'},fx:[F('bump','all',60,.95,0)]});
+Lb('Танец: народный, ярко и ровно',G_,'ny ra bw',1,4,'c v',{st:'dk',par:{c:'AB',d:.9},wash:{c:'C',d:.95,z:1,a:'wide'},fr:[.6,.3,.2]});
+G_='Детям';
+Lb('Детям: конфетти',G_,'lp spr yz',.6,4,'c',{st:'k',par:{c:'ABC',d:1},wash:{c:'CAB',d:.85,z:.6,a:'wide'},fr:[.6,.5,.2],fx:[F('spark','par',120,.5,0)]});
+Lb('Детям: карусель',G_,'spr sr ny',.7,3,'v c',{st:'k',par:{c:'ABC',d:.9},wash:{c:'BCA',d:.85,z:.4,a:'wide'},fr:[.5,.5,.2],fx:[F('circle','wash',15,.12,.25),F('duo','par',15,.8,1)]});
+Lb('Детям: солнышко',G_,'gw yz sun',1.5,3,'v i',{st:'k',par:{c:'AB:ctr',d:.9},wash:{c:'B',d:.9,z:1,a:'ctr'},fr:[.6,.2,.2]});
+Lb('Детям: мыльные пузыри',G_,'tp lil spr',1,2,'v b',{st:'k',par:{c:'AB',d:.6},wash:{c:'CB',d:.8,z:.2,a:'wide'},fr:[.45,.5,.2],fx:[F('wave','wash',15,.6,1),F('nod','wash',7.5,.1,.5)]});
+Lb('Детям: цирк',G_,'ra ny rb',.4,4,'c p',{st:'k',par:{c:'AB',d:1},wash:{c:'C',d:1,z:.25,a:'cross'},beam:{d:.8,a:'tent'},fr:[.5,.3,.3],fx:[F('chase','par',120,.5,1)]});
+Lb('Детям: паровозик огоньков',G_,'yz ny sr',.5,3,'v p',{st:'k',par:{c:'AB',d:1},wash:{c:'C',d:.7,z:.8,a:'wide'},fr:[.45,.5,.2],fx:[F('comet','par',30,.7,1)]});
+G_='Сказка и театр';
+Lb('Волшебный лес',G_,'eg nt lil',3,2,'v b',{st:'t',par:{c:'AB:row',d:.55},wash:{c:'C',d:.5,z:.4,a:'diag'},fr:[.25,.6,.4],fx:[F('wave','par',7.5,.4,1)]});
+Lb('Подземелье',G_,'m2 uvg nt',3,1,'b v',{st:'t',par:{c:'A',d:.25,m:'back',ml:.05},wash:{c:'B',d:.6,z:.1,a:'pair'},beam:{d:.35,a:'gate'}});
+Lb('Королевский зал',G_,'vg gw bw',2,3,'v c',{st:'t',par:{c:'AB:ctr',d:.75},wash:{c:'B',d:.85,z:.7,a:'wide'},beam:{d:.5,a:'gate'},fr:[.55,.3,.3]});
+Lb('Зимняя сказка',G_,'ice sea lil',3,2,'v i',{st:'t',par:{c:'AB',d:.65},wash:{c:'C',d:.65,z:.8,a:'wide'},fr:[.4,1,.3],fx:[F('spark','par',60,.4,0)]});
+Lb('Превращение',G_,'sp eg ra',.5,4,'p d',{st:'t',par:{c:'A',d:.9},wash:{c:'B',d:1,z:.2,a:'solo'},beam:{d:.9,a:'solo',prism:1,rot:.6},fx:[F('duo','par',60,1,.5),F('spark','par',120,.5,0)]});
+Lb('Злодей',G_,'uvg m2 rb',1,3,'s v',{st:'t',par:{c:'A',d:.5,m:'front',ml:.15},wash:{c:'B',d:.8,z:.1,a:'solo'},fx:[F('wave','par',30,.5,.3)]});
+Lb('Двое по краям (диалог)',G_,'gw sr ice',2,2,'v',{st:'t',par:{c:'A',d:.15},wash:{c:'BC',d:.9,z:.2,a:'pair'},fr:[.3,.4,.5]});
+Lb('Герой слева',G_,'gw ice pp',2,2,'s v',{st:'t',par:{c:'A',d:.12},wash:{c:'B',d:.95,z:.15,a:'left'}});
+Lb('Герой справа',G_,'gw ice pp',2,2,'s v',{st:'t',par:{c:'A',d:.12},wash:{c:'B',d:.95,z:.15,a:'right'}});
+Lb('Сон',G_,'lil bv nt',4,1,'b v',{st:'t',par:{c:'AB:row',d:.4},wash:{c:'C',d:.5,z:1,a:'back'},fr:[.15,.6,.3],fx:[F('duo','par',5,1,.7),F('sway','wash',5,.12,.5)]});
+G_='Природа';
+Lb('Гроза',G_,'nt ice m3',.5,4,'p s',{st:'t',par:{c:'A',d:.4},wash:{c:'A',d:.3,z:1,a:'back'},beam:{d:.9,a:'fx'},fx:[F('spark','beam',60,1,0)]});
+Lb('Дождь',G_,'ice nt sea',2,2,'v b',{st:'t',par:{c:'A',d:.6},wash:{c:'C',d:.4,z:.9,a:'wide'},fr:[.25,1,.4],fx:[F('comet','par',60,.6,1)]});
+Lb('Костёр',G_,'fire m4 aut',1.5,2,'v b',{st:'t',par:{c:'AB',d:.6,m:'in',ml:.2},wash:{c:'C',d:.6,z:.5,a:'ctr'},fx:[F('spark','par',180,.45,0),F('wave','wash',30,.25,.7)]});
+Lb('Северное сияние',G_,'bv yz sp',4,3,'v b i',{par:{c:'A',d:.75},wash:{c:'B',d:.6,z:1,a:'back'},beam:{d:.35,a:'fan'},fx:[F('duo','par',7.5,1,1),F('wave','par',5,.5,.6),F('sway','beam',5,.2,.6)]});
+Lb('Солнечное утро',G_,'gw spr yz',3,3,'v i',{st:'tk',par:{c:'AB:row',d:.7},wash:{c:'B',d:.9,z:1,a:'diag'},fr:[.5,.2,.2]});
+Lb('Подводный мир',G_,'sea bv eg',3,2,'v b',{st:'t',par:{c:'AB',d:.6},wash:{c:'C',d:.7,z:.6,a:'wide'},fx:[F('duo','par',7.5,.8,1),F('eight','wash',7.5,.15,.5)]});
+G_='Лучи';
+Lb('Лучи параллельно в зал',G_,'sr sun ice',.7,3,'c s',{par:{c:'A',d:.5},wash:{c:'B',d:.5,z:.9,a:'back'},beam:{d:1,a:'para'}});
+Lb('Лучи в одну точку',G_,'nt ra vg',1,3,'p s',{par:{c:'A',d:.3},wash:{c:'B',d:.6,z:.05,a:'solo'},beam:{d:1,a:'solo'}});
+Lb('Лучи: медленный веер',G_,'sea lil fire',1.5,3,'s b',{par:{c:'A',d:.4},wash:{c:'B',d:.4,z:.9,a:'back'},beam:{d:.9,a:'fan'},fx:[F('sway','beam',7.5,.2,.5)]});
+Lb('Лучи: волна вверх-вниз',G_,'bv sp yz',.7,4,'c s',{par:{c:'A',d:.7},wash:{c:'B',d:.6,z:.8,a:'back'},beam:{d:1,a:'para'},fx:[F('nod','beam',30,.12,1)]});
+Lb('Лучи: звезда с призмой',G_,'sp gw sr',1,4,'s c',{par:{c:'A',d:.45},wash:{c:'B',d:.6,z:.6,a:'ctr'},beam:{d:1,a:'tent',prism:1,rot:.35}});
+G_='Акценты';   // приём из видео светового шоу: работает одна группа приборов, остальное — тёмное или ровный фон
+Lb('Акцент: только лучи вниз',G_,'sea vg rw',.05,3,'a',{st:'a',par:{c:'A',d:.35,m:'back',ml:.1},beam:{d:1,a:'floor'}});
+Lb('Акцент: завеса с боков',G_,'m3 sea ra',.05,3,'a',{st:'a',wash:{c:'A',d:1,z:.5,a:'sides'},par:{c:'A',d:.5,m:'out',ml:0}});
+Lb('Акцент: лучи поднимаются в зал',G_,'bw sr eg',.05,4,'a',{st:'a',par:{c:'B',d:.35,m:'front',ml:0},beam:{d:1,a:'para'},fx:[F('nod','beam',15,.14,0)]});
+Lb('Акцент: фон стоит, белые вспышки парами',G_,'m1 m3 m2',.05,4,'a',{st:'a',par:{c:'A',d:.8,m:'back',ml:.25},wash:{c:'cold',d:1,z:.6,a:'wide'},fx:[F('chase','wash',120,1,1)]});
+Lb('Акцент: головы крест-накрест на фоне',G_,'bw sp yz',.05,4,'a',{st:'a',par:{c:'A',d:.7},wash:{c:'BC',d:1,z:.1,a:'cross'},fx:[F('alt','wash',60,.9,1)]});
+Lb('Акцент: холодный белый веер',G_,'m5 ice rw',.02,4,'a',{st:'a',beam:{d:1,a:'fan'},wash:{c:'cold',d:.6,z:.15,a:'back'}});
+Lb('Акцент: одна группа мигает в долю',G_,'ice bv lp',.02,4,'a',{st:'a',wash:{c:'A',d:1,z:.7,a:'line'},fx:[F('bump','wash',120,.95,0)]});
+Lb('Акцент: лучи метут по залу',G_,'bw nt lil',.05,4,'a',{st:'a',par:{c:'A',d:.75,m:'back',ml:.3},wash:{c:'B',d:.8,z:.3,a:'diag'},beam:{d:1,a:'x'},fx:[F('sway','beam',30,.22,.5)]});
+Lb('Акцент-финал: другой цвет, всё сразу',G_,'rw sun gw',0,5,'a',{st:'a',par:{c:'A',d:1},wash:{c:'B',d:1,z:.4,a:'line'},beam:{d:1,a:'para'}});
+G_='Ведущий и награждение';
+Lb('Ведущий: ярко, фон цветной',G_,'bw sr eg',1.5,2,'h',{par:{c:'A',d:.45,m:'back',ml:.15},wash:{c:'warm',d:.75,z:.35,a:'solo',only:[1,2]},fr:[.75,.4,.5]});
+Lb('Ведущие вдвоём',G_,'gw sea vg',1.5,2,'h',{par:{c:'A',d:.35},wash:{c:'warm',d:.8,z:.4,a:'front'},fr:[.75,.4,.3]});
+Lb('Интрига: кто победит?',G_,'nt m2 sp',1,3,'h p',{par:{c:'A',d:.6},wash:{c:'B',d:.7,z:.1,a:'cross'},beam:{d:.8,a:'fx'},fr:[.35,.6,.4],fx:[F('bump','par',60,.7,0),F('sway','wash',30,.2,.5)]});
+Lb('Победитель! Золото',G_,'gw bw ra',.2,5,'h f',{par:{c:'AB',d:1},wash:{c:'B',d:1,z:.7,a:'wide'},beam:{d:1,a:'fan',prism:1,rot:.3},fr:[.8,.4,.2],fx:[F('spark','par',120,.4,0),F('sway','beam',30,.12,.5)]});
+Lb('Общее фото',G_,'m5 gw ice',1.5,4,'h',{par:{c:'B',d:.7},wash:{c:'warm',d:.8,z:1,a:'front'},fr:[1,.6,.1]});
+G_='Финал';
+Lb('Финал: последний аккорд',G_,'sr ra yz',0,5,'f',{par:{c:'AB',d:1},wash:{c:'white',d:1,z:.8,a:'wide'},beam:{d:1,a:'fan'},fr:[.8,.6,.2]});
+Lb('Поклон',G_,'gw sr bw',1,4,'f h',{par:{c:'A',d:.75},wash:{c:'warm',d:1,z:.9,a:'line'},beam:{d:.5,a:'fan'},fr:[.95,.5,.1]});
+Lb('Затухание: один свет остался',G_,'ice pp vg',4,1,'o',{par:{c:'A',d:.08},wash:{c:'B',d:.6,z:.05,a:'solo',only:[1,2]}});
+Lb('Затухание: цвет уходит назад',G_,'sr sun nt',4,1,'o',{par:{c:'A',d:.4,m:'back',ml:0},wash:{c:'B',d:.45,z:.9,a:'back'}});
+// расцветки для первых 30 сцен
+{ const X={'Цвет':'sr yz','Сочетания':'bv sun','Лучи':'sr yz','Движение':'sr yz'}; for(let i=0;i<30;i++){ const q=QS[i]; if(X[q.g]&&!/Строб|Дискотека/.test(q.n)) q.p=['own'].concat(X[q.g].split(' ')) } }
+const QST={v:0,pal:'',tempo:120,cat:'',find:'',my:null,fav:[]}; try{ Object.assign(QST,JSON.parse(localStorage.getItem(KEY+'-qst')||'{}')) }catch(e){} const qSave=()=>{ try{ localStorage.setItem(KEY+'-qst',JSON.stringify(QST)) }catch(e){} };
+function qRoles(pal){ if(Array.isArray(pal)) return pal; if(pal==='my'&&QST.my) return QST.my; const p=QPI[pal]; return p?[p[2],p[3],p[4]]:null }
+function qPalOf(S,v){ if(!S||!S.p) return null; if(QST.pal&&v==null) return QST.pal; return S.p[v||0]||S.p[0] }
+const qRGB=c=>{ const a=Array.isArray(c)?c:(QC[c]||QC.white); const w=(a[3]||0)*.8, am=(a[4]||0)*.5, u=(a[5]||0)*.5; return [Math.min(1,a[0]+w+am+u*.35),Math.min(1,a[1]+w+am*.55),Math.min(1,a[2]+w+u)] };
+const qHex=c=>rgbHex(...qRGB(c));
+// цвета сцены: A,B,C по палитре; у старых сцен цвета по порядку становятся ролями
+function qSpec(S,pal){ const R=qRoles(pal), out={par:null,wash:null}; const legacy=S.p&&S.p[0]==='own', role={A:0,B:1,C:2};
+  const pick=(c,i)=>{ if(role[c]!=null) return (R||['blue','magenta','lavender'])[role[c]]; return c };
+  if(S.par){ let c=S.par.c, pat='alt', L; if(Array.isArray(c)) L=c; else if(/^[ABC]+(:\w+)?$/.test(c)){ const [q,p]=c.split(':'); L=[...q]; pat=p||'alt' } else L=[c]; if(legacy&&R) L=L.map((_,i)=>R[i]); out.par={L:L.map(pick),pat} }
+  if(S.wash){ let c=S.wash.c, L=/^[ABC]+$/.test(c)?[...c]:[c]; if(legacy&&R) L=[R[Array.isArray(S.par&&S.par.c)?2:1]]; out.wash=L.map(pick) }
+  out.B=R?R[1]:null; return out }
+// ---------- сборка сцены: картинка → значения приборов
+const qRow=(list)=>{ // PAR: ряд (0 — ближний к залу, 1 — дальний) и место в ряду слева направо
+  const z=f=>{ const c=headCfg(f); return c?c.z:null }, zs=list.map(z), ok=zs.every(v=>v!=null), lo=Math.min(...zs), hi=Math.max(...zs), mid=(lo+hi)/2, two=ok&&hi-lo>.8; const R=[[],[]];
+  list.forEach((f,i)=>R[two?(zs[i]>mid?1:0):(i<Math.ceil(list.length/2)?0:1)].push(f)); const o=new Map(); R.forEach((L,r)=>{ if(ok) L.sort((a,b)=>headCfg(b).x-headCfg(a).x); L.forEach((f,i)=>o.set(f.id,{r,i,n:L.length})) }); return o };
+function qCell(P,sp,r,i,n){ // цвет и яркость одного PAR
+  const L=sp.par.L, u=n>1?i/(n-1)*2-1:0, k=sp.par.pat; const c=k==='row'?L[r%L.length]:k==='half'?L[u<=0?0:L.length-1]:k==='ctr'?L[Math.abs(u)<.55?0:L.length-1]:L[(i+(L.length===2?r:r*5))%L.length];
+  const m=P.m||'all', on=m==='all'||(m==='front'&&!r)||(m==='back'&&r)||(m==='out'&&Math.abs(u)>.6)||(m==='in'&&Math.abs(u)<.6)||(m==='left'&&u<0)||(m==='right'&&u>0); return {c,d:on?P.d:(P.ml||0)} }
+const qAims=(w,T)=>w.aim||T[w.a]||[[0,.4]], qEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const QFLASH={bump:150,strobe:150,alt:150,swap:120};   // не чаще 2,5 вспышек в секунду — безопасно для чувствительных к мерцанию
+function qFxSpeed(t,sp,k){ let s=sp*k; const m=QFLASH[t]; if(m) while(s>m) s/=2; return Math.max(1,s) }
+function qKinds(){ const kinds={par:[],fr:[],wash:[],beam:[]}; for(const f of show.fixtures){ let k='par'; try{ k=v3Kind(f) }catch(e){} (kinds[k==='fresnel'?'fr':k]||kinds.par).push(f) }
   const byX=a=>a.slice().sort((p,q)=>{ let a1=0,b1=0; try{ a1=headCfg(p).x; b1=headCfg(q).x }catch(e){} return (b1-a1)||(qNum(p)-qNum(q)) });
-  kinds.wash=byX(kinds.wash); kinds.beam=byX(kinds.beam); kinds.fr=byX(kinds.fr); kinds.par.sort((a,b)=>qNum(a)-qNum(b));
-  const values={}, has=(f,k)=>attrsOf(f).some(a=>a.k===k), put=(f,o)=>{ const v={}; for(const k in o){ if(k[0]==='#'){ Object.assign(v,t81Vals(f,{[k]:o[k]})); continue } if(has(f,k)) v[k]=o[k] } values[f.id]=Object.assign(values[f.id]||{},v) };
+  kinds.wash=byX(kinds.wash); kinds.beam=byX(kinds.beam); kinds.fr=byX(kinds.fr); kinds.par.sort((a,b)=>qNum(a)-qNum(b)); return kinds }
+function qBuild(i,o){ o=o||{}; const S=typeof i==='object'?i:QS[i]; if(!S) return {name:'Темнота',fade:1.5,values:{},fx:[]};
+  let R={stageW:12,stageD:6}; try{ R=v3Data().room }catch(e){}
+  const kinds=o.kinds||qKinds(), sp=qSpec(S,o.pal), g=o.gain??1, roles=qRoles(o.pal);
+  const values={}, has=(f,k)=>attrsOf(f).some(a=>a.k===k), put=(f,o)=>{ const v={}; for(const k in o){ if(k[0]==='#'){ Object.assign(v,t81Vals(f,{[k]:o[k]})); continue } if(has(f,k)) v[k]=Math.round(o[k]*1000)/1000 } values[f.id]=Object.assign(values[f.id]||{},v) };
   const pt=a=>({x:a[0]*R.stageW/2*.8, z:a[1]<0?a[1]*5:a[1]*R.stageD});
   const aimF=(f,a)=>{ try{ const c=headCfg(f); const r=headAimC(c,pt(a),{pan:.5,tilt:.5},R); if(r) return {pan:r.pan,tilt:r.tilt} }catch(e){} return {} };
-  if(S.par) kinds.par.forEach((f,j)=>{ const c=Array.isArray(S.par.c)?S.par.c[j%S.par.c.length]:S.par.c; put(f,qCol(c,S.par.d)) });
-  if(S.fr) kinds.fr.forEach((f,j)=>{ if(S.fr.only&&!S.fr.only.includes(j)) return; put(f,{dim:S.fr.d,'#cto':S.fr.cold,zoom:S.fr.z}) });
-  if(S.wash) kinds.wash.forEach((f,j)=>{ if(S.wash.only&&!S.wash.only.includes(j)) return; const a=S.wash.aim[j%S.wash.aim.length]; put(f,Object.assign(qCol(S.wash.c,S.wash.d),{zoom:S.wash.z},aimF(f,a))) });
-  if(S.beam) kinds.beam.forEach((f,j)=>{ if(S.beam.only&&!S.beam.only.includes(j)) return; const a=S.beam.aim[j%S.beam.aim.length]; put(f,Object.assign({dim:S.beam.d,focus:S.beam.focus??.5,'#prism2':S.beam.prism?1:0,'#prism2rot':S.beam.prism?(S.beam.rot||.4):0},aimF(f,a))) });
-  const fx=(S.fx||[]).map(x=>{ const ids=(kinds[x.on]||[]).map(f=>f.id); return ids.length?{id:uid(),type:x.t,fixtures:ids,speed:Math.min(x.sp,x.t==='strobe'?150:999),size:x.sz,spread:x.spr}:null }).filter(Boolean);
+  const base={};
+  if(S.par){ const rows=qRow(kinds.par); kinds.par.forEach((f,j)=>{ const q=rows.get(f.id), old=Array.isArray(S.par.c)||!/^[ABC]+(:\w+)?$/.test(S.par.c); const c=old?{c:sp.par.L[j%sp.par.L.length],d:S.par.d}:qCell(S.par,sp,q.r,q.i,q.n); base[f.id]=c.c; put(f,qCol(c.c,c.d*g)) }) }
+  const fr=Array.isArray(S.fr)?{d:S.fr[0],cold:S.fr[1],z:S.fr[2]}:S.fr;
+  if(fr||o.face) kinds.fr.forEach((f,j)=>{ if(fr&&fr.only&&!fr.only.includes(j)) return; const q=fr||{d:0,cold:.5,z:.35}; let d=q.d; if(o.face) d=Math.min(1,Math.max(o.face[0],Math.min(o.face[1],d))); put(f,{dim:d,'#cto':q.cold,zoom:q.z}) });
+  if(S.wash){ const A=qAims(S.wash,QW); kinds.wash.forEach((f,j)=>{ if(S.wash.only&&!S.wash.only.includes(j)) return; const c=sp.wash[j%sp.wash.length]; base[f.id]=c; put(f,Object.assign(qCol(c,S.wash.d*g),{zoom:S.wash.z},aimF(f,A[j%A.length]))) }) }
+  if(S.beam){ const A=qAims(S.beam,QB); kinds.beam.forEach((f,j)=>{ if(S.beam.only&&!S.beam.only.includes(j)) return; put(f,Object.assign({dim:S.beam.d*Math.min(1,g*1.05),focus:S.beam.focus??.3,'#prism2':S.beam.prism?1:0,'#prism2rot':S.beam.prism?(S.beam.rot||.4):0},aimF(f,A[j%A.length]))) }) }
+  const k=o.k??1, fx=[]; for(const x of S.fx||[]){ let ids=(x.on==='all'?[...kinds.par,...kinds.wash,...kinds.beam]:kinds[x.on]||[]).filter(f=>values[f.id]); if(!ids.length) continue;
+    if(x.on==='par'){ const rows=qRow(kinds.par); ids.sort((a,b)=>{ const p=rows.get(a.id), q=rows.get(b.id); return p.i-q.i||p.r-q.r }) } ids=ids.map(f=>f.id);
+    const mk=(ids,extra)=>fx.push(Object.assign({id:uid(),type:x.t,fixtures:ids,speed:qFxSpeed(x.t,x.sp,k),size:x.sz,spread:x.spr},o.t0!=null?{t0:o.t0}:{live:1},extra||{}));
+    if(x.t==='duo'||x.t==='swap'){ const B=roles||['blue','magenta','lavender'], groups=[]; for(const id of ids){ let q=groups.find(q=>qEq(q.c,base[id])); if(!q) groups.push(q={c:base[id],ids:[]}); q.ids.push(id) }
+      for(const q of groups){ const to=groups.length>1?groups[(groups.indexOf(q)+1)%groups.length].c:(qEq(q.c,B[1])?B[0]:B[1]); const c=qCol(to,1); delete c.dim; mk(q.ids,{col:c,spread:x.t==='swap'?(groups.length>1?0:1):x.spr}) } }
+    else mk(ids) }
   return {name:S.n,fade:S.f,values,fx} }
-function qGo(i){ const now=performance.now(), r=rt(QPB); const snap=QCUR>=0?cueBlend(QPB,now):null;
-  QPB.cues=[snap?{name:'',fade:0,values:JSON.parse(JSON.stringify(snap.values)),fx:snap.fx}:{name:'',fade:0,values:{},fx:[]}, qBuild(i)];
-  r.prev=snap?{values:QPB.cues[0].values,fx:snap.fx}:null; r.cur=1; r.fs=now; r.fd=(i<0?1.5:QS[i].f)*1000; r.level=1; r.ts=now; r.flash=false;
-  if(blackout&&i>=0) $('#bo').click(); QCUR=i; qRender(); if(i<0) setTimeout(()=>{ if(QCUR<0){ r.level=0; QPB.cues=[] } },1700) }
-function qRender(){ const el=$('#qBox'); if(!el) return;
-  if(!el.dataset.built){ el.dataset.built=1; let h='', g='';
-    QS.forEach((q,i)=>{ if(q.g!==g){ if(g) h+='</div>'; g=q.g; h+=`<div class="qg">${esc(g)}</div><div class="qrow">` } h+=`<button class="qb" data-q="${i}"><i style="background:${q.c}"></i><span>${esc(q.n)}</span></button>` });
-    el.innerHTML=h+'</div><div class="row" style="margin-top:8px;gap:8px"><button id="qOff">Погасить готовую сцену</button></div>';
-    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>qGo(+b.dataset.q)); $('#qOff').onclick=()=>qGo(-1) }
-  el.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',+b.dataset.q===QCUR)) }
+// ---------- включить сцену сейчас
+let QCURP=null; const qK=()=>(QST.tempo||120)/120;
+function qGo(i,v,pal){ const now=performance.now(), r=rt(QPB), S=QS[i]; const snap=QCUR>=0?cueBlend(QPB,now):null; const p=S?(pal!==undefined?pal:qPalOf(S,v)):null, same=i===QCUR;
+  QPB.cues=[snap?{name:'',fade:0,values:JSON.parse(JSON.stringify(snap.values)),fx:snap.fx}:{name:'',fade:0,values:{},fx:[]}, qBuild(i,{pal:p==='own'?null:p,k:qK()})];
+  r.prev=snap?{values:QPB.cues[0].values,fx:snap.fx}:null; r.cur=1; r.fs=now; r.fd=(i<0?1.5:same?.6:S.f)*1000; r.level=1; r.ts=now; r.flash=false;
+  if(blackout&&i>=0) $('#bo').click(); QCUR=i; QCURP=p; qRender(); if(i<0) setTimeout(()=>{ if(QCUR<0){ r.level=0; QPB.cues=[] } },1700) }
+function qSetPal(p){ QST.pal=p; qSave(); if(QCUR>=0&&QS[QCUR].p) qGo(QCUR,p?undefined:0); qRender() }
+function qSetTempo(b){ QST.tempo=Math.round(clamp(b,40,200)); qSave(); if(QCUR>=0&&(QS[QCUR].fx||[]).length) qGo(QCUR,undefined,QCURP); qRender() }
+const QTAP=[]; function qTap(){ const n=performance.now(); if(QTAP.length&&n-QTAP[QTAP.length-1]>2000) QTAP.length=0; QTAP.push(n); if(QTAP.length>8) QTAP.shift(); QT0=n/1000; if(QTAP.length>=3) qSetTempo(60000*(QTAP.length-1)/(n-QTAP[0])) }
+function qFav(i){ const n=QS[i].n, k=QST.fav.indexOf(n); if(k>=0) QST.fav.splice(k,1); else QST.fav.push(n); qSave(); qRender(true) }
+// ---------- маленькая картинка сцены: видно, какие приборы и куда светят
+function qPic(S,pal){ const sp=qSpec(S,pal), hx=c=>typeof c==='string'&&c[0]==='#'?c:qHex(c); let s='<rect width="80" height="46" fill="#0a0b0f"/><path d="M8 46 20 27H60L72 46Z" fill="#17181e"/>';
+  const X=x=>+(40-x*30).toFixed(1), old=S.par&&(Array.isArray(S.par.c)||!/^[ABC]+(:\w+)?$/.test(S.par.c));
+  if(S.par) for(const r of [1,0]) for(let i=0;i<5;i++){ const c=old?{c:sp.par.L[(i+r*5)%sp.par.L.length],d:S.par.d}:qCell(S.par,sp,r,i,5); if(c.d<.03) continue; const x=10+i*15; s+=r?`<path d="M${x-1} 7h2l4 23h-10z" fill="${hx(c.c)}" opacity="${(.12+.6*c.d).toFixed(2)}"/><circle cx="${x}" cy="7" r="2" fill="${hx(c.c)}" opacity="${(.3+.7*c.d).toFixed(2)}"/>`:`<ellipse cx="${x}" cy="41" rx="8" ry="3.4" fill="${hx(c.c)}" opacity="${(.1+.6*c.d).toFixed(2)}"/><circle cx="${x}" cy="3" r="2" fill="${hx(c.c)}" opacity="${(.3+.7*c.d).toFixed(2)}"/>` }
+  const fr=Array.isArray(S.fr)?S.fr[0]:S.fr?S.fr.d:0; if(fr) s+=`<ellipse cx="40" cy="37" rx="22" ry="5" fill="#ffe2b8" opacity="${(fr*.45).toFixed(2)}"/>`;
+  const head=(W,T,hxs,wd,wash)=>{ const A=qAims(W,T); [0,1,2,3].forEach(j=>{ if(W.only&&!W.only.includes(j)) return; const a=A[j%A.length], c=wash?hx(hxs[j%hxs.length]):'#fff', x0=wash?[13,33,47,67][j]:[21,30,50,59][j], hall=a[1]<0, y=hall?46:40-a[1]*13, x=X(a[0]*(hall?1.25:1)), w=wash?2+(W.z??.5)*8:hall?2.6:1;
+    s+=`<path d="M${x0-.5} 5h1L${(x+w).toFixed(1)} ${y.toFixed(1)}H${(x-w).toFixed(1)}Z" fill="${c}" opacity="${(wash?.16+.34*W.d:.35+.5*W.d).toFixed(2)}"/>`; if(wash&&!hall) s+=`<ellipse cx="${x}" cy="${y.toFixed(1)}" rx="${(w+1).toFixed(1)}" ry="${(w*.36+.6).toFixed(1)}" fill="${c}" opacity="${(.35+.6*W.d).toFixed(2)}"/>` }) };
+  if(S.wash) head(S.wash,QW,sp.wash,0,1); if(S.beam) head(S.beam,QB,null,0,0);
+  if((S.fx||[]).length) s+='<path d="M69 38q2.5-4 5 0t5 0" transform="translate(-3 3)" fill="none" stroke="#fff" stroke-width="1.4" opacity=".85"/>';
+  return `<svg viewBox="0 0 80 46" aria-hidden="true">${s}</svg>` }
+const qSw=p=>{ const R=p==='own'?null:qRoles(p); return R?`linear-gradient(90deg,${qHex(R[0])} 45%,${qHex(R[1])} 45% 80%,${qHex(R[2])} 80%)`:null };
+const qPName=p=>p==='own'?'как задумано':p==='my'?'мои цвета':(QPI[p]||[])[1]||'';
+function qMatch(q){ const t=QST.find.trim().toLowerCase(); if(t) return (q.n+' '+q.g).toLowerCase().includes(t); return !QST.cat||(QST.cat==='★'?QST.fav.includes(q.n):q.g===QST.cat) }
+const QGO=['Начало номера','Куплет','Нарастание','Припев','Лирика','Рок','Танец','Акценты','Детям','Сказка и театр','Природа','Лучи','Движение','Цвет','Сочетания','Ведущий и награждение','Финал','Общий свет'];
+function qRender(force){ const el=$('#qBox'); if(!el) return;
+  if(!el.dataset.built){ el.dataset.built=1; force=true;
+    el.innerHTML=`<div class="qbar"><input id="qFind" type="search" placeholder="Найти сцену: припев, вальс, снег…"><span class="qtm">Темп <button id="qTm" aria-label="медленнее">−</button><b id="qT"></b><button id="qTp" aria-label="быстрее">+</button><button id="qTap" title="Стучите по кнопке в такт музыке — движение света подстроится">Стучать в такт</button></span><button id="qOff">Погасить сцену</button></div>
+     <div class="qcats" id="qCats"></div><div class="qpals"><span class="muted">Перекрасить:</span><button data-qp="" class="qown">у каждой свои цвета</button>${QP.map(p=>`<button data-qp="${p[0]}" class="qsw" title="${p[1]}" aria-label="${p[1]}" style="background:${qSw(p[0])}"></button>`).join('')}<button data-qp="my" class="qown" id="qMyB">мои цвета</button><span id="qMy"><input type="color" data-my="0" aria-label="Первый цвет"><input type="color" data-my="1" aria-label="Второй цвет"><input type="color" data-my="2" aria-label="Третий цвет"></span></div><div id="qNow" class="muted" style="font-size:13px;min-height:19px;margin:6px 0"></div><div class="qgrid2" id="qGrid"></div>`;
+    $('#qFind').oninput=e=>{ QST.find=e.target.value; qRender(true) }; $('#qOff').onclick=()=>qGo(-1); $('#qTap').onclick=qTap; $('#qTm').onclick=()=>qSetTempo(QST.tempo-5); $('#qTp').onclick=()=>qSetTempo(QST.tempo+5); QST.find='';
+    el.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>{ if(b.dataset.qp==='my'&&!QST.my) QST.my=[[0,.1,1],[1,0,.6],[1,1,1]]; qSetPal(b.dataset.qp) });
+    el.querySelectorAll('[data-my]').forEach(x=>x.onchange=()=>{ QST.my=QST.my||[[0,.1,1],[1,0,.6],[1,1,1]]; const h=x.value; QST.my[+x.dataset.my]=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255); qSetPal('my') });
+    $('#qGrid').onclick=e=>{ const f=e.target.closest('[data-f]'); if(f){ qFav(+f.dataset.f); return } const v=e.target.closest('[data-v]'); const c=e.target.closest('[data-q]'); if(!c) return; if(v){ const i=+c.dataset.q; qGo(i,+v.dataset.v,QS[i].p[+v.dataset.v]) } else qGo(+c.dataset.q) } }
+  if(force){ $('#qCats').innerHTML=['','★',...QGO].map(c=>`<button data-c="${c}" class="${QST.cat===c&&!QST.find?'on':''}">${c===''?'Все · '+QS.length:c==='★'?'★ Избранные':c}</button>`).join(''); $('#qCats').querySelectorAll('button').forEach(b=>b.onclick=()=>{ QST.cat=b.dataset.c; QST.find=''; $('#qFind').value=''; qSave(); qRender(true) });
+    const L=QS.map((q,i)=>[q,i]).filter(x=>qMatch(x[0])).sort((a,b)=>QGO.indexOf(a[0].g)-QGO.indexOf(b[0].g)||a[1]-b[1]); let g='';
+    $('#qGrid').innerHTML=L.length?L.map(([q,i])=>{ let h=''; if(q.g!==g){ g=q.g; h=`<div class="qg" style="grid-column:1/-1">${esc(g)}</div>` } const p=qPalOf(q);
+      return h+`<div class="qc" data-q="${i}"><button class="qm" aria-label="${esc(q.n)}">${qPic(q,p==='own'?null:p)}<span>${esc(q.n)}</span></button><div class="qv">${(q.p||[]).map((p,v)=>`<button data-v="${v}" title="${esc(qPName(p))}" aria-label="Расцветка: ${esc(qPName(p))}" style="background:${p==='own'?q.c:qSw(p)}"></button>`).join('')}<button data-f="${i}" class="qf${QST.fav.includes(q.n)?' on':''}" title="В избранное" aria-label="В избранное">★</button></div></div>` }).join(''):`<p class="muted" style="grid-column:1/-1">${QST.cat==='★'&&!QST.find?'Избранных пока нет: нажмите звёздочку на сцене.':'Ничего не нашлось.'}</p>`; el.dataset.pal=QST.pal+JSON.stringify(QST.my) }
+  if(el.dataset.pal!==QST.pal+JSON.stringify(QST.my)) return qRender(true);
+  $('#qT').textContent=QST.tempo; el.querySelectorAll('[data-qp]').forEach(b=>b.classList.toggle('on',b.dataset.qp===QST.pal)); $('#qMy').hidden=QST.pal!=='my'; if(QST.my) el.querySelectorAll('[data-my]').forEach(x=>x.value=rgbHex(...QST.my[+x.dataset.my]));
+  $('#qGrid').querySelectorAll('[data-q]').forEach(b=>{ const on=+b.dataset.q===QCUR; b.classList.toggle('on',on); b.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',on&&QS[QCUR].p[+x.dataset.v]===QCURP)) });
+  $('#qNow').textContent=QCUR>=0?`Горит: «${QS[QCUR].n}»${QCURP?' · '+qPName(QCURP):''}`:'' }
 // ---------- фейдеры ----------
 let pbDirty=true;
 function renderPbs(){
@@ -2904,7 +3131,7 @@ function remState(){ const m=MED(), order=remOrder(), names={}, files={};
 // в.64: пульт света на планшете — фейдеры сцен, мастер, блэкаут, номера (монтажи)
 function remLight(){ const pbs=show.playbacks.map((pb,i)=>{ const r=rt(pb); return {i,name:pb.name,n:pb.cues.length,cur:r.cur,cue:(pb.cues[r.cur]||{}).name||'',lv:Math.round(r.level*100),fl:!!r.flash,mode:pb.mode} });
   const r=curRec(), tl={mode:TL.mode,t:Math.round((TL.mode==='play'?nowT():TL.pausedAt)/250)*250,dur:r?tlTotal():0};
-  return {pbs,q:QCUR,ql:QS.map(q=>[q.n,q.g,q.c]),gm:Math.round(gm*100),bo:!!blackout,sb:(typeof standby!=='undefined'&&standby),full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl,
+  return {pbs,q:QCUR,qv:QCURP,qp:QST.pal,qt:QST.tempo,qf:QST.fav,ql:[],gm:Math.round(gm*100),bo:!!blackout,sb:(typeof standby!=='undefined'&&standby),full:!!fullStage,tls:TLS.map(t=>({id:t.id,name:t.name,dur:t.dur||0})),curTL,tl,
     qi:SL.i,qr:SL.run,micOn:!!(SLD().mic&&SLD().mic.on),q2:SLD().items.map(it=>{ const x=slRec(it); return {id:it.id,n:x?x.name:'запись удалена',d:x?x.dur||0:0,note:it.note||'',mics:Array.isArray(it.mics)?it.mics.map(mxName).join(', ')||'все закрыть':'',dark:!!it.dark} }),
     rd:READY.items.map(x=>[x.lvl,x.title,x.detail||''])} }
 // в.64: программер с планшета (макет «Просто Свет — планшет»: Цвет / Позиция / Луч / Эффект / Сцены)
@@ -2954,9 +3181,11 @@ function rpUndo(){ const x=RPU.pop(); if(!x) return;
 function remPbGo(pb){ go(pb) }   // (в remCmd имя go занято переходом экрана)
 function remPbLevel(i,v){ const pb=show.playbacks[i]; if(!pb) return; const r=rt(pb), was=r.level; r.level=Math.max(0,Math.min(1,v));
   if(was===0&&r.level>0){ r.ts=performance.now(); if(r.cur<0){r.cur=0;r.prev=null;r.fd=0} } lastPb=pb; updPbLive(); try{midiOut('pb:'+i,r.level)}catch(e){} }
+let REMLIB=null; function remLib(){ if(REMLIB) return REMLIB; const T=['#Aaa','#Bbb','#Ccc'];   // картинки сцен: цвета подставит планшет
+  const L=QS.map((q,i)=>[i,q]).sort((a,b)=>QGO.indexOf(a[1].g)-QGO.indexOf(b[1].g)||a[0]-b[0]).map(([i,q])=>[i,q.n,q.g,q.p||[],q.p&&q.p[0]!=='own'?0:qPic(q,null),q.p?qPic(q,T):0]); const P={}; for(const p of QP) P[p[0]]=[p[1],qHex(p[2]),qHex(p[3]),qHex(p[4])]; return REMLIB={g:QGO,s:L,p:P} }
 function remSend(force){ const ws=REM.ws; if(!ws||ws.readyState!==1) return;
   const st=JSON.stringify(remState()); if(force||st!==REM.last){ REM.last=st; ws.send(st) }
-  const bin=MED().bin, n=bin.filter(b=>b.thumb).length; if(force||n!==REM.thN){ REM.thN=n; const t={}; for(const b of bin) if(b.thumb) t[b.file]=b.thumb; ws.send(JSON.stringify({type:'thumbs',t})) } }
+  const bin=MED().bin, n=bin.filter(b=>b.thumb).length; if(force||n!==REM.thN){ REM.thN=n; const t={}; for(const b of bin) if(b.thumb) t[b.file]=b.thumb; ws.send(JSON.stringify({type:'thumbs',t,lib:remLib()})) } }
 function remCmd(m){ const order=remOrder(); let i=order.indexOf(REM.cur);
   const go=k=>{ if(!k) return; REM.cur=k; if(M.black) mSetBlack(false,.3); mTriggerCell(k) };
   switch(m.act){
@@ -2998,7 +3227,11 @@ function remCmd(m){ const order=remOrder(); let i=order.indexOf(REM.cur);
     case 'pUndo': rpUndo(); renderProg(); break;
     case 'pRec': rpRec(m); break;
     case 'standby': $('#standbyBtn').click(); break;
-    case 'qGo': qGo(+m.i); break;
+    case 'qGo': if(m.i<0||QS[+m.i]) qGo(+m.i,undefined,m.v!=null&&QS[+m.i]&&QS[+m.i].p?QS[+m.i].p[+m.v]:undefined); break;
+    case 'qPal': if(!m.p||QPI[m.p]||(m.p==='my'&&QST.my)) qSetPal(m.p||''); break;
+    case 'qTap': qTap(); break;
+    case 'qTempo': qSetTempo(QST.tempo+(+m.d||0)); break;
+    case 'qFav': if(QS[+m.i]) qFav(+m.i); break;
     case 'pPalSave': { const v={red:+m.r||0,green:+m.g||0,blue:+m.b||0}; show.palettes.push({id:uid(),name:(m.name||'Мой цвет').slice(0,30),g:'col',vals:{_:v}}); save(); try{renderProg()}catch(e){} break }
     case 'pPtSave': { show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); show.tabPoints.push({n:(m.name||'Точка').slice(0,24),x:+m.x||0,z:+m.z||0}); save(); break }
     case 'pPtDel': show.tabPoints=(show.tabPoints||[]).filter(q=>q.n!==m.name); save(); break; }
@@ -3590,7 +3823,7 @@ function blendVals(prev,cur,t){
   for(const id of ids){ const a=prev.values[id]||{}, b=cur.values[id]||{}, o={};
     for(const k of new Set([...Object.keys(a),...Object.keys(b)])){ const va=k==='dim'?(a.dim??0):(a[k]??b[k]), vb=k==='dim'?(b.dim??0):(b[k]??a[k]); o[k]=va+(vb-va)*t }
     out[id]=o }
-  return {values:out,fx:t<.5?prev.fx:cur.fx};
+  return {values:out,fx:fxMix(prev.fx,cur.fx,t)};
 }
 function edlBlend(now){ const t=EDL.fd>0?clamp((now-EDL.fs)/EDL.fd):1; return blendVals(EDL.prev,EDL.cur,t) }
 function edlSet(b,instant){
@@ -4570,6 +4803,200 @@ window.addEventListener('keydown',e=>{ if(!$('#tab-player').classList.contains('
 setInterval(()=>{ if($('#tab-player')?.classList.contains('active')) plRender() },400);
 { const _rs=renderScreenAll; renderScreenAll=function(){ _rs.apply(this,arguments); try{ if(show.player&&!show.player.screen?.length) show.player.screen=null; plRender() }catch(e){} } }
 
+
+// ===================== в.67: СВЕТ ПО ПЕСНЕ — программа слушает файл и сама раскладывает свет по частям =====================
+// в.67: анализатор песни. На входе — моно-звук 22050 Гц, на выходе — темп, доли, такты, части песни, паузы, удар в конце.
+function saAnalyse(x,sr,prog,hint){
+  prog=prog||(()=>{}); let self_contrast=0; const N=2048, H=512, fps=sr/H, T=Math.max(1,Math.floor((x.length-N)/H)+1), dur=x.length/sr;
+  if(T<200) throw new Error('запись слишком короткая');
+  // --- спектр
+  const win=new Float32Array(N); for(let i=0;i<N;i++) win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const re=new Float64Array(N), im=new Float64Array(N), cs=new Float64Array(N/2), sn=new Float64Array(N/2), rv=new Uint16Array(N);
+  for(let i=0;i<N/2;i++){ cs[i]=Math.cos(2*Math.PI*i/N); sn[i]=-Math.sin(2*Math.PI*i/N) }
+  for(let i=0,b=Math.log2(N);i<N;i++){ let r=0; for(let j=0;j<b;j++) if(i>>j&1) r|=1<<(b-1-j); rv[i]=r }
+  const fft=()=>{ for(let s=2;s<=N;s<<=1){ const h=s>>1, st=N/s; for(let i=0;i<N;i+=s) for(let j=0,k=0;j<h;j++,k+=st){ const a=i+j,b=a+h, tr=re[b]*cs[k]-im[b]*sn[k], ti=re[b]*sn[k]+im[b]*cs[k]; re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti } } };
+  const B=36, mel=f=>2595*Math.log10(1+f/700), im2=m=>700*(Math.pow(10,m/2595)-1), m0=mel(30), m1=mel(9000), K=N/2, bw=new Int16Array(K+1).fill(-1);
+  const edge=[]; for(let b=0;b<=B;b++) edge.push(im2(m0+(m1-m0)*b/B)*N/sr);
+  for(let k=1;k<=K;k++) for(let b=0;b<B;b++) if(k>=edge[b]&&k<edge[b+1]){ bw[k]=b; break }
+  const pc=new Int8Array(K+1).fill(-1); for(let k=1;k<=K;k++){ const f=k*sr/N; if(f>=180&&f<=2200) pc[k]=((Math.round(12*Math.log2(f/440))%12)+12)%12 }
+  const M=new Float32Array(T*B), C=new Float32Array(T*12), R=new Float32Array(T), cnt=new Float32Array(B); for(let k=1;k<=K;k++) if(bw[k]>=0) cnt[bw[k]]++;
+  // два кадра за одно преобразование (реальная и мнимая части)
+  for(let t=0;t<T;t+=2){ const o1=t*H, o2=(t+1<T?t+1:t)*H; let e1=0,e2=0;
+    for(let i=0;i<N;i++){ const a=x[o1+i]*win[i], b=x[o2+i]*win[i]; e1+=a*a; e2+=b*b; re[rv[i]]=a; im[rv[i]]=b } fft();
+    R[t]=Math.sqrt(e1/N); if(t+1<T) R[t+1]=Math.sqrt(e2/N);
+    for(let k=1;k<K;k++){ const j=N-k, ar=(re[k]+re[j])/2, ai=(im[k]-im[j])/2, br=(im[k]+im[j])/2, bi=(re[j]-re[k])/2, p1=ar*ar+ai*ai, p2=br*br+bi*bi, b=bw[k], c=pc[k];
+      if(b>=0){ M[t*B+b]+=p1; if(t+1<T) M[(t+1)*B+b]+=p2 } if(c>=0){ C[t*12+c]+=Math.sqrt(p1); if(t+1<T) C[(t+1)*12+c]+=Math.sqrt(p2) } }
+    if(t%2000===0) prog(.6*t/T) }
+  let mx=0; for(let i=0;i<M.length;i++){ const b=i%B; M[i]/=cnt[b]||1; if(M[i]>mx) mx=M[i] } for(let i=0;i<M.length;i++) M[i]=Math.log10(1e-6+M[i]/(mx||1))+6;   // 0…6
+  let rmx=0; for(const v of R) if(v>rmx) rmx=v; const dB=new Float32Array(T); for(let t=0;t<T;t++) dB[t]=20*Math.log10(1e-5+R[t]/(rmx||1));
+  // --- атаки
+  const O=new Float32Array(T), OL=new Float32Array(T); for(let t=1;t<T;t++){ let s=0,l=0; for(let b=0;b<B;b++){ const d=M[t*B+b]-M[(t-1)*B+b]; if(d>0){ s+=d; if(b<5) l+=d } } O[t]=s; OL[t]=l }
+  const norm=(a,w)=>{ const n=a.length, cs=new Float64Array(n+1), out=new Float32Array(n); for(let i=0;i<n;i++) cs[i+1]=cs[i]+a[i]; let sd=0; for(let i=0;i<n;i++){ const p=Math.max(0,i-w), q=Math.min(n,i+w+1); out[i]=Math.max(0,a[i]-(cs[q]-cs[p])/(q-p)); sd+=out[i]*out[i] } sd=Math.sqrt(sd/n)||1; for(let i=0;i<n;i++) out[i]/=sd; return out };
+  const o=norm(O,Math.round(fps*.4)), ol=norm(OL,Math.round(fps*.4));
+  // --- темп
+  const Lm=Math.round(fps*4.2), ac=new Float64Array(Lm+1); for(let l=1;l<=Lm;l++){ let s=0; for(let t=l;t<T;t++) s+=(o[t]+.6*ol[t])*(o[t-l]+.6*ol[t-l]); ac[l]=s/(T-l) } let a0=0; for(let t=0;t<T;t++) a0+=(o[t]+.6*ol[t])**2; a0/=T;
+  let mean=0; for(let l=10;l<=Lm;l++) mean+=ac[l]; mean/=Lm-9;
+  const acI=l=>{ const i=Math.floor(l), f=l-i; return i+1>Lm?0:ac[i]*(1-f)+ac[i+1]*f };
+  let per=fps/2; const SC=[], lo=hint?Math.max(40,hint*.95):60, hi=hint?hint*1.05:190; for(let bpm=lo;bpm<=hi;bpm+=.25){ const l=60*fps/bpm; SC.push([bpm,((acI(l)-mean)+.6*(acI(2*l)-mean)+.35*(acI(4*l)-mean)-.25*Math.max(0,acI(l*1.5)-mean))*Math.exp(-.5*(Math.log2(bpm/118)/.75)**2)]) }
+  prog(.7);
+  // --- доли (динамическое программирование)
+  const oo=new Float32Array(T); for(let t=0;t<T;t++){ const g=(i)=>i>=0&&i<T?o[i]+.5*ol[i]:0; oo[t]=.25*g(t-1)+.5*g(t)+.25*g(t+1) }
+  let bt=[]; const track=per=>{ const D=new Float64Array(T), Pp=new Int32Array(T).fill(-1), a=Math.round(per*.6), z=Math.round(per*1.6); for(let t=0;t<T;t++){ let bs=-1e9,bi=-1; for(let l=a;l<=z&&t-l>=0;l++){ const v=D[t-l]-140*Math.log(l/per)**2; if(v>bs){ bs=v; bi=t-l } } if(bi>=0&&bs>0){ D[t]=oo[t]+bs; Pp[t]=bi } else D[t]=oo[t] }
+  let e=T-1,bv=-1; for(let t=Math.max(0,T-Math.round(per*2));t<T;t++) if(D[t]>bv){ bv=D[t]; e=t } let bt=[]; for(let t=e;t>=0;t=Pp[t]){ bt.push(t); if(Pp[t]<0) break } bt.reverse();
+  return bt };
+  { const pk=SC.filter((v,i)=>(!i||v[1]>=SC[i-1][1])&&(i===SC.length-1||v[1]>SC[i+1][1])).sort((a,b)=>b[1]-a[1]).slice(0,5).map(v=>v[0]); if(!pk.length) pk.push(hint||120); const cand=[...pk]; if(!hint) for(const m of [.75,4/3,2/3,1.5]){ const v=pk[0]*m; if(v>=60&&v<=190) cand.push(v) }
+    let bs=-1e9; per=60*fps/pk[0]; const top=Math.max(...SC.map(v=>v[1])); for(const c of cand){ const p=60*fps/c, near=SC.filter(v=>Math.abs(v[0]-c)<=2).reduce((a,v)=>Math.max(a,v[1]),-9); if(near<top*.45) continue; const L=track(p); let q=0; for(const t of L) q+=oo[t]; q=q/(L.length||1)*Math.exp(-.5*(Math.log2(c/118)/.75)**2); if(q>bs){ bs=q; per=p; bt=L } } }
+  const conf=Math.max(0,Math.min(1,(acI(per)+acI(2*per)-2*mean)/2/(a0||1)*4));
+  while(bt.length&&bt[0]-per>-per*.3) bt.unshift(Math.round(bt[0]-per)); bt=bt.filter(t=>t>=0);
+  const tt=t=>(t*H+N*.62)/sr;           // кадр → секунды (сдвиг подобран по щелчкам метронома)
+  const nb=bt.length;
+  // --- такты: где «раз»
+  const avg=(A,w,p,q,out)=>{ p=Math.max(0,p); q=Math.min(T,Math.max(p+1,q)); for(let i=0;i<w;i++) out[i]=0; for(let t=p;t<q;t++) for(let i=0;i<w;i++) out[i]+=A[t*w+i]; for(let i=0;i<w;i++) out[i]/=q-p; return out };
+  const bC=[],bM=[],bL=[]; for(let i=0;i<nb;i++){ const p=bt[i], q=i+1<nb?bt[i+1]:Math.min(T,p+Math.round(per)); const c=avg(C,12,p,q,[]); let n=Math.hypot(...c)||1; bC.push(c.map(v=>v/n)); bM.push(avg(M,B,p,q,[])); let l=0,f=0; for(let t=Math.max(0,p-2);t<Math.min(T,p+3);t++){ l=Math.max(l,ol[t]); f=Math.max(f,o[t]) } bL.push([l,f]) }
+  const dot=(p,q)=>{ let s=0; for(let i=0;i<p.length;i++) s+=p[i]*q[i]; return s };
+  const chg=bC.map((c,i)=>i?1-dot(c,bC[i-1]):0), tim=bM.map((m,i)=>{ if(!i) return 0; let s=0; for(let b=0;b<B;b++) s+=Math.abs(m[b]-bM[i-1][b]); return s/B });
+  const zs=v=>{ const m=v.reduce((a,b)=>a+b,0)/v.length, s=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1; return v.map(q=>(q-m)/s) };
+  const sc=(()=>{ const A=zs(bL.map(v=>v[0])), Bc=zs(chg), D2=zs(tim); return A.map((v,i)=>.5*Math.min(2.5,v)+1*Math.min(3,Bc[i])+.5*Math.min(3,D2[i])) })();
+  const phase=m=>{ let b=-1e9,ph=0,all=[]; for(let p=0;p<m;p++){ let s=0,n=0; for(let i=p;i<nb;i+=m){ s+=sc[i]; n++ } s/=n||1; all.push(s); if(s>b){ b=s; ph=p } } return {ph,b} };
+  const p4=phase(4), p3=phase(3); let meter=4, ph=p4.ph; if(p3.b>p4.b*1.35&&p3.b>.45){ meter=3; ph=p3.ph }
+  const beats=bt.map(tt); const beatless=conf<.12||nb<24;
+  let bars=[]; for(let i=ph;i<nb;i+=meter) bars.push(beats[i]); if(beatless){ bars=[]; for(let s=0;s<dur;s+=2.5) bars.push(s) }
+  if(bars[0]>(beatless?0:60/((60*fps/per))*1.5)) bars.unshift(0); else bars[0]=Math.min(bars[0],bars[0]);
+  bars=bars.filter(b=>b<dur-.5); const nB=bars.length, be=i=>i+1<nB?bars[i+1]:dur;
+  prog(.8);
+  // --- признаки тактов
+  const fr=s=>Math.max(0,Math.min(T-1,Math.round((s*sr-N*.5)/H)));
+  const F=[],E=[],De=[],Hi=[]; for(let i=0;i<nB;i++){ const p=fr(bars[i]), q=Math.max(p+1,fr(be(i))); const m=avg(M,B,p,q,[]), c=avg(C,12,p,q,[]); const n=Math.hypot(...c)||1; let e=0,d=0,h=0; for(let t=p;t<q;t++){ e+=R[t]*R[t]; d+=o[t]>1.2?1:0 } for(let b=B-10;b<B;b++) h+=m[b]/10; E.push(10*Math.log10(1e-9+e/(q-p)/(rmx*rmx||1))); De.push(d/(q-p)*fps); Hi.push(h); F.push({m,c:c.map(v=>v/n)}) }
+  const mm=Array(B).fill(0), ms=Array(B).fill(0); F.forEach(f=>f.m.forEach((v,b)=>mm[b]+=v/nB)); F.forEach(f=>f.m.forEach((v,b)=>ms[b]+=(v-mm[b])**2/nB));
+  const cm=Array(12).fill(0); F.forEach(f=>f.c.forEach((v,b)=>cm[b]+=v/nB));
+  const V=F.map(f=>f.m.map((v,b)=>(v-mm[b])/(Math.sqrt(ms[b])+.15)/Math.sqrt(B)).concat(f.c.map((v,b)=>(v-cm[b])*2.2)));
+  const cosv=(p,q)=>dot(p,q)/((Math.sqrt(dot(p,p))*Math.sqrt(dot(q,q)))||1);
+  const S=V.map(p=>V.map(q=>cosv(p,q)));
+  const pct=(v,p)=>{ const s=[...v].sort((a,b)=>a-b); return s[Math.max(0,Math.min(s.length-1,Math.round(p*(s.length-1))))] };
+  const sca=(v,l,h)=>{ const a=pct(v,l), b=pct(v,h); return v.map(q=>Math.max(0,Math.min(1,(q-a)/((b-a)||1)))) };
+  const spanE=pct(E,.95)-pct(E,.12), Ea=E.map(v=>Math.max(0,Math.min(1,(v-(pct(E,.95)-Math.max(9,spanE)))/Math.max(9,spanE)))), Da=sca(De,.05,.95), Ha=sca(Hi,.05,.95), en=Ea.map((v,i)=>.6*v+.17*Da[i]+.23*Ha[i]);
+  // --- границы частей: новизна по «шахматному» ядру + скачок громкости
+  const nov=Array(nB).fill(0); for(const L of [4,8]){ const nn=Array(nB).fill(0); for(let i=1;i<nB;i++){ let s=0,w=0; for(let p=-L;p<L;p++) for(let q=-L;q<L;q++){ const u=i+p,v=i+q; if(u<0||v<0||u>=nB||v>=nB) continue; const g=Math.exp(-((p+.5)**2+(q+.5)**2)/(L*L*.5)); s+=g*S[u][v]*((p<0)===(q<0)?1:-1); w+=g } nn[i]=Math.max(0,s/(w||1)) } const mxn=Math.max(...nn)||1; nn.forEach((v,i)=>nov[i]+=v/mxn/2) }
+  const men=(p,q)=>{ p=Math.max(0,p); q=Math.min(nB,q); let s=0; for(let i=p;i<q;i++) s+=en[i]; return q>p?s/(q-p):0 };
+  for(let i=1;i<nB;i++) nov[i]=.75*nov[i]+.9*Math.abs(men(i,i+3)-men(i-3,i));
+  const lc=l=>l<2?1.2:l===2?.35:l===4||l===8||l===16?0:l%4===0&&l<=24?.1:l%2===0?(l<=16?.22:.4):(l<=16?.4:.5), long=l=>l>16?(l-16)*.05:0, short=l=>l<8?.1:0;
+  const mn=pct(nov,.75), J=Array(nB+1).fill(-1e9), Q=Array(nB+1).fill(0); J[0]=0; for(let i=1;i<=nB;i++) for(let l=1;l<=Math.min(32,i);l++){ const k=i-l; const edge=(k===0||i===nB); const v=J[k]+(i<nB?nov[i]-mn*.55:0)-(edge?.35:1)*lc(l)*.45-long(l)-short(l); if(v>J[i]){ J[i]=v; Q[i]=k } }
+  let cut=[]; for(let i=nB;i>0;i=Q[i]) cut.push([Q[i],i]); cut.reverse();
+  // --- похожие части
+  const seg=cut.map(([p,q])=>{ const v=Array(V[0].length).fill(0); for(let i=p;i<q;i++) V[i].forEach((w,j)=>v[j]+=w/(q-p)); const e=men(p,q), h=(q-p)>>1; return {p,q,v,e,rise:q-p>1?men(p+Math.max(1,h),q)-men(p,p+Math.max(1,h)):0} });
+  const g=seg.map((_,i)=>i); const sim=(a,b)=>cosv(seg[a].v,seg[b].v)-1.2*Math.max(0,Math.abs(seg[a].e-seg[b].e)-.12);
+  for(;;){ let b=.5,bi=null; const ids=[...new Set(g)]; for(const u of ids) for(const w of ids) if(u<w){ let s=0,n=0; seg.forEach((_,i)=>{ if(g[i]===u) seg.forEach((_,j)=>{ if(g[j]===w){ s+=sim(i,j); n++ } }) }); s/=n; if(s>b){ b=s; bi=[u,w] } } if(!bi) break; g.forEach((v,i)=>{ if(v===bi[1]) g[i]=bi[0] }) }
+  // --- названия частей
+  const len=s=>be(s.q-1)-bars[s.p], ids=[...new Set(g)], info=ids.map(id=>{ const L=seg.filter((_,i)=>g[i]===id), d=L.reduce((a,s)=>a+len(s),0); return {id,n:L.length,d,e:L.reduce((a,s)=>a+s.e*len(s),0)/d} });
+  const ok=info.filter(c=>c.d>=dur*.07), ch=(ok.length?ok:info).slice().sort((a,b)=>(b.e+.12*(b.n>1)+.05*(b.n>2))-(a.e+.12*(a.n>1)+.05*(a.n>2)))[0], me=seg.reduce((a,s)=>a+s.e*len(s),0)/dur;
+  const flat=pct(seg.map(s=>s.e),.9)-pct(seg.map(s=>s.e),.1)<.12;
+  seg.forEach((s,i)=>{ s.g=g[i]; s.k=((g[i]===ch.id&&s.e>=ch.e-.18)||s.e>=ch.e-.04)?'chorus':'verse' });
+  seg.forEach((s,i)=>{ const nx=seg[i+1], pv=seg[i-1], one=info.find(c=>c.id===s.g).n===1, L=len(s);
+    if(s.k==='chorus') return; if(s.e<Math.min(.34,me*.62)&&i&&i<seg.length-1) s.k='break';
+    else if(nx&&nx.k==='chorus'&&i&&s.q-s.p<=8&&(s.rise>.08||(pv&&s.e>pv.e+.07))) s.k='pre';
+    else if(one&&i&&i<seg.length-1&&bars[s.p]>dur*.5) s.k='solo' });
+  const f0=seg[0]; if(f0.k!=='chorus'||len(f0)<10){ if(len(f0)<=26||f0.e<me*.6) f0.k='intro' } if(seg.length>2&&f0.k==='intro'&&len(f0)<7&&seg[1].k!=='chorus'&&len(seg[1])<=16&&seg[1].e<me) seg[1].k='intro';
+  const l0=seg[seg.length-1]; if(seg.length>2&&(len(l0)<=14||l0.e<me*.7)&&!(l0.k==='chorus'&&len(l0)>9)) l0.k='outro';
+  // соседние одинаковые короткие куски — вместе
+  let secs=[]; for(const s of seg){ const p=secs[secs.length-1]; if(p&&p.k===s.k&&(p.g===s.g||s.q-s.p<4||p.q-p.p<4)&&(s.q-p.p)<=16){ const a=p.q-p.p,b=s.q-s.p; p.e=(p.e*a+s.e*b)/(a+b); p.q=s.q } else secs.push({p:s.p,q:s.q,e:s.e,k:s.k,g:s.g,rise:s.rise}) }
+  // --- паузы («стоп-тайм») внутри громкой музыки
+  const stops=[]; { const w=Math.round(fps*.9); for(let t=w;t<T-w;){ if(dB[t]<-24){ let u=t; while(u<T&&dB[u]<-21) u++; const L=(u-t)/fps; let bfr=-90,aft=-90; for(let k=1;k<=w;k++){ bfr=Math.max(bfr,dB[t-k]); if(u+k<T) aft=Math.max(aft,dB[u+k]) } if(L>=.22&&L<=4&&bfr>-13&&aft>-13&&u<T-fps*2) stops.push([+((t*H+N*.5)/sr).toFixed(3),+((u*H+N*.8)/sr).toFixed(3)]); t=u+1 } else t++ } }
+  // --- конец: последний удар и затухание
+  let lt=T-1; while(lt>0&&dB[lt]<-16) lt--; const endLoud=Math.min(dur,(lt*H+N/2)/sr); let sil=T-1; while(sil>0&&dB[sil]<-48) sil--; const endSil=Math.min(dur,(sil*H+N)/sr);
+  let lh=lt; for(let t=lt;t>Math.max(1,lt-fps*4);t--) if(o[t]>1.6){ lh=t; break } let st=0; while(st<T-1&&dB[st]<-45) st++;
+  // --- тональность: мажор / минор
+  const maj=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88], min=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17], cc=Array(12).fill(0); for(let t=0;t<T;t++) for(let i=0;i<12;i++) cc[i]+=C[t*12+i];
+  const corr=(u,v)=>{ const a=zs(u),b=zs(v); return dot(a,b)/12 }; let kb=-9,key=0,mode='maj'; for(let r=0;r<12;r++){ const u=cc.map((_,i)=>cc[(i+r)%12]); const p=corr(u,maj), q=corr(u,min); if(p>kb){ kb=p; key=r; mode='maj' } if(q>kb){ kb=q; key=r; mode='min' } }
+  const bd=[]; for(let i=1;i<beats.length;i++) bd.push(beats[i]-beats[i-1]); const med=pct(bd,.5); let bpm=60*(beats.length-1)/(beats[beats.length-1]-beats[0]); if(Math.abs(bpm-60/med)>4) bpm=60/med;
+  prog(1);
+  { let q=0; for(const t of bt) q+=o[t]; self_contrast=+(q/bt.length).toFixed(2) }
+  return {contrast:self_contrast,dur:+dur.toFixed(3),bpm:+bpm.toFixed(1),conf:+conf.toFixed(2),beatless,meter,mode,key:['Ля','Си♭','Си','До','До♯','Ре','Ми♭','Ми','Фа','Фа♯','Соль','Соль♯'][key],
+    beats:beats.map(v=>+v.toFixed(3)),bars:bars.map(v=>+v.toFixed(3)),start:+(st*H/sr).toFixed(2),endHit:+tt(lh).toFixed(2),endLoud:+endLoud.toFixed(2),endSil:+endSil.toFixed(2),dens:+(De.reduce((a,b)=>a+b,0)/nB).toFixed(2),
+    stops,secs:secs.map(s=>({a:+(s.p?bars[s.p]:0).toFixed(3),b:+be(s.q-1).toFixed(3),n:s.q-s.p,k:s.k,g:s.g,e:+s.e.toFixed(2)}))} }
+
+const SWK={intro:'Вступление',verse:'Куплет',pre:'Нарастание',chorus:'Припев',break:'Тихая часть',solo:'Проигрыш',outro:'Концовка'};
+const SWS={auto:'Подобрать самой',l:'Лирика, баллада',p:'Поп, эстрада',r:'Рок',d:'Танцевальная',k:'Детская, праздник',t:'Сказка, театр',a:'Световое шоу (акценты)'};
+const SWP={min:['nt','sr','rb','sp','vg','bv','sea','ra','m3'],maj:['sr','sun','bw','gw','spr','bv','vg','yz','tp','eg'],k:['spr','yz','lp','ny','sr'],l:['pp','lil','ice','vg','tp','nt','sr'],r:['ra','rb','rw','fire','m2'],a:['bw','sr','rb','sp']};
+function swRnd(s){ let a=(s*2654435761)>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296 } }
+function swStyle(an){ const ch=an.secs.filter(s=>s.k==='chorus').reduce((a,s)=>Math.max(a,s.e),0); if(an.beatless||an.dens<2||(an.bpm<92&&an.dens<3.2)) return 'l'; if(an.bpm>=118&&an.bpm<=140&&an.conf>.6&&an.dens>3.2&&ch>.7) return 'd'; return 'p' }
+const swPal=(an,st,seed)=>{ const L=SWP[st]||SWP[an.mode]; return L[Math.floor(swRnd(seed*7+3)()*L.length)] };
+// план: какая сцена и какие цвета на каждой части. Человек может поменять тип части, сцену и цвет — остальное не тронется
+function swPlan(an,o){ const st=o.style==='auto'?swStyle(an):o.style, rnd=swRnd(o.seed), pow=o.power??1, used={}, byG={}, nCh=an.secs.filter((s,i)=>(o.k[i]||s.k)==='chorus').length; let ic=0; const cnt={};
+  const tag={intro:'i',verse:'v',pre:'p',chorus:'c',break:'b',solo:'s',outro:'o'}, tgt={intro:1.6,verse:2.4,pre:3,chorus:4,break:1,solo:3.2,outro:1};
+  const total={}; an.secs.forEach((s,i)=>{ const k=o.k[i]||s.k; total[k]=(total[k]||0)+1 });
+  return {st,secs:an.secs.map((s,i)=>{ const k=o.k[i]||s.k, last=k==='chorus'&&++ic===nCh&&nCh>1; cnt[k]=(cnt[k]||0)+1; let e=tgt[k]+(pow-1)*.7+(s.e-.55)*1.2; if(st==='l') e=Math.min(e,3)-.3; if(st==='d'||st==='r') e+=.3; if(last&&st!=='l') e=5;
+    let sc=o.sc[i]; if(sc==null){ const key=k+(last?'!':'')+(k==='verse'?s.g:''); if(byG[key]!=null&&!(k==='chorus'&&cnt[k]%3===0)) sc=byG[key]; else { let b=-1e9; QS.forEach((q,j)=>{ if(!q.k||j<30) return; const T=q.k.split(' '); if(!T.includes(tag[k])&&!(last&&T.includes('c'))) return; if(q.st&&!q.st.includes(st)) return; if(/Последний припев/.test(q.n)&&!last) return;
+          const v=-Math.abs(q.e-e)*1.1+(q.st?1.1:0)+(st==='l'&&q.g==='Лирика'?1.4:0)-(st!=='l'&&k==='chorus'&&q.g==='Лирика'?1.5:0)-(used[j]||0)*1.6+rnd()*1.1-(o.who==='dance'&&/лицо|трио|рампы/.test(q.n)?1:0); if(v>b){ b=v; sc=j } }); byG[key]=sc } used[sc]=(used[sc]||0)+1 }
+    const roles=k==='verse'?'ACB':k==='break'?'CAB':k==='solo'?'BAC':k==='outro'?'ACA':k==='chorus'&&cnt[k]%2===0&&!last?'BAC':'ABC';
+    return {i,k,sc,last,roles,name:SWK[k]+(total[k]>1?' '+cnt[k]:'')} })} }
+function swBuild(an,o){ const P=swPlan(an,o), L=[], marks=[], kinds=qKinds(), pow=o.power??1, lyr=P.st==='l', acc=P.st==='a', mb=an.beatless?.6:60/an.bpm, ms=v=>Math.round(v*1000), gb=an.beats;
+  const face=o.who==='dance'?[0,.25]:o.who==='group'?[.45,.8]:[.35,.75], C={}; const add=(a,b,n,q,fade)=>{ if(b-a<.09) return; L.push({id:uid(),start:ms(a),end:ms(b),name:n,values:q?q.values:{},fx:q?q.fx:[],fade:Math.round(fade*100)/100}) };
+  const look=(j,pal,a,b,gain,fc)=>{ // темп берём прямо из долей этого куска — шаги не уезжают
+    let bpm=an.bpm; if(!an.beatless){ const p=gb.filter(t=>t>=a-.05&&t<b+.05); if(p.length>4) bpm=60*(p.length-1)/(p[p.length-1]-p[0]) } else bpm=80; return qBuild(j,{pal,k:bpm/120*(pow===0?.5:1),t0:a,gain,kinds,face:fc}) };
+  const near=(t)=>{ let b=t,d=9; if(!an.beatless) for(const x of gb) if(Math.abs(x-t)<d){ d=Math.abs(x-t); b=x } return d<mb*.6?b:t };
+  const palOf=(q,s)=>{ let R=o.pl[q.i]?qRoles(o.pl[q.i]):o.pal==='video'&&o.vid&&o.vid[q.i]?o.vid[q.i]:qRoles(o.pal)||qRoles('sr'); const m={A:0,B:1,C:2}; return [...q.roles].map(c=>R[m[c]]) };
+  const Q=an.secs; let hitUsed=0; if(an.start>.4) add(0,an.start,'Темнота',null,.5);
+  P.secs.forEach((q,n)=>{ const s=Q[n]; let a=Math.max(n?s.a:0,an.start>.4?an.start:0), b=s.b; if(b-a<.3) return; const pv=n?P.secs[n-1]:null, nx=P.secs[n+1], R=palOf(q,s), nm=q.name, sn=QS[q.sc].n.replace(/^[^:]+: /,''), T=nm+' · '+sn, g=clamp(.68+.42*s.e,.7,1.05)*(q.k==='chorus'?1.05:1); marks.push({id:uid(),t:ms(a),name:nm});
+    const fc=(q.k==='intro'||q.k==='outro'||q.k==='break')?[0,face[1]*.6]:q.k==='solo'?[Math.min(.2,face[0]),face[1]]:face;
+    // темнота перед сильным припевом: последняя доля
+    let end=b; const nxS=Q[n+1], dark=nx&&nx.k==='chorus'&&pow>0&&!lyr&&(q.k==='pre'||nxS.e-s.e>.12)&&b-a>4; if(dark){ end=near(b-mb); if(b-end<.2||b-end>1) end=b-Math.min(.6,mb) }
+    if(acc&&q.k!=='intro'&&q.k!=='outro'&&q.k!=='break'&&o.sc[n]==null){ // «световое шоу»: каждый такт (или два) работает другая группа, между ними короткая темнота
+      const A=QS.map((x,j)=>j).filter(j=>QS[j].g==='Акценты'&&!/финал/.test(QS[j].n)), rn=swRnd(o.seed*31+s.g*7+1); let p=Math.floor(rn()*A.length); const br=an.bars.filter(t=>t>=a-.05&&t<end-.3); const per=q.k==='chorus'?1:2; if(!br.length||br[0]>a+.1) br.unshift(a);
+      for(let i=0;i<br.length;i+=per){ const x=i?br[i]:a, y=Math.min(end,br[i+per]||end); p=(p+1+Math.floor(rn()*3))%A.length; const fin=q.last&&i+per>=br.length, j=fin?QS.findIndex(x=>/Акцент-финал/.test(x.n)):A[p], gap=Math.min(.18,mb/2)*(y-x>1.2&&!fin?1:0); add(x,y-gap,nm+' · '+QS[j].n.replace(/^[^:]+: /,''),look(j,fin?[R[1],R[0],R[2]]:R,x,y,1,[0,.3]),.05); if(gap) add(y-gap,y,'Темнота (миг)',null,.03) }
+    } else if(q.k==='pre'){ const m=near(a+Math.min(1.2,(end-a)*.2)); add(a,m,T,look(q.sc,R,a,end,.55,fc),Math.min(1,m-a)); add(m,end,T+' (растёт)',look(q.sc,R,a,end,Math.max(1,g),fc),end-m) }
+    else { let x=a; const strong=q.k==='chorus'&&pow>0&&!lyr&&(!pv||pv.k!=='chorus');
+      if(strong&&hitUsed<(pow>1?9:4)){ hitUsed++; const h=near(a+mb*(mb<.4?2:1)), j=QS.findIndex(x=>/последний аккорд/.test(x.n)); if(h-a>.2&&end-h>2){ add(a,h,nm+' · удар',look(j,R,a,h,1,[.3,.8]),.03); x=h } }
+      // длинные части меняются внутри: цвета местами, чтобы картинка не стояла
+      const step=q.k==='chorus'?(P.st==='d'&&pow>0?4:8):q.k==='verse'||q.k==='solo'?8:16, B=an.bars.filter(t=>t>a+.05&&t<end-1), cuts=[x]; for(let i=step-1;i<B.length;i+=step) if(end-B[i]>step*.5*mb*an.meter*.9&&B[i]>x+1) cuts.push(B[i]);
+      cuts.forEach((c,i)=>{ const y=cuts[i+1]||end, RR=i%2?[R[1],R[0],R[2]]:R, fd=i?(q.k==='chorus'&&!lyr?.25:2.5):n===0?(s.e>.6?.4:Math.min(3,(y-c)*.5)):q.k==='chorus'?(lyr?1.5:x>a?.35:.15):q.k==='verse'?(pv&&pv.k==='chorus'?1:1.5):q.k==='outro'?3:q.k==='break'?1.2:.8;
+        add(c,y,T+(i?` (${i+1})`:''),look(q.sc,RR,c,y,g*(1+Math.min(.12,i*.05)),fc),Math.min(fd,(y-c)*.8)) }) }
+    if(end<b) add(end,b,'Темнота перед ударом',null,.05) });
+  // паузы в музыке — темнота ровно на паузу
+  let st=an.stops.filter(p=>p[1]-p[0]>=.3); if(st.length>6) st=st.filter(p=>p[1]-p[0]>=.7).slice(0,6); if(pow>0) for(const p of st) swCut(L,ms(p[0]),ms(p[1]),'Пауза в музыке',lyr?.3:.06);
+  // последний удар и затухание
+  const hit=an.endHit, D=an.dur, off=Math.max(hit+.35,Math.min(an.endLoud,D-.3)), lastE=Q[Q.length-1].e, strongEnd=(lastE>.35||(Q.length>1&&Q[Q.length-1].b-Q[Q.length-1].a<9&&Q[Q.length-2].e>.5))&&!lyr&&pow>0;
+  if(strongEnd&&hit<D-.3&&hit>D*.5){ const j=QS.findIndex(x=>/последний аккорд/.test(x.n)), h=ms(hit), z=ms(Math.min(D,Math.max(hit+.6,off))); swCut(L,h,z,'Последний аккорд',.03,look(j,palOf(P.secs[P.secs.length-1]),hit,D,1,[.4,.9])); swCut(L,z,ms(D),'Темнота',clamp(an.endSil-z/1000,.8,4)) } else swCut(L,ms(Math.min(off,D-.5)),ms(D),'Темнота',clamp(an.endSil-off,1.5,6));
+  L.sort((a,b)=>a.start-b.start); const G=L.filter(b=>b.end-b.start>=90); for(let i=0;i<G.length-1;i++) G[i].end=G[i+1].start; return {light:G,marks,plan:P} }
+function swCut(L,a,b,name,fade,q){ if(b-a<100) return; for(let i=L.length-1;i>=0;i--){ const x=L[i]; if(x.end<=a||x.start>=b) continue; if(x.start<a&&x.end>b){ const c=Object.assign({},x,{id:uid(),start:b,fade:Math.min(x.fade,.1)}); x.end=a; L.push(c) } else if(x.start<a) x.end=a; else if(x.end>b){ x.start=b; x.fade=Math.min(x.fade,.3) } else L.splice(i,1) } L.push({id:uid(),start:a,end:b,name,values:q?q.values:{},fx:q?q.fx:[],fade}) }
+// --- звук из файла
+async function swDecode(f){ const buf=await f.arrayBuffer(); const C=window.OfflineAudioContext||window.webkitOfflineAudioContext, ctx=new C(1,1,22050); let ab; try{ ab=await new Promise((res,rej)=>{ const p=ctx.decodeAudioData(buf,res,rej); if(p&&p.then) p.then(res,rej) }) }catch(e){ throw new Error(VIDRE.test(f.name)?'в этом видео не нашёлся звук':'браузер не смог прочитать этот звук — сохраните его как MP3 или WAV') }
+  const n=ab.numberOfChannels, x=new Float32Array(ab.length); for(let c=0;c<n;c++){ const d=ab.getChannelData(c); for(let i=0;i<x.length;i++) x[i]+=d[i]/n } return x }
+function swAnalyse(x,hint,prog){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(new Blob([saAnalyse.toString()+';onmessage=e=>{ try{ postMessage({r:saAnalyse(e.data.x,22050,p=>postMessage({p}),e.data.h)}) }catch(er){ postMessage({e:er.message}) } }'],{type:'text/javascript'})), w=new Worker(u), end=()=>{ w.terminate(); URL.revokeObjectURL(u) };
+  w.onmessage=e=>{ const d=e.data; if(d.p!=null) prog&&prog(d.p); else if(d.e){ end(); rej(new Error(d.e)) } else { end(); res(d.r) } }; w.onerror=e=>{ end(); rej(new Error(e.message||'анализ не удался')) }; w.postMessage({x,h:hint||0},[x.buffer]) }) }
+// --- видео: какие цвета в кадре на каждой части песни
+async function swVideo(f,an,prog){ const v=document.createElement('video'); v.muted=true; v.preload='auto'; v.playsInline=true; const u=URL.createObjectURL(f); v.src=u; try{ await new Promise((r,j)=>{ v.onloadeddata=r; v.onerror=()=>j(new Error('видео не открылось')); setTimeout(()=>j(new Error('видео не открылось')),15000) });
+    const c=document.createElement('canvas'); c.width=48; c.height=27; const g=c.getContext('2d',{willReadFrequently:true}), out=[];
+    for(const [i,s] of an.secs.entries()){ const H=new Float32Array(24), S=Array.from({length:24},()=>[0,0,0,0]); for(const q of [.2,.4,.6,.8]){ const t=s.a+(s.b-s.a)*q; if(t>v.duration-.1) continue; await new Promise(r=>{ let d=0; const k=()=>{ if(!d){ d=1; r() } }; v.onseeked=k; v.currentTime=t; setTimeout(k,2500) }); g.drawImage(v,0,0,48,27); const D=g.getImageData(0,0,48,27).data;
+        for(let p=0;p<D.length;p+=4){ const r=D[p]/255,gg=D[p+1]/255,b=D[p+2]/255, mx=Math.max(r,gg,b), mn=Math.min(r,gg,b), sat=mx?(mx-mn)/mx:0; if(sat<.25||mx<.15) continue; let h=mx===r?((gg-b)/(mx-mn)+6)%6:mx===gg?(b-r)/(mx-mn)+2:(r-gg)/(mx-mn)+4; const k=Math.floor(h*4)%24, w=sat*mx*mx; H[k]+=w; const z=S[k]; z[0]+=r*w; z[1]+=gg*w; z[2]+=b*w; z[3]+=w } }
+      const tot=H.reduce((a,b)=>a+b,0); if(tot<4){ out.push(null) } else { const sm=k=>H[k]+.6*(H[(k+1)%24]+H[(k+23)%24]), a=[...H.keys()].sort((x,y)=>sm(y)-sm(x))[0], far=[...H.keys()].filter(k=>{ const d=Math.min((k-a+24)%24,(a-k+24)%24); return d>=4 }).sort((x,y)=>sm(y)-sm(x))[0];
+        const vivid=k=>{ const z=S[k], q=z[3]||1, c=[z[0]/q,z[1]/q,z[2]/q], mx=Math.max(...c)||1, mn=Math.min(...c); return c.map(x=>Math.round(Math.pow(Math.max(0,(x-mn*.85)/(mx-mn*.85||1)),1.15)*100)/100) }; const A=vivid(a), two=sm(far)>sm(a)*.12; out.push([A,two?vivid(far):[1,.9,.75],A.map(x=>Math.round((.45+.55*x)*100)/100)]) } prog&&prog((i+1)/an.secs.length) }
+    const ok=out.filter(Boolean); return ok.length?out.map((x,i)=>x||out.slice(0,i).reverse().find(Boolean)||ok[0]):null }finally{ v.removeAttribute('src'); try{ v.load() }catch(e){} URL.revokeObjectURL(u) } }
+// --- запись номера
+const swSig=r=>{ let h=0; const s=JSON.stringify(r.tracks.light.map(b=>[b.start,b.end,b.name,b.fade,b.values,b.fx.map(x=>[x.type,x.speed,x.size])])); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return h };
+function swApply(r,first){ const o=r.auto, b=swBuild(o.an,o); r.tracks.light=b.light; const old=(r.markers||[]).filter(m=>!o.mk||!o.mk.includes(m.id)); r.markers=[...b.marks,...old].sort((a,b)=>a.t-b.t); o.mk=b.marks.map(m=>m.id); o.sig=swSig(r); return b }
+function swRedo(fn){ const r=curRec(); if(!r||!r.auto) return; if(swSig(r)!==r.auto.sig&&!confirm('В этом номере свет уже правили руками. Собрать заново? Ваши правки света пропадут (вернуть можно кнопкой «Отменить»).')){ swRender(); return } edPush(true); fn(r.auto); swApply(r); edChanged(); swRender() }
+let SWB=false; const swMsg=(t,p)=>{ const e=$('#swMsg'); if(e){ e.hidden=!t; $('#swTxt').textContent=t||''; $('#swBar').style.width=Math.round((p||0)*100)+'%' } };
+async function swFiles(fs){ fs=[...fs]; if(!fs.length||SWB) return; if(TL.mode==='rec'||TL.mode==='play'){ toast('Сначала остановите номер, который сейчас идёт.'); return } SWB=true; swRender(); let ok=0,last=null; const bad=[];
+  for(const [i,f] of fs.entries()){ const pre=fs.length>1?`${i+1} из ${fs.length}: `:''; try{ swMsg(`${pre}открываю «${f.name}»…`,.03); const x=await swDecode(f); const an=await swAnalyse(x,0,p=>swMsg(`${pre}слушаю «${f.name}»…`,.1+.6*p)); const vid=VIDRE.test(f.name)&&!/\.m4a$/i.test(f.name); const seed=1+Math.floor(Math.random()*9999), style=$('#swStyle').value, st=style==='auto'?swStyle(an):style;
+      const o={v:1,style,who:$('#swWho').value,power:+$('#swPow').value,seed,pal:swPal(an,st,seed),k:{},sc:{},pl:{},an}; if(vid){ swMsg(`${pre}смотрю цвета в видео…`,.75); try{ o.vid=await swVideo(f,an,p=>swMsg(`${pre}смотрю цвета в видео…`,.75+.2*p)); if(o.vid) o.pal='video' }catch(e){ toast('Цвета из видео взять не получилось, подобрала сама.') } }
+      let nm=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim()||'Песня', n=2, base=nm; while(TLS.some(t=>t.name===nm)) nm=base+' ('+n+++')';
+      const r=edFix({id:uid(),type:'edit',name:nm,created:Date.now(),dur:Math.round(an.dur*1000),audioName:f.name,events:[],auto:o}); swMsg(`${pre}раскладываю свет…`,.97); await new Promise(z=>setTimeout(z,20)); swApply(r); if(vid&&$('#swScr').checked){ const ok2=addFiles([f]); if(ok2.length){ const L=MED().layers, l=L[0]; const c=newClip(f.name); c.loop='stop'; if(l) r.tracks.layers[l.id]=[{id:uid(),clip:c,off:0,start:0,end:Math.round(an.dur*1000)}] } }
+      TLS.push(r); AMEM.set(f.name,f); try{ if(f.size<400e6) await IDB.set('audio:'+f.name,f) }catch(e){} if($('#swQ').checked){ SLD().items.push(slNewItem(r.id)); save() } last=r; ok++ }catch(e){ console.error(e); bad.push(`«${f.name}»: ${e.message||e}`) } }
+  SWB=false; swMsg(''); if(last){ ED.undo=[]; ED.redo=[]; selectTL(last.id,true); try{ slRender() }catch(e){} } swRender(); toast((ok?`Готово: свет написан${ok>1?' для песен: '+ok:''}. Нажмите ▶ и смотрите на вкладке «3D-сцена».`:'')+(bad.length?' Не получилось: '+bad.join('; '):''),9000) }
+async function swTempo(b){ const r=curRec(); if(!r||!r.auto||SWB) return; const f=TL.audioName===r.audioName&&TL.audioFile||AMEM.get(r.audioName)||await IDB.get('audio:'+r.audioName).catch(()=>null); if(!f){ toast('Сначала подключите файл песни.'); return } if(swSig(r)!==r.auto.sig&&!confirm('Свет соберётся заново, ваши правки света пропадут. Продолжить?')) return;
+  SWB=true; try{ swMsg('слушаю ещё раз с темпом '+Math.round(b)+'…',.2); const an=await swAnalyse(await swDecode(f),b,p=>swMsg('слушаю ещё раз с темпом '+Math.round(b)+'…',.2+.7*p)); edPush(true); Object.assign(r.auto,{an,k:{},sc:{},pl:{}}); if(r.auto.vid){ delete r.auto.vid; if(r.auto.pal==='video') r.auto.pal=swPal(an,'p',r.auto.seed) } swApply(r); edChanged() }catch(e){ toast('Не получилось: '+(e.message||e)) } SWB=false; swMsg(''); swRender() }
+function swRender(){ const box=$('#swRes'); if(!box) return; $('#swPick').disabled=SWB; const r=curRec(), o=r&&r.type==='edit'&&r.auto; box.hidden=!o; if(!o){ box.innerHTML=''; return } const an=o.an, P=swPlan(an,o), sw=p=>p==='video'?`linear-gradient(90deg,${o.vid.slice(0,6).map(v=>rgbHex(...v[0])).join(',')})`:qSw(p);
+  const opt=(L,v)=>L.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('');
+  box.innerHTML=`<div class="row" style="gap:10px;align-items:center;margin-bottom:8px"><b>${esc(r.name)}</b><span class="muted">${an.beatless?'чёткого ритма нет — свет меняется плавно':`темп ${Math.round(an.bpm)}, размер ${an.meter}/4`} · частей: ${an.secs.length} · стиль: ${SWS[P.st].toLowerCase()}</span></div>
+   <div class="row" style="gap:8px;margin-bottom:8px"><label>Стиль <select id="swRs">${opt(Object.entries(SWS),o.style)}</select></label><label>На сцене <select id="swRw">${opt([['solo','солист'],['group','группа, хор'],['dance','танец']],o.who)}</select></label><label>Эффекты <select id="swRp">${opt([[0,'спокойно'],[1,'обычно'],[2,'ярко']],o.power)}</select></label><button id="swNew" class="primary">Другой вариант</button>${an.beatless?'':`<label title="Если свет мигает мимо долей">Темп <input id="swRt" type="number" min="40" max="200" value="${Math.round(an.bpm)}" style="width:72px"></label>`}<button id="swSame" title="Если сменили зал или настройку голов">Собрать под текущий зал</button></div>
+   <div class="qpals" style="margin-bottom:10px"><span class="muted">Цвета песни:</span>${o.vid?`<button class="qown${o.pal==='video'?' on':''}" data-sp="video">из видео</button>`:''}${QP.map(p=>`<button class="qsw${o.pal===p[0]?' on':''}" data-sp="${p[0]}" title="${p[1]}" aria-label="${p[1]}" style="background:${qSw(p[0])}"></button>`).join('')}</div>
+   <div class="swt">${P.secs.map((q,i)=>{ const s=an.secs[i]; return `<div class="swr" data-i="${i}"><button data-go="${Math.round(s.a*1000)}" title="Слушать с этого места">▶ ${fmt(s.a*1000)}</button><select data-k aria-label="Что это за часть">${opt(Object.entries(SWK),q.k)}</select><select data-sc aria-label="Сцена">${o.sc[i]!=null?'':`<option value="">авто: ${esc(QS[q.sc].n)}</option>`}${o.sc[i]!=null?'<option value="auto">— пусть выберет программа —</option>':''}${QGO.map(g=>`<optgroup label="${g}">${QS.map((x,j)=>x.g===g?`<option value="${j}"${o.sc[i]===j?' selected':''}>${esc(x.n)}</option>`:'').join('')}</optgroup>`).join('')}</select><select data-pl aria-label="Цвета">${opt([['','цвета песни'],...QP.map(p=>[p[0],p[1]])],o.pl[i]||'')}</select><i class="swe" title="Громкость и плотность музыки"><b style="width:${Math.round(s.e*100)}%"></b></i></div>` }).join('')}</div>`;
+  $('#swRs').onchange=e=>swRedo(o=>{ o.style=e.target.value }); $('#swRw').onchange=e=>swRedo(o=>{ o.who=e.target.value }); $('#swRp').onchange=e=>swRedo(o=>{ o.power=+e.target.value }); $('#swSame').onclick=()=>swRedo(()=>{});
+  $('#swNew').onclick=()=>swRedo(o=>{ o.seed=1+Math.floor(Math.random()*9999); if(o.pal!=='video'){ const st=o.style==='auto'?swStyle(o.an):o.style; let p=o.pal; for(let i=0;i<9&&p===o.pal;i++) p=swPal(o.an,st,o.seed+i); o.pal=p } }); if($('#swRt')) $('#swRt').onchange=e=>{ const v=+e.target.value; if(v>=40&&v<=200) swTempo(v) };
+  box.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>swRedo(o=>{ o.pal=b.dataset.sp }));
+  box.querySelectorAll('.swr').forEach(d=>{ const i=+d.dataset.i; d.querySelector('[data-go]').onclick=e=>{ edGo(+e.currentTarget.dataset.go,true); if(TL.mode!=='play') $('#edPlay').click() }; d.querySelector('[data-k]').onchange=e=>swRedo(o=>{ o.k[i]=e.target.value; delete o.sc[i] }); d.querySelector('[data-sc]').onchange=e=>swRedo(o=>{ if(e.target.value==='auto'||e.target.value==='') delete o.sc[i]; else o.sc[i]=+e.target.value }); d.querySelector('[data-pl]').onchange=e=>swRedo(o=>{ if(e.target.value) o.pl[i]=e.target.value; else delete o.pl[i] }) }) }
+$('#swPick').onclick=()=>$('#swFile').click(); $('#swFile').onchange=e=>{ const f=[...e.target.files]; e.target.value=''; swFiles(f) };
+{ const o=edRender; let k=''; edRender=function(){ o(); try{ const r=curRec(), n=r?r.id+(r.auto?r.auto.sig:'')+JSON.stringify(r.auto?[r.auto.k,r.auto.sc,r.auto.pl]:0):''; if(n!==k){ k=n; swRender() } }catch(e){ console.error(e) } } }
 </script>
 <script id="threeSrc" type="text/plain">/**
  * @license
