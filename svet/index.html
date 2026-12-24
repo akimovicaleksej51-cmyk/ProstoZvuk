@@ -443,7 +443,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.65</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.66</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -1665,8 +1665,11 @@ function curVal(k){const f=selFix().find(f=>attrsOf(f).some(a=>a.k===k)); if(!f)
 let posMode=(()=>{try{return localStorage.getItem('svet-posMode')||'map'}catch(e){return 'map'}})(), posTarget=null, calArm=false, calWiz=null;
 const D2R=Math.PI/180;
 function headCfg(f){ try{ return v3Data().fx[f.id]||null }catch(e){ return null } }
-function headOrigin(p){ return {x:p.x, y:p.y+(p.hang?-0.35:0.35), z:p.z} }
+// в.66: p.x/y/z — где прибор висит (это видно в 3D), p.fit — подстройка по точкам сцены: ею считаются углы, картинку она не двигает
+const HM=p=>p.fit||p;
+function headOrigin(p){ p=HM(p); return {x:p.x, y:p.y+(p.hang?-0.35:0.35), z:p.z} }
 function headDir(p,pan,tilt){ // направление луча при данных pan/tilt (0…1) — как в 3D
+  p=HM(p);
   const P=(pan-.5)*(p.panR||540)*(p.panInv?-1:1), t=((tilt-.5)*(p.tiltR||270)*(p.tiltInv?-1:1)+(p.tilt0||0))*D2R, a=((p.yaw||0)+P)*D2R;
   const u={x:-Math.sin(t)*Math.sin(a), y:-Math.cos(t), z:-Math.sin(t)*Math.cos(a)};
   return p.hang?u:{x:u.x,y:-u.y,z:-u.z} }
@@ -1675,9 +1678,15 @@ function headHit(p,pan,tilt,R){ // куда луч упирается в пол 
   const o=headOrigin(p), d=headDir(p,pan,tilt); if(d.y>-1e-3) return null;
   let t=(R.stageH-o.y)/d.y, x=o.x+d.x*t, z=o.z+d.z*t; if(!(z>0.3&&Math.abs(x)<R.stageW/2)){ t=(0-o.y)/d.y; x=o.x+d.x*t; z=o.z+d.z*t }
   return {x,z} }
+// куда голова светит на самом деле: модель плюс поправка по выученным точкам (обратно к headAimC)
+function headFix(p,pan,tilt,R){ const tp=p.teach||[]; if(!tp.length) return {pan,tilt}; const h=headHit(p,pan,tilt,R); if(!h) return {pan,tilt};
+  let sw=0,dp=0,dt=0; for(const m of tp){ let c=m._c; if(!c||c.k!==HM(p)){ const mr=headAim(p,{x:m.x,y:floorY(R,m.x,m.z),z:m.z},{pan:m.pan,tilt:m.tilt}); c={k:HM(p),r:mr?[m.pan-mr.pan,m.tilt-mr.tilt]:null}; Object.defineProperty(m,'_c',{value:c,enumerable:false,configurable:true,writable:true}) }
+    if(!c.r) continue; const w=1/((h.x-m.x)**2+(h.z-m.z)**2+.25); sw+=w; dp+=w*c.r[0]; dt+=w*c.r[1] }
+  return sw?{pan:pan-dp/sw,tilt:tilt-dt/sw}:{pan,tilt} }
+function headHitC(p,pan,tilt,R){ const q=headFix(p,pan,tilt,R); return headHit(p,q.pan,q.tilt,R) }
 function headAim(p,T,cur){ // обратная задача: Pan/Tilt, чтобы луч попал в точку T {x,y,z}; из вариантов — ближайший к текущему
   const o=headOrigin(p); let v={x:T.x-o.x,y:T.y-o.y,z:T.z-o.z}; const n=Math.hypot(v.x,v.y,v.z)||1; v={x:v.x/n,y:v.y/n,z:v.z/n};
-  if(!p.hang) v={x:v.x,y:-v.y,z:-v.z};
+  p=HM(p); if(!p.hang) v={x:v.x,y:-v.y,z:-v.z};
   const t0=Math.acos(clamp(-v.y,-1,1))/D2R, a0=Math.atan2(-v.x,-v.z)/D2R, sP=(p.panR||540)*(p.panInv?-1:1), sT=(p.tiltR||270)*(p.tiltInv?-1:1);
   let best=null;
   for(const [t,a] of [[t0,a0],[-t0,a0+180]]) for(let k=-2;k<=2;k++){
@@ -1693,7 +1702,7 @@ function headCalSolve(p){ // подогнать под отметки: с 2 — 
   const flags=distinct>=2?[[0,0],[1,0],[0,1],[1,1]]:[[+!!p.panInv,+!!p.tiltInv]], posToo=distinct>=3, full=distinct>=4;
   const xs=[], zs=[]; if(posToo){ for(let x=-6;x<=6;x+=1) xs.push(x); for(let z=-2;z<=6;z+=1) zs.push(z) } else { xs.push(p.x); zs.push(p.z) }
   const ys=full?[4.0,4.85,5.6]:[p.y], tRs=full?[180,225,270]:[p.tiltR||270];
-  const cands=[]; const q=Object.assign({},p);
+  const cands=[]; const q=Object.assign({},p); delete q.fit;
   for(const y of ys) for(const tR of tRs) for(const [pi,ti] of flags){ q.panInv=!!pi; q.tiltInv=!!ti; q.tiltR=tR; q.y=y;
     for(const x of xs) for(const z of zs){ q.x=x; q.z=z;
       for(let yaw=-180;yaw<180;yaw+=(posToo?15:3)) for(let t0=-60;t0<=60;t0+=(posToo?15:3)){ q.yaw=yaw; q.tilt0=t0; const e=err(q);
@@ -1705,8 +1714,7 @@ function headCalSolve(p){ // подогнать под отметки: с 2 — 
         if(n==='tiltR'&&(r[n]<150||r[n]>300)) continue; if(n==='y'&&(r[n]<2.5||r[n]>8)) continue;
         const e=err(r); if(e<e0-1e-6){e0=e;r0[n]=r[n];moved=true} } if(!moved) k/=2 }
     if(!best||e0<best.e) best={e:e0,q:r0} }
-  const Q=best.q; p.yaw=+(((Q.yaw+540)%360)-180).toFixed(1); p.tilt0=+Q.tilt0.toFixed(1); p.panInv=Q.panInv; p.tiltInv=Q.tiltInv;
-  if(posToo){ p.x=+Q.x.toFixed(2); p.z=+Q.z.toFixed(2) } if(full){ p.y=+Q.y.toFixed(2); p.tiltR=+Q.tiltR.toFixed(1) }
+  const Q=best.q; p.fit={x:+Q.x.toFixed(2),y:+Q.y.toFixed(2),z:+Q.z.toFixed(2),hang:p.hang,panR:p.panR||540,tiltR:+(Q.tiltR||270).toFixed(1),yaw:+(((Q.yaw+540)%360)-180).toFixed(1),tilt0:+Q.tilt0.toFixed(1),panInv:!!Q.panInv,tiltInv:!!Q.tiltInv};
   return best.e/cal.length }
 function heads(){ return selFix().filter(f=>attrsOf(f).some(a=>a.k==='pan')&&headCfg(f)) }
 // наведение с поправкой по выученным точкам: модель даёт основу, а в выученных точках голова попадает ровно туда, куда её навели руками
@@ -1840,7 +1848,7 @@ function bindPosMap(body){
     g.fillStyle=col('--muted')||'#999'; g.font='11px system-ui'; g.textAlign='center'; g.fillText('экран',(s1+s2)/2,sy+14); g.fillText('край сцены · зал',W/2,d+13);
     g.textAlign='left'; g.fillText('лево',4,b+12); g.textAlign='right'; g.fillText('право',W-4,b+12);
     const lab=new Map();
-    for(const f of heads()){ const p=headCfg(f), v=finalVals[f.id]||{}, pan=prog[f.id]?.pan??v.pan??.5, tilt=prog[f.id]?.tilt??v.tilt??.5, hp=headHit(p,pan,tilt,R);
+    for(const f of heads()){ const p=headCfg(f), v=finalVals[f.id]||{}, pan=prog[f.id]?.pan??v.pan??.5, tilt=prog[f.id]?.tilt??v.tilt??.5, hp=headHitC(p,pan,tilt,R);
       const [ox,oy]=toPx(p.x,p.z); g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(ox-2,oy-2,4,4);
       if(hp){ const [hx,hy]=toPx(hp.x,hp.z); g.strokeStyle='rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(ox,oy); g.lineTo(hx,hy); g.stroke();
         g.fillStyle='rgba(255,255,255,.85)'; g.beginPath(); g.arc(hx,hy,4,0,7); g.fill();
@@ -1871,7 +1879,7 @@ function bindPosMap(body){
     calWiz.marks.push({pan:prog[f.id]?.pan??v.pan??.5, tilt:prog[f.id]?.tilt??v.tilt??.5, x:P.x, z:P.z}); calWizNext() };
   const ck=body.querySelector('#calSkip'); if(ck) ck.onclick=()=>calWizNext();
   const cst=body.querySelector('#calStop'); if(cst) cst.onclick=()=>{ calWiz=null; renderProg() };
-  const cr=body.querySelector('#calReset'); if(cr) cr.onclick=()=>{ const f=heads()[0], p=headCfg(f); delete p.cal; p.yaw=0; p.tilt0=0; p.panInv=false; p.tiltInv=false; save(); if(V3.ready) v3BuildRig(); renderProg() };
+  const cr=body.querySelector('#calReset'); if(cr) cr.onclick=()=>{ const f=heads()[0], p=headCfg(f); delete p.cal; delete p.fit; delete p.teach; p.yaw=0; p.tilt0=0; p.panInv=false; p.tiltInv=false; save(); if(V3.ready) v3BuildRig(); renderProg() };
 }
 const CALP=[{n:'центр сцены',x:0,z:3},{n:'край сцены по центру (ближе к залу)',x:0,z:1},{n:'у экрана по центру',x:0,z:5.2},{n:'левая сторона сцены (для зрителя) посередине',x:3.5,z:3},{n:'правая сторона сцены (для зрителя) посередине',x:-3.5,z:3}];
 // мастер подстройки: программа сама ставит голову в разные положения вокруг исходного, пользователь отмечает пятно
@@ -2874,7 +2882,9 @@ function renderCompCells(){ renderComp(true) }
 // ---------- пульт с телефона (через программу-посредник «Пульт» на этом компьютере) ----------
 const REM={ws:null,on:false,cur:null,last:'',thN:-1,info:null,t:null,iv:null,phones:0,hub:null,tk:0,hbT:0};
 function remTick(now){ if(!REM.on||!REM.ws||REM.ws.readyState!==1) return;   // из таймера в воркере: не замедляется, когда окно программы закрыто другим
-  if(now-REM.hbT>1000){ REM.hbT=now; REM.ws.send('{"type":"hb"}') } if(now-REM.tk>400){ REM.tk=now; remSend() } }
+  if(now-REM.hbT>1000){ REM.hbT=now; REM.ws.send('{"type":"hb"}') } if(now-REM.tk>400){ REM.tk=now; remSend() } remLive(now) }
+// в.66: свет на планшет идёт отдельно и сразу — до 30 раз в секунду, только когда что-то меняется
+function remLive(now){ if(!REM.phones||now-(REM.lvT||0)<32||REM.ws.bufferedAmount>30000) return; const s=JSON.stringify({type:'lv',l:remLiveMap()}); if(s===REM.lv) return; REM.lvT=now; REM.lv=s; REM.ws.send(s) }
 function hubCmd(o){ if(!REM.ws||REM.ws.readyState!==1) return false; REM.ws.send(JSON.stringify(Object.assign({type:'hubcmd'},o))); return true }
 // в.65: «Идёт шоу»
 let live=false; try{ live=Date.now()-(+localStorage.getItem(KEY+'-live')||0)<14*36e5 }catch(e){}
@@ -2901,16 +2911,20 @@ function remLight(){ const pbs=show.playbacks.map((pb,i)=>{ const r=rt(pb); retu
 const RPU=[];   // «Отменить» на планшете
 function rpPush(x){ RPU.push(x||{prog:JSON.stringify(prog),fx:JSON.stringify(progFx),sel:[...sel]}); if(RPU.length>40) RPU.shift() }
 const RP_SKIP=/не трогать|сброс|сегмент|фон:|макрос|эффект|режим|скорость реж|управлен/i;
+function remLiveMap(){ let R=null; try{ R=v3Data().room }catch(e){} const live={};
+  for(const f of show.fixtures){ const v=finalVals[f.id]||{}, w=v.white||0; let hit=null;
+    if(v.pan!=null){ try{ const c=headCfg(f); if(c&&R){ const h=headHitC(c,v.pan,v.tilt,R); if(h) hit=[+h.x.toFixed(2),+h.z.toFixed(2)] } }catch(e){} }
+    const rgb='red' in v?[Math.min(1,(v.red||0)+w*.8),Math.min(1,(v.green||0)+w*.8),Math.min(1,(v.blue||0)+w*.8)]:null;
+    let dim=v.dim||0; if('shutter' in v&&v.shutter<.02&&prof(f).ch.some(c=>c.a==='shutter'&&(c.d??255)>0)) dim=0;
+    live[f.id]=[Math.round(dim*100)/100, rgb?rgb.map(x=>Math.round(x*100)/100):null, hit, v.zoom!=null?Math.round(v.zoom*100)/100:null] }
+  return live }
 function remProg(){ let R=null; try{ R=v3Data().room }catch(e){}
   const fx=show.fixtures.map(f=>{ let c=null, k='par'; try{ c=headCfg(f); k=v3Kind(f) }catch(e){} return {id:f.id,name:f.name,k,x:c?+c.x.toFixed(2):0,y:c?+c.y.toFixed(2):3,z:c?+c.z.toFixed(2):2,h:attrsOf(f).some(a=>a.k==='pan')} });
-  const live={}; for(const f of show.fixtures){ const v=finalVals[f.id]||{}, w=v.white||0; let hit=null;
-    if(v.pan!=null){ try{ const c=headCfg(f); if(c&&R){ const h=headHit(c,v.pan,v.tilt,R); if(h) hit=[+h.x.toFixed(2),+h.z.toFixed(2)] } }catch(e){} }
-    const rgb='red' in v?[Math.min(1,(v.red||0)+w*.8),Math.min(1,(v.green||0)+w*.8),Math.min(1,(v.blue||0)+w*.8)]:null;
-    live[f.id]=[Math.round((v.dim||0)*100)/100, rgb?rgb.map(x=>Math.round(x*100)/100):null, hit, v.zoom!=null?Math.round(v.zoom*100)/100:null] }
+  const live=remLiveMap();
   const sf=selFix(), ak=new Map(); for(const f of sf) for(const a of attrsOf(f)) if(ATTR[a.a]&&ATTR[a.a].g==='beam'&&!(a.a==='raw'&&RP_SKIP.test(a.label))&&!ak.has(a.k)) ak.set(a.k,a);
   const attrs=[...ak.values()].map(a=>({k:a.k,l:a.label,v:Math.round(curVal(a.k)*100)/100}));
   const pal=show.palettes.filter(p=>p.g==='col').map(p=>{ const v=p.vals._||Object.values(p.vals)[0]||{}; return {id:p.id,n:p.name,c:[v.red||0,v.green||0,v.blue||0]} });
-  return {room:R?{w:R.stageW,d:R.stageD,h:R.stageH}:{w:10,d:6,h:.9},fx,live,sel:[...sel],groups:show.groups.map(g=>({id:g.id,n:g.name,ids:g.ids})),attrs,
+  return {room:R?{w:R.stageW,d:R.stageD,h:R.stageH,pw:R.portalW,sw:R.scrW,sh:R.scrH,sy:R.scrY,sz:R.scrZ,scr:R.screen!==false}:{w:10,d:6,h:.9},fx,live,sel:[...sel],groups:show.groups.map(g=>({id:g.id,n:g.name,ids:g.ids})),attrs,
     dim:sf.length?Math.round(curVal('dim')*100)/100:0, pfx:progFx.map(x=>({id:x.id,t:x.type,n:FXT[x.type]?FXT[x.type].n:x.type,sp:x.speed,sz:x.size,c:x.fixtures.length})),
     np:Object.keys(prog).length, pal, pts:show.tabPoints||[], undo:RPU.length, fxt:Object.keys(FXT).map(k=>[k,FXT[k].n]) } }
 function rpCol(m){ const sf=selFix(); if(!sf.length) return; rpPush();
@@ -3003,7 +3017,7 @@ function remUi0(){ const b=$('#mRemote'); if(!b) return; const ok=REM.ws&&REM.ws
     :`<b>Запустите программу «Пульт»</b> на этом компьютере: на Маке — двойной щелчок по «Пульт с телефона.command», на Windows — по «Пульт с телефона.exe». <span class="muted">Как только она заработает, здесь появится адрес для телефона.</span>`) }
 function remConnect(){ if(!REM.on) return; try{ REM.ws=new WebSocket('ws://127.0.0.1:8770/app') }catch(e){ REM.t=setTimeout(remConnect,2000); return }
   REM.ws.onopen=async()=>{ remSend(true); try{ REM.info=await (await fetch('http://127.0.0.1:8770/info')).json() }catch(e){} remUi() };
-  REM.ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data) }catch(_){ return } if(m.type==='cmd') remCmd(m); else if(m.type==='pinset'){ toast(m.ok?'Готово. Планшет спросит код один раз и запомнит.':'Код не принят: нужно от 4 цифр.') }
+  REM.ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data) }catch(_){ return } if(m.type==='cmd') { remCmd(m); REM.tk=0 } else if(m.type==='pinset'){ toast(m.ok?'Готово. Планшет спросит код один раз и запомнит.':'Код не принят: нужно от 4 цифр.') }
     else if(m.type==='hub'){ const first=!REM.hub; REM.hub=m; REM.phones=m.phones; if(m.v>=2){ if(first&&live&&!m.show) hubCmd({act:'show',on:true}); else if(!!m.show!==live) liveSet(m.show,true); $('#emgBar').hidden=!(m.light&&m.light.emerg) } remUi() } };
   REM.ws.onclose=()=>{ REM.ws=null; REM.hub=null; $('#emgBar').hidden=true; remUi(); if(REM.on) REM.t=setTimeout(remConnect,2000) };
   REM.ws.onerror=()=>{} }
@@ -4598,10 +4612,13 @@ function v3Data() {
   const base = (V3_TEMPLATES[v.room && v.room.type] || V3_TEMPLATES.box).room();
   v.room = Object.assign(base, v.room || {}); v.fx = v.fx || {};
   if (!Object.getOwnPropertyDescriptor(v, 'view')) Object.defineProperty(v, 'view', { get() { return show.stage3d.view; }, enumerable: false, configurable: true });
-  if (v.room.type !== 'phil' && v.layoutV !== 3) { // разовая перестановка по схеме зала (v3: софит №1 — дальний, цепочка идёт справа налево из зала)
-    const keep = {}; for (const id in v.fx) if (v.fx[id] && v.fx[id].cal && v.fx[id].cal.length) keep[id] = v.fx[id].cal;
-    v.layoutV = 3; v3AutoPlace(v, true);
-    for (const id in keep) if (v.fx[id]) { v.fx[id].cal = keep[id]; try { headCalSolve(v.fx[id]); } catch (e) {} }
+  if (v.room.type !== 'phil' && v.layoutV !== 4) { // в.66: порядок на софитах — по фото и по точкам подстройки; подстройка голов уезжает в fit и приборы больше не сдвигает
+    const keep = {}, FK = ['x', 'y', 'z', 'yaw', 'panR', 'tiltR', 'tilt0', 'panInv', 'tiltInv', 'hang'];
+    if (Object.keys(v.fx).length) v.fxOld = JSON.parse(JSON.stringify(v.fx));
+    for (const id in v.fx) { const q = v.fx[id], k = keep[id] = {}; if (q.deg) k.deg = q.deg; if (q.teach && q.teach.length) k.teach = q.teach; if (q.cal && q.cal.length) k.cal = q.cal;
+      if (q.fit) k.fit = q.fit; else if ((q.cal && q.cal.length) || (q.teach && q.teach.length) || q.yaw || q.tilt0 || q.panInv || q.tiltInv) { k.fit = {}; for (const n of FK) k.fit[n] = q[n]; k.fit.hang = q.hang !== false; } }
+    v.layoutV = 4; v3AutoPlace(v, true);
+    for (const id in keep) if (v.fx[id]) Object.assign(v.fx[id], keep[id]);
   }
   v3AutoPlace(v, false);
   return v;
@@ -4613,6 +4630,7 @@ function v3Kind(f) {
   if (/fresnel|френел/i.test(nm)) return 'fresnel';
   return 'par';
 }
+const V3PZ = 1.1;   // школьный зал: стена портала стоит на метр вглубь, перед ней авансцена (там колонки и мониторы)
 function v3AutoPlace(d, all) {
   const R = d.room, fs = show.fixtures.filter(f => all || !d.fx[f.id]);
   if (!fs.length) return;
@@ -4623,25 +4641,24 @@ function v3AutoPlace(d, all) {
   for (let i = 0; i < n; i++) { if (pars[i]) mix.push(pars[i]); if (heads[i]) mix.push(heads[i]); }
   const half = Math.ceil(mix.length / 2), pipes = [mix.slice(0, half), mix.slice(half)];
   const phil = R.type === 'phil';
-  const pipeY = R.stageH + R.portalH - 0.35, span = R.portalW / 2 - 0.7;
-  // школьный зал: порядок приборов на софитах — по схеме подключения (софит №1 ближе к залу)
+  const pipeY = R.stageH + R.portalH - (R.type === 'phil' ? 0.35 : 0.1), span = R.portalW / 2 - 0.7;
+  // школьный зал: порядок приборов — как на фото из зала: на ближнем софите по краям Beam, в середине Wash; на дальнем — наоборот
   const SCH = [['PAR 1', 'Beam 1', 'PAR 2', 'Wash 1', 'PAR 3', 'Wash 2', 'PAR 4', 'Beam 2', 'PAR 5'], ['PAR 6', 'Wash 3', 'PAR 7', 'Beam 3', 'PAR 8', 'Beam 4', 'PAR 9', 'Wash 4', 'PAR 10']];
   if (!phil) { const byName = n => mix.find(f => f.name.trim().toLowerCase() === n.toLowerCase());
     const sp = SCH.map(row => row.map(byName)); if (sp.flat().filter(Boolean).length >= mix.length * 0.8) { const used = new Set(sp.flat().filter(Boolean));
       pipes[0] = sp[0].filter(Boolean); pipes[1] = sp[1].filter(Boolean).concat(mix.filter(f => !used.has(f))); d.schemeOrder = true; } }
   pipes.forEach((list, pi) => {
-    // школьный зал по схеме: софит №1 висит дальше от зала (ближе к экрану), софит №2 — ближе к залу (проверено по Wash 2 на штанге)
-    const z = phil ? (pi === 0 ? 1.5 : 4.8) : d.schemeOrder ? (pi === 0 ? 3.0 : 1.1) : (pi === 0 ? 1.1 : 3.0);
+    const z = phil ? (pi === 0 ? 1.5 : 4.8) : +(pi === 0 ? V3PZ + 1.3 : Math.min(R.scrZ - 1.4, V3PZ + 3.5)).toFixed(2);
     list.forEach((f, i) => {
       const x = list.length > 1 ? -span + 2 * span * i / (list.length - 1) : 0;   // первый прибор цепочки — справа, если смотреть из зала
-      d.fx[f.id] = { x: +x.toFixed(2), y: +pipeY.toFixed(2), z, ax: +(x * 0.7).toFixed(2), ay: R.stageH, az: +(z + 0.8).toFixed(2), yaw: 0, hang: true, panR: 540, tiltR: 270, deg: 0 };
+      d.fx[f.id] = { x: +x.toFixed(2), y: +pipeY.toFixed(2), z, ax: +(x * 0.7).toFixed(2), ay: R.stageH, az: +(phil ? z + 0.8 : z - 0.7).toFixed(2), yaw: 0, hang: true, panR: 540, tiltR: 270, deg: 0 };
     });
   });
   foh.forEach((f, i) => {
     if (phil) { const sd = i % 2 ? 1 : -1, k = Math.floor(i / 2);
       d.fx[f.id] = { x: +(sd * (R.hallW / 2 - 0.6)).toFixed(2), y: 7.2, z: -2.6 - k * 1.2, ax: +(-sd * 2.5).toFixed(2), ay: R.stageH + 1.5, az: 2.5, yaw: 0, hang: true, panR: 540, tiltR: 270, deg: 0 }; return; }
-    const x = foh.length > 1 ? -3 + 6 * i / (foh.length - 1) : 0;
-    d.fx[f.id] = { x: +x.toFixed(2), y: R.hallH - 0.55, z: -3.6, ax: +(x * 0.5).toFixed(2), ay: R.stageH + 1.4, az: 1.6, yaw: 0, hang: true, panR: 540, tiltR: 270, deg: 0 };
+    const x = foh.length > 1 ? -1.9 + 3.8 * i / (foh.length - 1) : 0;
+    d.fx[f.id] = { x: +x.toFixed(2), y: R.hallH - 0.55, z: -3.6, ax: +(x * 1.3).toFixed(2), ay: R.stageH + 1.2, az: 2.2, yaw: 0, hang: true, panR: 540, tiltR: 270, deg: 0 };
   });
 }
 
@@ -4649,8 +4666,28 @@ function v3Load() {
   if (V3.ready || V3.loading) return; V3.loading = true;
   try { const s = document.createElement('script'); s.textContent = document.getElementById('threeSrc').textContent; document.head.appendChild(s); } catch (e) { console.error(e); }
   if (!window.THREE) { $('#v3Msg').textContent = 'Не удалось запустить 3D в этом браузере.'; return; }
-  v3Init(); V3.ready = true;
+  $('#v3Msg').textContent = 'Загружаю зал…';
+  v3Models().catch(e => console.warn('Подробные модели не загрузились, показываю простые', e)).then(() => { $('#v3Msg').textContent = ''; v3Init(); V3.ready = true; if (V3.onReady) { const f = V3.onReady; V3.onReady = null; f(); } });
 }
+// в.66: модели приборов и зала сделаны в Blender и лежат в scene3d.bin: вершины, нормали, мягкие тени в щелях и карты освещённости стен
+async function v3Models() {
+  if (location.protocol === 'file:') throw new Error('открыто как файл');
+  const r = await fetch('./scene3d.bin'); if (!r.ok) throw new Error('нет scene3d.bin');
+  const b = await r.arrayBuffer(), dv = new DataView(b); if (dv.getUint32(0) !== 0x50533344) throw new Error('не тот файл');
+  const n = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), o = 8 + n, T = THREE; V3.M = { geo: {}, lm: {} };
+  const C = { black: .02, dark: .05, scr: [.02, .06, .22], grey: .34, blue: [.05, .12, .5], metal: .5, cable: .012, silver: .4, lens: [.03, .04, .06], led: [.75, .8, .85], fabric: 1, fabdark: [.05, .05, .075], wood: [.24, .11, .05], grille: .028, white: .82, door: [.045, .047, .055], desk: [.62, .5, .34], red: [.6, .03, .03], green: [.07, .24, .045], pot: [.12, .05, .03] };
+  for (const k in H.m) { const m = H.m[k], P = new Uint16Array(b, o + m.p, m.n * 4), A = new Int8Array(b, o + m.a, m.n * 4), U = new Uint8Array(b, o + m.a, m.n * 4), I = new Uint16Array(b, o + m.i, m.t);
+    const p = new Float32Array(m.n * 3), q = new Float32Array(m.n * 3), c = new Float32Array(m.n * 3), mt = new Uint8Array(m.n);
+    for (const [st, ct, mi] of m.g) for (let i = st; i < st + ct; i++) mt[I[i]] = mi;
+    const pal = H.mats.map(x => { const v = C[x] ?? .3; return Array.isArray(v) ? v : [v, v, v]; });
+    for (let i = 0; i < m.n; i++) { const ao = U[i * 4 + 3] / 255, col = pal[mt[i]]; for (let j = 0; j < 3; j++) { p[i * 3 + j] = m.lo[j] + P[i * 4 + j] / 65535 * m.sz[j]; q[i * 3 + j] = A[i * 4 + j] / 127; c[i * 3 + j] = col[j] * ao; } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setIndex(new T.BufferAttribute(I, 1)); g.userData.keep = true; V3.M.geo[k] = g; }
+  for (const k in H.lm) { const [w, h, a] = H.lm[k], t = new T.DataTexture(new Uint8Array(b, o + a, w * h), w, h, T.RedFormat); t.magFilter = t.minFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; V3.M.lm[k] = t; }
+  V3.M.emb = await createImageBitmap(new Blob([new Uint8Array(b, o + H.emb[0], H.emb[1])], { type: 'image/webp' }), { imageOrientation: 'flipY' });
+}
+const v3VM = (o) => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.5, metalness: 0.05 }, o || {}));
+function v3Put(g, name, x, y, z, ry, mat, sc) { const m = new THREE.Mesh(V3.M.geo[name], mat || (V3.M.std || (V3.M.std = v3VM()))); m.position.set(x, y, z); m.rotation.y = ry || 0; if (sc) m.scale.set(...sc); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
+
 
 function v3Init() {
   const T = THREE, wrap = $('#v3Canvas');
@@ -4700,7 +4737,7 @@ function v3Quality(q, quiet) {
 const V3_Q_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 function v3PostInit() {
   const T = THREE, gl2 = V3.rnd.capabilities.isWebGL2, type = gl2 ? T.HalfFloatType : T.UnsignedByteType;
-  const mk = (ms) => { const r = new T.WebGLRenderTarget(4, 4, { type, depthBuffer: !!ms }); if (ms && gl2) r.samples = 4; return r; };
+  const mk = (ms) => { const r = new T.WebGLRenderTarget(4, 4, { type, depthBuffer: !!ms }); if (ms && gl2) { r.samples = 4; r.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); } return r; }; // глубина 24 бита: с 16 дальние шторы мерцали
   const P = { rt: mk(true), a: mk(), b: mk(), c: mk(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc: new T.Scene() };
   P.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); P.quad.frustumCulled = false; P.sc.add(P.quad);
   const sm = (fs, u) => new T.ShaderMaterial({ uniforms: u, vertexShader: V3_Q_VS, fragmentShader: fs, depthTest: false, depthWrite: false });
@@ -4791,8 +4828,9 @@ function v3Curtain(g, w, h, x, y, z, color, folds, rotY) {
 }
 function v3BuildRoom() {
   const T = THREE, R = v3Data().room, g = V3.room;
-  while (g.children.length) { const c = g.children.pop(); c.geometry && c.geometry.dispose(); }
+  while (g.children.length) { const c = g.children.pop(); c.parent = null; c.geometry && !c.geometry.userData.keep && c.geometry.dispose(); }
   if (R.type === 'phil') { v3BuildPhil(g, R); V3.dirty = true; return; }
+  if (V3.M) { v3BuildSchool(g, R); V3.dirty = true; return; }
   const oak = v3Wood('oak', [196, 150, 98], 64, 300, 900, .16, 21), boards = v3Wood('boards', [170, 122, 74], 96, 500, 1400, .12, 33), plaster = v3Plaster('plaster', '190,186,204', 4);
   const wood = v3TexMat(oak, R.hallW / 2.2, R.hallL / 2.2, { roughness: 0.45, bump: 0.4 }), woodLight = v3Mat(0xa77a48, { roughness: 0.5 }), wall = v3TexMat(plaster, R.hallL / 6, R.hallH / 6, { roughness: 0.95 }), wallDark = v3TexMat(v3Plaster('plasterDark', '58,54,70', 9), 3, 2, { roughness: 1 }), ceilOld = v3Mat(0xcfccc8);
   const blue = 0x152a78, grey = 0x9a9ca4;
@@ -4880,6 +4918,92 @@ function v3BuildRoom() {
   V3.dirty = true;
 }
 
+// ---------- школьный зал по фото, модели из Blender (в.66) ----------
+const v3Hf = R => R.hallH + 1.4;                       // у сцены потолок зала поднимается
+const V3SZ = -3.1;                                     // отсюда начинается подъём потолка
+function v3CeilY(z, R) { if (R.type === 'phil') return R.hallH; if (z > V3PZ + 0.1) return R.stageH + R.stageTop; if (z < V3SZ) return R.hallH; return R.hallH + 1.4 * (z - V3SZ) / (V3PZ - V3SZ); }
+// плоскость из угла p и сторон u, v; uv — в метрах делённых на rep, uv2 — под карту освещённости
+function v3Quad(g, p, u, v, mat, o) {
+  o = o || {}; const T = THREE, a = new T.Vector3(...p), U = new T.Vector3(...u), W = new T.Vector3(...v), geo = new T.BufferGeometry(), r = o.lr || [0, 0, 1, 1], P = [a, a.clone().add(U), a.clone().add(U).add(W), a.clone().add(W)];
+  geo.setAttribute('position', new T.Float32BufferAttribute(P.flatMap(q => [q.x, q.y, q.z]), 3));
+  const uv = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]; geo.setAttribute('uv', new T.Float32BufferAttribute((o.rot ? uv.map(q => [q[1], q[0]]) : uv).flat(), 2)); geo.setAttribute('uv2', new T.Float32BufferAttribute(uv.flat(), 2));
+  const n = U.clone().cross(W), c = a.clone().addScaledVector(U, .5).addScaledVector(W, .5), inside = new T.Vector3(...(o.in || [0, 2.4, -8])); geo.setIndex(n.dot(inside.sub(c)) > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]); geo.computeVertexNormals();
+  if (o.lm && V3.M.lm[o.lm]) { mat = mat.clone(); mat.aoMap = V3.M.lm[o.lm]; mat.aoMapIntensity = 1; }
+  const m = new T.Mesh(geo, mat); m.receiveShadow = true; if (o.surf) m.userData.surf = o.surf; g.add(m); return m;
+}
+function v3BuildSchool(g, R) {
+  const T = THREE, W = R.hallW, Lh = R.hallL, H = R.hallH, Hf = v3Hf(R), PZ = V3PZ, sH = R.stageH, sD = R.stageD, sT = R.stageTop, pw = R.portalW, ph = R.portalH, top = sH + ph, L2 = Lh + PZ;
+  const oak = v3Wood('hallfl', [186, 124, 66], 72, 260, 620, .2, 21), boards = v3Wood('boards', [198, 156, 104], 56, 190, 420, .16, 33), pd = v3Plaster('plasterDark2', '128,116,140', 9), rear = v3Plaster('plasterRear2', '86,88,122', 12);
+  const wall = v3Mat(0xd3ced9, { roughness: 0.95 }), wallS = v3Mat(0xd9d5dd, { roughness: 0.95 }), wallD = v3TexMat(pd, 3, 2, { roughness: 1 }), rearM = v3TexMat(rear, 4, 1.2, { roughness: 0.95 });
+  const tile = (rx, ry) => v3TexMat(v3Canvas('tiles2', (c, S) => { const r = v3Rnd(7), n = 4, k = S / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const b = 226 + Math.round(r() * 8); c.fillStyle = `rgb(${b},${b - 2},${b - 5})`; c.fillRect(i * k, j * k, k, k); } for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(90,86,80,${.05 + .08 * r()})`; const q = 1.5 + r() * 2.5; c.beginPath(); c.arc(r() * S, r() * S, q, 0, 7); c.fill(); } for (let i = 0; i <= n; i++) { c.fillStyle = 'rgba(120,116,112,.55)'; c.fillRect(i * k - 5, 0, 10, S); c.fillRect(0, i * k - 5, S, 10); c.fillStyle = 'rgba(250,250,250,.9)'; c.fillRect(i * k - 3, 0, 6, S); c.fillRect(0, i * k - 3, S, 6); } }), rx, ry, { roughness: 0.92 }), gold = v3Mat(0xc9a04a, { roughness: 0.35, metalness: 0.6 }), white = v3Mat(0xe9e6ea, { roughness: 0.85 }), black = v3Mat(0x121316, { roughness: 0.6 });
+  const woodF = v3TexMat(oak, W / 2.4, Lh / 2.4, { roughness: 0.42, bump: 0.35 }), woodR = v3TexMat(oak, W / 2.4, R.rowGap / 2.4, { roughness: 0.45, bump: 0.35 }), stTop = v3TexMat(boards, R.stageW / 2.6, sD / 2.6, { roughness: 0.42, bump: 0.35 });
+  const stFr = v3TexMat(v3Wood('panel2', [206, 158, 100], 40, 170, 360, .16, 41), sH / 1.7, R.stageW / 1.7, { roughness: 0.4, bump: 0.25 });
+  const st = [0, sH + 2, 3.5];
+  // ---- поверхности: на каждой — своя карта освещённости, запечённая в Blender
+  v3Quad(g, [-W / 2, 0, -Lh], [W, 0, 0], [0, 0, Lh], woodF, { lm: 'floor', surf: 'floor' });
+  v3Quad(g, [-W / 2, H, -Lh], [W, 0, 0], [0, 0, Lh + V3SZ], tile(W / 2.4, (Lh + V3SZ) / 2.4), { lm: 'ceil', surf: 'ceil' });
+  const slL = Math.hypot(Hf - H, PZ - V3SZ), slA = Math.atan2(Hf - H, PZ - V3SZ);
+  v3Quad(g, [-W / 2, H, V3SZ], [W, 0, 0], [0, Hf - H, PZ - V3SZ], tile(W / 2.4, slL / 2.4), { lm: 'slope', surf: 'ceil', in: [0, 1, -3] });
+  v3Quad(g, [-W / 2, 0, -Lh], [0, 0, L2], [0, Hf, 0], wall, { lm: 'wallL' }); v3Quad(g, [W / 2, 0, -Lh], [0, 0, L2], [0, Hf, 0], wall, { lm: 'wallR' });
+  v3Quad(g, [-W / 2, 0, -Lh], [W, 0, 0], [0, H, 0], rearM, { lm: 'rear' });
+  v3Quad(g, [-R.stageW / 2, sH, 0], [R.stageW, 0, 0], [0, 0, sD], stTop, { lm: 'stage', surf: 'stage', in: st }); v3Quad(g, [-R.stageW / 2, 0, 0], [R.stageW, 0, 0], [0, sH, 0], stFr, { lm: 'front', in: [0, .5, -5], rot: true });
+  const hw = W / 2, vS = (top - sH) / (Hf - sH), wp = (x0, x1, y0, y1) => v3Quad(g, [x0, y0, PZ], [x1 - x0, 0, 0], [0, y1 - y0, 0], wallS, { lm: 'portal', in: [0, 3, -5], lr: [(x0 + hw) / W, (y0 - sH) / (Hf - sH), (x1 + hw) / W, (y1 - sH) / (Hf - sH)] });
+  wp(-hw, -pw / 2, sH, Hf); wp(pw / 2, hw, sH, Hf); wp(-pw / 2, pw / 2, top, Hf);
+  for (const s of [-1, 1]) { v3Box(g, 0.3, ph, 0.3, s * (pw / 2 + 0.151), sH + ph / 2, PZ + 0.151, white); v3Box(g, 0.34, 0.08, 0.34, s * (pw / 2 + 0.152), sH + 0.04, PZ + 0.13, v3Mat(0xb98a52)); } v3Box(g, pw + 0.6, 0.3, 0.3, 0, top + 0.151, PZ + 0.151, white);
+  v3Quad(g, [-R.stageW / 2, sH, sD], [R.stageW, 0, 0], [0, sT, 0], wallD, { lm: 'sback', in: st }); v3Quad(g, [-R.stageW / 2, sH + sT, PZ + 0.3], [R.stageW, 0, 0], [0, 0, sD - PZ - 0.3], tile(R.stageW / 2.4, 2.2), { lm: 'sceil', in: st, surf: 'ceil' });
+  for (const s of [-1, 1]) v3Quad(g, [s * R.stageW / 2, sH, PZ + 0.3], [0, 0, sD - PZ - 0.3], [0, sT, 0], wallD, { lm: s < 0 ? 'swallL' : 'swallR', in: st });
+  // ---- светильники: зал и сцена
+  V3.houseMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const lamp = (x, z, y, a) => { const p = new T.Mesh(new T.PlaneGeometry(0.58, 0.58), V3.houseMat); p.rotation.x = Math.PI / 2 - (a || 0); p.position.set(x, y - 0.012, z); g.add(p); };
+  for (let z = -4.9; z > -Lh + 1; z -= 3.2) for (const x of [-4.6, 0, 4.6]) if (Math.abs(x) < W / 2 - .5) lamp(x, z, H); for (const x of [-4.6, 0, 4.6]) lamp(x, -0.4, v3CeilY(-0.4, R) - 0.01, slA); for (const x of [-3, 0, 3]) lamp(x, PZ + 1.8, sH + sT);
+  for (const [x, z] of [[-3.4, -1.9], [3.4, -1.9], [-3.3, -7], [3.3, -7], [0, -10]]) { const m = v3Put(g, 'aircon', x, v3CeilY(z, R), z, 0, v3VM({ roughness: 0.6 })); if (z > V3SZ) m.rotation.x = -slA; }
+  for (const x of [-4.2, -2.1, 0, 2.1, 4.2]) v3Box(g, 0.5, 0.25, 0.02, x, H - 0.45, -Lh + 0.02, white);
+  // ---- занавесы: все одним вызовом на тип ткани, у каждого свой цвет и размер
+  const D = [], V = [], BL = 0x0c47ac, LB = 0x4b78b8, GR = 0xb9b7c6, WB = 0x34629c, WG = 0xcbc6c0;
+  const drape = (x, yb, z, w, h, col, ry, fold) => { const n = Math.max(1, Math.round(w / (fold || 1.55))), ww = w / n; for (let i = 0; i < n; i++) { const o = (i + .5) * ww - w / 2; D.push([x + Math.cos(ry || 0) * o, yb + h / 2, z - Math.sin(ry || 0) * o, ww * 1.02, h, 0.2, ry || 0, col]); } };
+  const val = (w, yt, h, z, col) => { const n = Math.max(1, Math.round(w / 1.3)), ww = w / n; for (let i = 0; i < n; i++) V.push([(i + .5) * ww - w / 2, yt - h / 2, z, ww, h, 0.24, 0, col]); v3Box(g, w, 0.03, 0.03, 0, yt + 0.02, z, black); };
+  const scrTop = sH + R.scrY + R.scrH, zv2 = PZ + 2.4, zg = R.scrZ - 0.62;
+  for (const s of [-1, 1]) { drape(s * (pw / 2 - 0.8), sH + 0.02, PZ + 0.55, 1.7, ph - 0.05, BL); drape(s * (pw / 2 - 1.5), sH + 0.02, zv2 + 0.1, 1.3, ph - 0.1, LB); drape(s * (R.scrW / 2 + 0.72), sH + 0.02, zg + 0.1, 1.75, ph - 0.2, GR); }
+  val(pw - 0.04, top - 0.01, 0.86, PZ + 0.42, BL); val(pw + 0.6, top + 0.34, 0.55, zv2, LB); val(pw - 0.4, top + 0.42, Math.max(0.35, top + 0.42 - scrTop + 0.06), zg, GR);
+  { let z = -0.1, i = 0; const pat = [[WB, 1.1], [WG, 1.75], [WG, 1.75], [WB, 1.1]], hT = H - 0.42, zc = -2.05; drape(-W / 2 + 0.3, sH + 0.05, PZ - 0.62, 1.0, Hf - sH - 1.5, WB, Math.PI / 2);   // окна вдоль стены справа, если смотреть на сцену
+    v3Box(g, 0.3, Hf, 0.42, -W / 2 + 0.15, Hf / 2, zc, white); z = zc - 0.25;
+    while (z - 5.9 > -Lh + 0.4) { let z0 = z; for (const [c, w] of pat) { drape(-W / 2 + 0.3, 0.12, z - w / 2, w, hT - 0.12, c, Math.PI / 2); z -= w; } v3Box(g, 0.05, 0.05, z0 - z, -W / 2 + 0.2, hT + 0.02, (z0 + z) / 2, black); v3Put(g, 'radiator', -W / 2 + 0.07, 0.05, (z0 + z) / 2, Math.PI / 2);
+      v3Box(g, 0.24, H, 0.36, -W / 2 + 0.12, H / 2, z - 0.2, white); z -= 0.42; }
+    drape(-R.stageW / 2 + 0.3, sH + 0.4, PZ + 2.6, 3.4, 3.6, WG, Math.PI / 2); drape(-R.stageW / 2 + 0.31, sH + 0.4, PZ + 0.7, 0.7, 3.6, WB, Math.PI / 2); drape(-R.stageW / 2 + 0.31, sH + 0.4, PZ + 4.6, 0.7, 3.6, WB, Math.PI / 2); }
+  const inst = (name, L, mat) => { const m = new T.InstancedMesh(V3.M.geo[name], mat, L.length), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), c = new T.Color(); L.forEach((a, i) => { q.setFromEuler(e.set(0, a[6], 0)); M.compose(new T.Vector3(a[0], a[1], a[2]), q, new T.Vector3(a[3], a[4], a[5])); m.setMatrixAt(i, M); m.setColorAt(i, c.setHex(a[7]).convertSRGBToLinear()); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; };
+  const cloth = v3VM({ side: T.DoubleSide, roughness: 0.96, metalness: 0 }); inst('drape', D, cloth); inst('valance', V, cloth);
+  v3Screen3D(g, R, sH, true);
+  { const n = Math.round(R.scrW / 0.42); const L = []; for (let i = 0; i < 6; i++) L.push([(i + .5) * R.scrW / 6 - R.scrW / 2, sH + R.scrY / 2 + 0.01, R.scrZ - 0.1, R.scrW / 6, R.scrY, 0.1, 0, GR]); inst('drape', L, cloth); }
+  // ---- звук: сабвуфер и три секции на авансцене, мониторы, лючки
+  for (const s of [-1, 1]) { v3Put(g, 'rcf', s * (pw / 2 + 0.95), sH, 0.55, Math.PI + s * 0.12); v3Put(g, 'wedge', s * 1.7, sH, 0.5, 0); v3Put(g, 'hatch', s * 2.75, sH, 0.42); }
+  // ---- кромка сцены, ступени у стены слева
+  v3Box(g, R.stageW, 0.03, 0.05, 0, sH + 0.004, 0.01, gold); v3Box(g, W, 0.06, 0.02, 0, 0.03, -0.012, v3Mat(0xb98a52));
+  { const stp = v3TexMat(oak, 0.5, 0.12, { roughness: 0.45 }), n = Math.max(3, Math.round(sH / 0.17)), hS = sH / n, wS = 1.15; for (let i = 0; i < n; i++) { const zz = -0.29 * (n - i) + 0.145, yy = hS * (i + 1); v3Box(g, wS, yy, 0.29, W / 2 - wS / 2 - 0.02, yy / 2, zz, stp, 'floor'); v3Box(g, wS, 0.018, 0.03, W / 2 - wS / 2 - 0.02, yy, zz - 0.14, gold); } }
+  // ---- стена слева: ниша с двумя чёрными дверями, балка над ними, жалюзи
+  { const x = W / 2; v3Quad(g, [x - 0.34, 2.75, -7.4], [0, 0, 5.6], [0, H - 2.75 + 0.01, 0], wall, { in: [0, 3, -4.6] }); v3Quad(g, [x - 0.34, 2.75, -7.4], [0.34, 0, 0], [0, 0, 5.6], wall, { in: [x, 0, -4.6] }); v3Box(g, 0.3, v3CeilY(-1.9, R) - H, 1.2, x - 0.19, (H + v3CeilY(-1.9, R)) / 2, -2.4, white); for (const z of [-1.72, -7.5]) v3Box(g, 0.4, z < -5 ? H : v3CeilY(z, R), 0.34, x - 0.2, (z < -5 ? H : v3CeilY(z, R)) / 2, z, white);
+    const ex = new T.MeshBasicMaterial({ color: 0x23b85a, toneMapped: false });
+    for (const z of [-3.2, -5.5]) { v3Put(g, 'door', x - 0.03, 0, z, -Math.PI / 2, v3VM({ roughness: 0.32 })); v3Box(g, 0.05, 0.15, 0.4, x - 0.05, 2.45, z, ex).castShadow = false; }
+    const bl = v3TexMat(v3Canvas('blinds2', (c, S) => { c.fillStyle = '#d9d6da'; c.fillRect(0, 0, S, S); for (let i = 0; i < S; i += 32) { const gr = c.createLinearGradient(i, 0, i + 32, 0); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(.2, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(0,0,0,.05)'); c.fillStyle = gr; c.fillRect(i, 0, 32, S); } }), 3, 1, { roughness: 0.9 });
+    for (let z = -8.3; z - 3.6 > -Lh + 0.3; z -= 4) { v3Plane(g, 3.6, H - 1.35, x - 0.08, (H - 1.35) / 2 + 1.05, z - 1.8, 0, -Math.PI / 2, bl); v3Box(g, 0.08, 0.06, 3.7, x - 0.06, H - 0.27, z - 1.8, white); }
+    v3Put(g, 'wallbox', x - 0.06, 3.3, -0.5, -Math.PI / 2); v3Put(g, 'door', R.stageW / 2 - 0.03, sH, PZ + 2.2, -Math.PI / 2, v3VM({ roughness: 0.32 }), [0.62, 0.98, 1]); }
+  // ---- тыльная стена
+  { const y = R.raked * 0.32; v3Put(g, 'door', W / 2 - 1.7, y, -Lh + 0.04, 0, v3VM({ roughness: 0.4 }), [0.66, 0.95, 1]); v3Box(g, 0.4, 0.15, 0.04, W / 2 - 1.7, y + 2.35, -Lh + 0.06, new T.MeshBasicMaterial({ color: 0x23b85a, toneMapped: false })); }
+  // ---- герб — с фотографии зала
+  { const t = new T.CanvasTexture(V3.M.emb); t.flipY = false; t.encoding = T.sRGBEncoding; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(1.4, 1.4 * V3.M.emb.height / V3.M.emb.width), new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5 })); m.position.set(pw / 2 + 1.15, sH + 3.05, PZ - 0.012); m.rotation.y = Math.PI; g.add(m); }
+  // ---- кресла
+  const nS = R.rows * R.seats * 2, fab = new T.InstancedMesh(V3.M.geo.seat_fab, v3VM({ roughness: 1, metalness: 0, side: T.DoubleSide }), nS), fr = new T.InstancedMesh(V3.M.geo.seat_frame, v3VM({ roughness: 0.6, side: T.DoubleSide }), nS), M = new T.Matrix4(), cols = [0x8089d6, 0xa3a4a6, 0x4a5654].map(c => new T.Color(c).convertSRGBToLinear()), rr = v3Rnd(77); let k = 0, run = 0, cc = 0; V3.seats = [];
+  for (let r = 0; r < R.rows; r++) {
+    const flat = R.rows - R.raked, z = -R.firstRow - r * R.rowGap, y = r < flat ? 0 : (r - flat + 1) * 0.32;
+    if (r >= flat) { v3Box(g, W - 0.02, 0.32, R.rowGap, 0, y - 0.16, z + 0.1, woodR, 'floor'); v3Box(g, W, 0.025, 0.035, 0, y + 0.004, z + 0.1 + R.rowGap / 2, gold); }
+    for (const side of [-1, 1]) for (let q = 0; q < R.seats; q++) { const x = side * (R.aisle / 2 + 0.3 + q * 0.56); M.makeTranslation(x, y, z); fab.setMatrixAt(k, M); fr.setMatrixAt(k, M);
+      if (run-- <= 0) { const v = rr(); cc = v < .4 ? 0 : v < .88 ? 1 : 2; run = cc === 2 ? Math.floor(rr() * 2) : 1 + Math.floor(rr() * 4); }   // в зале одинаковые кресла стоят группами
+      fab.setColorAt(k, cols[cc]); V3.seats.push({ x, y, z, row: r + 1, seat: side < 0 ? R.seats - q : R.seats + q + 1 }); k++; }
+  }
+  for (const m of [fab, fr]) { m.castShadow = m.receiveShadow = true; m.userData.seats = true; g.add(m); } V3.seatMesh = fab;
+  // ---- место звукорежиссёра: стол, пульт, ноутбук, папоротники; стулья у сцены
+  { const flat = R.rows - R.raked, zr = -R.firstRow - flat * R.rowGap + 0.1; if (R.raked > 0) { v3Put(g, 'foh', 0, 0.32, zr, 0, null, [0.8, 1, 0.9]); v3Put(g, 'chair', 0, 0.32, zr - 0.62, 0); for (const x of [-0.45, -0.15, 0.15, 0.45]) v3Put(g, 'fern', x, 0, zr + 0.62, x * 5, v3VM({ side: T.DoubleSide, roughness: 0.85 }), [0.9, 0.9, 0.9]); } }
+  for (const x of [-3.3, -3.95]) v3Put(g, 'chair', x, 0, -0.62, Math.PI);
+}
 // ---------- подробности школьного зала (по фото): окна со шторами, двери, герб, кондиционеры, ступени на сцену, тыльная стена, место звукорежиссёра ----------
 function v3SchoolDetails(g, R) {
   const T = THREE, W = R.hallW, Lh = R.hallL, Hh = R.hallH, zBack = -Lh, sTop = R.stageH, pw = R.portalW;
@@ -4943,13 +5067,13 @@ function v3SchoolDetails(g, R) {
   for (const sd of [-1, 1]) v3Box(g, 0.02, 0.08, Lh, sd * (W / 2 - 0.01), 0.04, zBack / 2, v3Mat(0xe6e2dc));
 }
 // LED-экран (если он есть на этой площадке)
-function v3Screen3D(g, R, sTop) {
+function v3Screen3D(g, R, sTop, noSkirt) {
   const T = THREE; V3.scr = null;
   if (R.screen === false) { V3.scrLight.intensity = 0; return; }
   const scr = new T.Mesh(new T.PlaneGeometry(R.scrW, R.scrH), new T.MeshBasicMaterial({ map: V3.stex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   scr.position.set(0, sTop + R.scrY + R.scrH / 2, R.scrZ); scr.rotation.y = Math.PI; scr.userData.surf = 'screen'; g.add(scr); V3.scr = scr;
   V3.scrBack = v3Box(g, R.scrW + 0.1, R.scrH + 0.1, 0.12, 0, scr.position.y, R.scrZ + 0.2, v3Mat(0x0c0c0e));
-  if (R.type !== 'phil') v3Curtain(g, R.scrW + 0.2, R.scrY, 0, sTop + R.scrY / 2, R.scrZ - 0.05, 0x8a8c94, 30);
+  if (R.type !== 'phil' && !noSkirt) v3Curtain(g, R.scrW + 0.2, R.scrY, 0, sTop + R.scrY / 2, R.scrZ - 0.05, 0x8a8c94, 30);
   V3.scrLight.position.set(0, scr.position.y, R.scrZ - 1.2);
 }
 // ---------- Большой зал Белгосфилармонии (по фото и схеме зала; размеры примерные) ----------
@@ -5078,15 +5202,27 @@ function v3BuildRig() {
   // штанги и фермы: по рядам приборов
   const rows = {};
   for (const f of show.fixtures) { const p = d.fx[f.id]; if (!p || !p.hang) continue; const key = (Math.round(p.z * 2) / 2) + ':' + (Math.round(p.y * 3) / 3) + ':' + (Math.abs(p.x) > d.room.stageW / 2 ? Math.sign(p.x) : 0); (rows[key] = rows[key] || []).push(p); }
-  for (const key in rows) { const ps = rows[key], xs = ps.map(p => p.x), y = Math.max(...ps.map(p => p.y)) + 0.22, z = ps.reduce((s, p) => s + p.z, 0) / ps.length;
+  for (const key in rows) { const ps = rows[key], xs = ps.map(p => p.x), y = Math.max(...ps.map(p => p.y)) + (V3.M ? 0.1 : 0.22), z = ps.reduce((s, p) => s + p.z, 0) / ps.length;
     const w = Math.max(...xs) - Math.min(...xs) + 1.2, cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+    if (V3.M) { // ферма из метровых секций, подвешена к потолку
+      const n = Math.max(1, Math.round(w)), cy = v3CeilY(z, d.room), rod = Math.max(0.02, cy - y - 0.25); for (let i = 0; i < n; i++) v3Put(g, 'truss', cx - w / 2 + (i + .5) * w / n, y, z, 0, null, [w / n, 1, 1]);
+      if (rod < 6) for (let i = 0, m = Math.max(2, Math.round(w / 3) + 1); i < m; i++) { const x = cx - w / 2 + 0.25 + (w - 0.5) * i / (m - 1), r = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, rod, 6), dark); r.position.set(x, y + 0.25 + rod / 2, z); g.add(r); v3Box(g, 0.05, 0.09, 0.055, x, y + 0.25, z, dark); }
+      continue; }
     for (const dz of [-0.13, 0.13]) for (const dy of [0, 0.25]) { const m = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, w, 8), dark); m.rotation.z = Math.PI / 2; m.position.set(cx, y + dy, z + dz); g.add(m); } }
   for (const f of show.fixtures) {
     const p = d.fx[f.id]; if (!p) continue; const kind = v3Kind(f);
     const root = new T.Group(); root.position.set(p.x, p.y, p.z); root.userData.fid = f.id; g.add(root);
     const o = { f, kind, root, bodyMeshes: [] };
     const body = m => { m.userData.fid = f.id; o.bodyMeshes.push(m); return m; };
-    if (kind === 'wash' || kind === 'beam') {
+    if (V3.M) { // модели из Blender
+      const std = V3.M.std || (V3.M.std = v3VM()), part = (n, par, y) => { const m = body(new T.Mesh(V3.M.geo[n], std)); m.userData.mat0 = std; m.castShadow = false; m.position.y = y || 0; par.add(m); return m; };
+      const lensOf = (par) => { const l = new T.Mesh(V3.M.geo[kind + '_lens'], new T.MeshBasicMaterial({ color: 0x111111 })); par.add(l); return l; };
+      if (kind === 'wash' || kind === 'beam') { const k = kind === 'wash', L = k ? 0.2 : 0.235, off = k ? 0.12 : 0.13; root.rotation.set(p.hang ? 0 : Math.PI, p.fit ? 0 : (p.yaw || 0) * Math.PI / 180, 0);
+        part(kind + '_base', root, 0.016); const yoke = new T.Group(); yoke.position.y = 0.016 - off; root.add(yoke); part(kind + '_yoke', yoke); const head = new T.Group(); head.position.y = -L; yoke.add(head); part(kind + '_head', head);
+        const lens = lensOf(head), beam = v3BeamMesh(12); beam.position.y = k ? -0.11 : -0.222; head.add(beam); Object.assign(o, { yoke, head, lens, beam, flip: p.hang ? 1 : -1 }); }
+      else { const fr = kind === 'fresnel', dy = p.hang ? 0.1 - (fr ? 0.319 : 0.219) : 0.2, yk = part(kind + '_yoke', root, dy); if (!p.hang) yk.rotation.x = Math.PI; const aim = new T.Group(); aim.position.y = dy; root.add(aim); root.updateMatrixWorld(true); aim.lookAt(new T.Vector3(p.ax, p.ay, p.az));
+        const holder = new T.Group(); holder.rotation.x = -Math.PI / 2; aim.add(holder); yk.rotation.y = Math.atan2(p.ax - p.x, p.az - p.z) + (Math.abs(p.az - p.z) < 1e-6 && Math.abs(p.ax - p.x) < 1e-6 ? 0 : 0); part(kind + '_can', holder); const lens = lensOf(holder), beam = v3BeamMesh(12); beam.position.y = fr ? -0.12 : -0.053; holder.add(beam); Object.assign(o, { aim, lens, beam, holder }); }
+    } else if (kind === 'wash' || kind === 'beam') {
       // голова: основание, вилка (pan), голова (tilt)
       const flip = p.hang ? 1 : -1;
       root.rotation.set(p.hang ? 0 : Math.PI, (p.yaw || 0) * Math.PI / 180, 0);
@@ -5116,13 +5252,13 @@ function v3BuildRig() {
     o.glow = new T.Sprite(new T.SpriteMaterial({ map: V3.glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); o.glow.renderOrder = 15; g.add(o.glow);
     o.shadow = kind !== 'par'; spot.shadow.mapSize.set(512, 512); spot.shadow.bias = -0.0006; spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 30;
     spot.castShadow = o.shadow && d.view.q === 'max';
-    if (d.view.labels && !d.view.dark) { const lb = v3Label(f.name); lb.position.set(0, kind === 'wash' || kind === 'beam' ? (p.hang ? 0.35 : -0.35) : 0.38, 0); root.add(lb); o.label = lb; }
+    if (d.view.labels && !d.view.dark) { const lb = v3Label(f.name); lb.position.set(0, kind === 'wash' || kind === 'beam' ? (p.hang ? 0.35 : -0.35) : 0.42, 0); root.add(lb); o.label = lb; }
     o.selMat = selMat; o.baseMat = black;
     V3.fix[f.id] = o;
   }
   v3MarkSel(); V3.dirty = true;
 }
-function v3MarkSel() { const dk = v3Data().view.dark; for (const id in V3.fix) { const o = V3.fix[id]; for (const m of o.bodyMeshes) m.material = !dk && (sel.has(id) || id === V3.sel) ? o.selMat : o.baseMat; } }
+function v3MarkSel() { const dk = v3Data().view.dark; for (const id in V3.fix) { const o = V3.fix[id]; for (const m of o.bodyMeshes) m.material = !dk && (sel.has(id) || id === V3.sel) ? o.selMat : m.userData.mat0 || o.baseMat; } }
 function v3Color(v, kind) {
   if (!('red' in v)) return kind === 'fresnel' ? [1, .9, .76] : [1, 1, 1];
   const w = v.white || 0, a = v.amber || 0, u = v.uv || 0;
@@ -5138,6 +5274,13 @@ const v3Tmp = {};
 function v3OnStage(x, z, R) { if (Math.abs(x) >= R.stageW / 2) return false; return R.type === 'phil' ? z > -R.apron * (1 - (2 * x / R.stageW) ** 2) + 0.05 : z > 0.3; }
 function v3Hit(p, d) { // расстояние до первой поверхности зала
   const R = v3Data().room; let t = 30; const cand = (tt) => { if (tt > 0.05 && tt < t) t = tt; };
+  if (V3.M && R.type !== 'phil') { const PZ = V3PZ, at = tt => [p.x + d.x * tt, p.y + d.y * tt, p.z + d.z * tt], onSt = p.z > PZ, hw = R.hallW / 2;
+    if (d.y < -1e-4) { const a = (R.stageH - p.y) / d.y, q = at(a); if (q[2] > 0 && Math.abs(q[0]) < R.stageW / 2) cand(a); else cand(-p.y / d.y); }
+    if (d.y > 1e-4) { const a = (R.stageH + R.stageTop - p.y) / d.y; if (at(a)[2] > PZ) cand(a); const b = (R.hallH - p.y) / d.y; if (at(b)[2] < V3SZ) cand(b); }
+    { const k = 1.4 / (PZ - V3SZ), den = d.y - k * d.z; if (Math.abs(den) > 1e-4) { const a = (R.hallH + k * (p.z - V3SZ) - p.y) / den, z = at(a)[2]; if (z >= V3SZ && z <= PZ) cand(a); } }
+    if (Math.abs(d.z) > 1e-4) { const a = (PZ - p.z) / d.z, q = at(a); if (a > 0.05 && (Math.abs(q[0]) > R.portalW / 2 || q[1] > R.stageH + R.portalH)) cand(a); }
+    if (d.z > 1e-4) { const a = (R.scrZ - p.z) / d.z, q = at(a), sy = R.stageH + R.scrY; if (R.screen !== false && Math.abs(q[0]) < R.scrW / 2 && q[1] > sy && q[1] < sy + R.scrH) cand(a); cand((R.stageD - p.z) / d.z); if (p.z < 0) { const b = -p.z / d.z; if (at(b)[1] < R.stageH) cand(b); } } else if (d.z < -1e-4) cand((-R.hallL - p.z) / d.z);
+    if (Math.abs(d.x) > 1e-4) cand(((d.x > 0 ? hw : -hw) - p.x) / d.x); return t; }
   if (d.y < -1e-4) { const tS = (R.stageH - p.y) / d.y, x = p.x + d.x * tS, z = p.z + d.z * tS;
     if (v3OnStage(x, z, R)) cand(tS); else cand((0 - p.y) / d.y); }
   if (d.y > 1e-4) cand(((p.z > 0.3 && R.type !== 'phil' ? R.stageH + R.stageTop : R.hallH) - p.y) / d.y);
@@ -5157,10 +5300,15 @@ function v3UpdateFix() {
     if ('shutter' in v && prof(o.f).ch.some(c => c.a === 'shutter' && (c.d ?? 255) > 0) && v.shutter < 0.02) I = 0;
     const col = v3Color(v, o.kind), ang = v3Angle(o, v) * Math.PI / 180;
     if (o.yoke) { // голова: pan/tilt; моторы догоняют плавно, с инерцией, как у настоящей головы
-      const tp = ((v.pan ?? .5) - .5) * (p.panR || 540) * (p.panInv ? -1 : 1) * Math.PI / 180, tt = (((v.tilt ?? .5) - .5) * (p.tiltR || 270) * (p.tiltInv ? -1 : 1) + (p.tilt0 || 0)) * Math.PI / 180;
+      const pf = HM(p), tp = ((v.pan ?? .5) - .5) * (pf.panR || 540) * (pf.panInv ? -1 : 1) * Math.PI / 180, tt = (((v.tilt ?? .5) - .5) * (pf.tiltR || 270) * (pf.tiltInv ? -1 : 1) + (pf.tilt0 || 0)) * Math.PI / 180;
       if (o.cp == null) { o.cp = tp; o.ct = tt; }
       const k = 1 - Math.exp(-(V3.dt || 16) / 110); o.cp += (tp - o.cp) * k; o.ct += (tt - o.ct) * k;
-      o.yoke.rotation.y = o.cp; o.head.rotation.x = o.ct;
+      if (p.fit && p.hang) { // прибор висит на своём месте, а луч идёт туда, куда он светит в зале по вашим точкам
+        const R0 = d.room, S = HM(p), pn = .5 + o.cp / ((S.panR || 540) * (S.panInv ? -1 : 1) * D2R), tl = .5 + (o.ct / D2R - (S.tilt0 || 0)) / ((S.tiltR || 270) * (S.tiltInv ? -1 : 1)), q = headFix(p, pn, tl, R0), u = headDir(p, q.pan, q.tilt), h0 = headOrigin(p);
+        let L = 9; if (u.y < -1e-3) L = Math.min(9, (R0.stageH - h0.y) / u.y); const a0 = o.head.getWorldPosition(v3Tmp.h || (v3Tmp.h = new T.Vector3())); let vx = h0.x + u.x * L - a0.x, vy = h0.y + u.y * L - a0.y, vz = h0.z + u.z * L - a0.z; const n = Math.hypot(vx, vy, vz) || 1; vx /= n; vy /= n; vz /= n;
+        const t = Math.acos(Math.max(-1, Math.min(1, -vy))), a = Math.atan2(-vx, -vz), P2 = Math.PI * 2; let b = null; for (const [tt2, aa] of [[t, a], [-t, a + Math.PI]]) { const y = o.vy == null ? aa : aa + Math.round((o.vy - aa) / P2) * P2, c = Math.abs(y - (o.vy ?? 0)) * Math.min(1, t * 3 + .05) + Math.abs(tt2 - (o.vt ?? 0)); if (!b || c < b[2]) b = [y, tt2, c]; }
+        o.vy = b[0]; o.vt = b[1]; o.yoke.rotation.y = o.vy; o.head.rotation.x = o.vt; }
+      else { o.yoke.rotation.y = o.cp; o.head.rotation.x = o.ct; }
     }
     o.root.updateMatrixWorld(true);
     // где луч упирается: пол сцены или зала, задник, экран, стены, потолок
@@ -5189,7 +5337,7 @@ function v3UpdateFix() {
     o.beam.material.uniforms.uI.value = showBeams ? I * haze * Math.min(3, Math.max(0.5, Math.sqrt(cd / 50))) * 0.6 : 0;
   }
   // свет, отражённый от сцены, пола и светлых стен, слегка окрашивает весь зал
-  const tot = br + bg + bb; if (V3.bounce) { if (tot > 1e-3) V3.bounce.color.setRGB(br / tot * 3, bg / tot * 3, bb / tot * 3); V3.bounce.intensity = Math.min(1.2, tot * 0.0016) * (d.view.bounce ?? 1); }
+  const tot = br + bg + bb; if (V3.bounce) { if (tot > 1e-3) V3.bounce.color.setRGB(br / tot * 3, bg / tot * 3, bb / tot * 3); V3.bounce.intensity = Math.min(1.2, tot * 0.0016) * (V3.M ? 0.4 : 1) * (d.view.bounce ?? 1); }
 }
 function v3Screen() {
   const c = V3.sctx, W = 768, H = 432, d = v3Data(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
@@ -5307,10 +5455,11 @@ function v3Collide() {
   const R = v3Data().room, p = v3C.pos, m = 0.35;
   p[0] = Math.max(-R.hallW / 2 + m, Math.min(R.hallW / 2 - m, p[0]));
   p[2] = Math.max(-R.hallL + m, Math.min(R.stageD - m, p[2]));
-  if (R.type !== 'phil' && p[2] > 0 && p[2] < 0.6 && Math.abs(p[0]) > R.portalW / 2 - m) p[2] = p[2] < 0.3 ? 0 : 0.6; // стена портала
+  if (R.type !== 'phil' && V3.M && p[2] > V3PZ - m && p[2] < V3PZ + 0.3 + m && Math.abs(p[0]) > R.portalW / 2 - m) p[2] = p[2] < V3PZ + 0.15 ? V3PZ - m : V3PZ + 0.3 + m;
+  if (R.type !== 'phil' && !V3.M && p[2] > 0 && p[2] < 0.6 && Math.abs(p[0]) > R.portalW / 2 - m) p[2] = p[2] < 0.3 ? 0 : 0.6; // стена портала
   v3C.dh = Math.max(0.4, Math.min(3.2, v3C.dh == null ? 1.15 : v3C.dh));
   const g = v3Ground(p[0], p[2], p[1] - v3C.dh);
-  const top = p[2] > 0.3 && R.type !== 'phil' ? R.stageH + R.stageTop - 0.2 : R.hallH - 0.2;
+  const top = v3CeilY(p[2], R) - 0.2;
   p[1] = Math.min(top, g + v3C.dh);
 }
 function v3Move() {
@@ -5410,7 +5559,7 @@ function v3Panel() {
   const d = v3Data(), box = $('#v3Fix'); if (!box) return;
   const opts = show.fixtures.map(f => `<option value="${f.id}"${f.id === V3.sel ? ' selected' : ''}>${esc(f.name)}</option>`).join('');
   let h = `<label class="row" style="gap:8px"><span class="muted" style="font-size:13px">Прибор</span><select id="v3Sel" style="flex:1"><option value="">— щёлкните по прибору в 3D или выберите —</option>${opts}</select></label>`;
-  const f = V3.sel && fixById(V3.sel), p = f && d.fx[f.id];
+  const f = V3.sel && fixById(V3.sel), p0 = f && d.fx[f.id], p = p0 && Object.assign({}, p0, p0.fit ? { yaw: p0.fit.yaw, panR: p0.fit.panR, tiltR: p0.fit.tiltR, tilt0: p0.fit.tilt0, panInv: p0.fit.panInv, tiltInv: p0.fit.tiltInv } : null);
   if (f && p) {
     const kind = v3Kind(f), head = kind === 'wash' || kind === 'beam';
     h += `<p class="muted" style="font-size:12px;margin:4px 0 2px">${{ wash: 'Голова Wash', beam: 'Голова Beam', par: 'PAR', fresnel: 'Френель' }[kind]} · линия ${LN(f)}, адрес ${f.addr}. Метры: X — влево/вправо от центра, высота — от пола зала, глубина — от края сцены (минус — в зал).</p>`;
@@ -5426,24 +5575,25 @@ function v3Panel() {
       h += `<div class="row" style="gap:6px;margin:6px 0"><button id="v3Aim" class="${V3.pick === 'aim' ? 'on' : ''}">${V3.pick === 'aim' ? '✓ Готово' : '🎯 Навести мышкой'}</button></div>`;
     }
     h += v3Num('deg', 'Угол луча (0 = как у прибора)', p.deg || 0, 0, 70, 1, '°');
-    h += `<div class="row" style="gap:6px;margin-top:6px"><button id="v3Desk">Выбрать на пульте</button><button id="v3ResetOne">Вернуть на место по умолчанию</button></div>`;
+    h += `<div class="row" style="gap:6px;margin-top:6px"><button id="v3Desk">Выбрать на пульте</button><button id="v3ResetOne">Вернуть на место по умолчанию</button><button id="v3ResetAll" title="Подстройка голов сохранится">Все приборы — по местам</button></div>`;
   }
   h += v3GroupTools();
   if (!f) h += `<p class="muted" style="font-size:13px;margin:6px 0 0">Щёлкните по прибору в 3D. <b>Shift</b> или <b>Ctrl</b> + щелчок — добавить ещё приборы в группу. Яркость, цвет и позиция выбранных — в блоке «Настройка выбранных» ниже, всё видно в 3D сразу.</p>`;
   box.innerHTML = h; v3GroupBind(box);
   $('#v3Sel').onchange = e => v3Select(e.target.value || null);
-  const set = (k, val) => { const pp = d.fx[V3.sel]; pp[k] = val; save(); v3BuildRig(); };
+  const FITK = ['yaw', 'panR', 'tiltR', 'tilt0', 'panInv', 'tiltInv'], set = (k, val) => { const pp = d.fx[V3.sel]; (pp.fit && FITK.includes(k) ? pp.fit : pp)[k] = val; if (pp.fit && k === 'hang') pp.fit.hang = val; save(); v3BuildRig(); };
   box.querySelectorAll('[data-v3]').forEach(i => i.oninput = () => { const n = box.querySelector(`[data-v3n="${i.dataset.v3}"]`); n.value = i.value; set(i.dataset.v3, +i.value); });
   box.querySelectorAll('[data-v3n]').forEach(i => i.onchange = () => { const r = box.querySelector(`[data-v3="${i.dataset.v3n}"]`); r.value = i.value; set(i.dataset.v3n, +i.value); });
   const b = id => box.querySelector('#' + id);
   if (b('v3PanInv')) b('v3PanInv').onclick = () => { set('panInv', !p.panInv); v3Panel(); };
   if (b('v3TiltInv')) b('v3TiltInv').onclick = () => { set('tiltInv', !p.tiltInv); v3Panel(); };
-  if (b('v3CalAll')) b('v3CalAll').onclick = () => { const k = v3Kind(f); let n = 0; for (const g of show.fixtures) if (g.id !== f.id && v3Kind(g) === k && d.fx[g.id]) { Object.assign(d.fx[g.id], { yaw: p.yaw || 0, panR: p.panR, tiltR: p.tiltR, tilt0: p.tilt0 || 0, panInv: !!p.panInv, tiltInv: !!p.tiltInv }); n++; } save(); v3BuildRig(); toast(`Настройка поворотов скопирована ещё на ${n} голов(ы).`); };
+  if (b('v3CalAll')) b('v3CalAll').onclick = () => { const k = v3Kind(f); let n = 0; for (const g of show.fixtures) if (g.id !== f.id && v3Kind(g) === k && d.fx[g.id]) { Object.assign(HM(d.fx[g.id]), { yaw: p.yaw || 0, panR: p.panR, tiltR: p.tiltR, tilt0: p.tilt0 || 0, panInv: !!p.panInv, tiltInv: !!p.tiltInv }); n++; } save(); v3BuildRig(); toast(`Настройка поворотов скопирована ещё на ${n} голов(ы).`); };
   if (b('v3Place')) b('v3Place').onclick = () => { V3.pick = V3.pick === 'place' ? null : 'place'; v3Hud(); toast('Щёлкните в 3D: по полу или сцене — прибор встанет туда; по потолку — повиснет.'); };
   if (b('v3Hang')) b('v3Hang').onclick = () => { set('hang', !p.hang); v3Panel(); };
   if (b('v3Aim')) b('v3Aim').onclick = () => { V3.pick = V3.pick === 'aim' ? null : 'aim'; v3Panel(); v3Hud(); };
   if (b('v3Desk')) b('v3Desk').onclick = () => { sel.clear(); sel.add(V3.sel); selChanged(); toast('«' + f.name + '» выбран на пульте. Меняйте яркость и цвет на вкладке «Пульт» — здесь будет видно сразу.'); };
-  if (b('v3ResetOne')) b('v3ResetOne').onclick = () => { delete d.fx[V3.sel]; v3AutoPlace(d, false); save(); v3BuildRig(); v3Panel(); };
+  if (b('v3ResetAll')) b('v3ResetAll').onclick = () => { if (!confirm('Поставить все приборы на свои места на софитах? Подстройка голов по точкам сохранится.')) return; const old = d.fx; d.fx = {}; v3AutoPlace(d, true); for (const id in old) if (d.fx[id]) for (const n of ['fit', 'cal', 'teach', 'deg']) if (old[id][n]) d.fx[id][n] = old[id][n]; save(); v3BuildRig(); v3Panel(); toast('Приборы стоят по местам.'); };
+  if (b('v3ResetOne')) b('v3ResetOne').onclick = () => { const o0 = d.fx[V3.sel]; delete d.fx[V3.sel]; v3AutoPlace(d, false); for (const n of ['fit', 'cal', 'teach']) if (o0 && o0[n]) d.fx[V3.sel][n] = o0[n]; save(); v3BuildRig(); v3Panel(); };
 }
 function v3RoomPanel() {
   const d = v3Data(), R = d.room, box = $('#v3Room');
@@ -5519,7 +5669,7 @@ function v3SetVenue(id) {
 function v3Open() {
   v3MoveDesk(true); V3.pick = null;
   const pv = $('#preview'); if (pv && pv.parentElement.id !== 'v3Mon') $('#v3Mon').appendChild(pv);
-  v3Load(); if (!V3.ready) return;
+  v3Load(); if (!V3.ready) { V3.onReady = v3Open; return; }
   if (V3.showRef !== show || V3.venueRef !== v3Data().id) { V3.showRef = show; V3.venueRef = v3Data().id; V3.sel = null; v3BuildRoom(); v3BuildRig(); v3CamPreset(v3Data().cam ? 'saved' : 'center'); }
   else if (V3.nFix !== show.fixtures.length) v3BuildRig();
   V3.nFix = show.fixtures.length;

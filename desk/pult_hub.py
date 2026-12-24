@@ -119,6 +119,8 @@ async def ticker():
         try:
             if n % 5 == 0 and (APP or PHONES): await loop.run_in_executor(None, _checks)
             await push_hub()
+            for p in list(PHONES):
+                if p.late and p.auth and LAST['state']: p.late = False; p.push(LAST['state'], 200000)
         except Exception: pass
         n += 1; await asyncio.sleep(2)
 
@@ -145,12 +147,20 @@ def ips():
     return sorted(i for i in out if not i.startswith('127.') and not i.startswith('169.254.'))
 
 class WS:
-    def __init__(self, r, w): self.r, self.w, self.open, self.auth = r, w, True, True
+    def __init__(self, r, w): self.r, self.w, self.open, self.auth, self.late = r, w, True, True, False
     async def send(self, text):
         if not self.open: return
         data = text.encode('utf-8'); n = len(data)
         head = bytes([0x81]) + (bytes([n]) if n < 126 else bytes([126]) + struct.pack('>H', n) if n < 65536 else bytes([127]) + struct.pack('>Q', n))
         try: self.w.write(head + data); await self.w.drain()
+        except Exception: self.open = False
+    def push(self, text, limit):
+        """Живой свет и состояние: не ждём медленный планшет. Если у него ещё не ушло прошлое — этот кадр пропускаем, следующий свежее."""
+        if not self.open: return
+        try:
+            if self.w.transport.get_write_buffer_size() > limit: self.late = limit > 9000 or self.late; return
+            data = text.encode('utf-8'); n = len(data)
+            self.w.write((bytes([0x81]) + (bytes([n]) if n < 126 else bytes([126]) + struct.pack('>H', n) if n < 65536 else bytes([127]) + struct.pack('>Q', n))) + data)
         except Exception: self.open = False
     async def recv(self):
         buf = b''
@@ -161,7 +171,8 @@ class WS:
             mask = await self.r.readexactly(4) if h[1] & 128 else b'\0\0\0\0'
             if n > 32 * 1024 * 1024: self.open = False; return None
             p = bytearray(await self.r.readexactly(n))
-            for i in range(n): p[i] ^= mask[i & 3]
+            if h[1] & 128 and n:     # одним действием: по байту большие сообщения разбирались сотни миллисекунд и держали весь мост
+                p = bytearray((int.from_bytes(p, 'big') ^ int.from_bytes((mask * (n // 4 + 1))[:n], 'big')).to_bytes(n, 'big'))
             if op == 8: self.open = False; return None
             if op == 9:
                 try: self.w.write(bytes([0x8A, len(p)]) + bytes(p)); await self.w.drain()
@@ -213,6 +224,11 @@ async def handle(r, w):
                 m = await ws.recv()
                 if m is None: break
                 if is_app:
+                    if m.startswith('{"type":"lv"'):          # живой свет, 30 раз в секунду: сразу дальше
+                        APPINFO['t'] = time.time()
+                        for p in list(PHONES):
+                            if p.auth: p.push(m, 6000)
+                        continue
                     try: j = json.loads(m); t = j.get('type')
                     except Exception: continue
                     APPINFO['t'] = time.time()
@@ -220,7 +236,9 @@ async def handle(r, w):
                     if t == 'hubcmd': await hub_cmd(ws, j, True, peer); continue
                     if t in LAST: LAST[t] = m
                     for p in list(PHONES):
-                        if p.auth: await p.send(m)
+                        if not p.auth: continue
+                        if t == 'state': p.push(m, 200000)
+                        else: await p.send(m)
                 else:
                     try: j = json.loads(m)
                     except Exception: continue
