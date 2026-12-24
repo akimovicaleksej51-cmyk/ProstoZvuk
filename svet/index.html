@@ -450,7 +450,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.73</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.74</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -5163,7 +5163,9 @@ function saFeel(x,sr,an,sd){
   { const D=Float32Array.from(R,v=>10*Math.log10(v+1e-12)-top), fps=sr/H, B=[], dr=an.dr||{}, ev=[...(dr.kick||[]),...(dr.snare||[]),...(dr.crash||[])].map(e=>e[0]); for(let t=16;t<T-8;t++){ if(D[t]<-15) continue; let pre=-99; for(let q=4;q<=13;q++) pre=Math.max(pre,D[t-q]); let af=-99; for(let q=0;q<=4;q++) af=Math.max(af,D[t+q]); const j=af-pre; if(j>7.5&&af>-11) B.push([(t*H+N*.62)/sr,j]) }
     const A=[]; for(const e of B){ const p=A[A.length-1]; if(p&&e[0]-p[0]<1.1){ if(e[1]>p[1]&&e[0]-p[0]<.2) A[A.length-1]=e } else A.push(e) }
     an.acc=A.map(([t,j])=>{ let b=null,d=.13; for(const q of ev) if(Math.abs(q-t)<d){ d=Math.abs(q-t); b=q } if(b==null) for(const q of an.beats||[]) if(Math.abs(q-t)<.07) b=q; return b==null?null:[+b.toFixed(3),+Math.min(1,.5+j/30).toFixed(2)] }).filter(Boolean) }
-  an.secs.forEach(s=>{ let q=0,c=0; for(let i=Math.round(s.a*HZ);i<Math.min(n,s.b*HZ);i++){ q+=vx[i]; c++ } s.v=+(c?q/c:0).toFixed(2) }); return an }
+  an.secs.forEach(s=>{ let q=0,c=0; for(let i=Math.round(s.a*HZ);i<Math.min(n,s.b*HZ);i++){ q+=vx[i]; c++ } s.v=+(c?q/c:0).toFixed(2) });
+  // тихо, но поют — это куплет, а не «тихая часть» (кроме затишья прямо перед последним припевом)
+  { const L=an.secs, last=L.map(s=>s.k).lastIndexOf('chorus'); L.forEach((s,i)=>{ if(s.k==='break'&&s.v>=.6&&s.b-s.a>=9&&i!==last-1) s.k='verse' }) } return an }
 
 const SWK={intro:'Вступление',verse:'Куплет',pre:'Нарастание',chorus:'Припев',break:'Тихая часть',solo:'Проигрыш',outro:'Концовка'};
 const SWS={auto:'Подобрать самой',l:'Лирика, баллада',p:'Поп, эстрада',r:'Рок',d:'Танцевальная',k:'Детская, праздник',t:'Сказка, театр',a:'Световое шоу (акценты)'};
@@ -5236,7 +5238,7 @@ const SWT={intro:[.06,.22],verse:[.28,.48],pre:[.46,.6],chorus:[.74,1],break:[.0
 function swHeat(an,ks){ const e=an.secs.map(s=>s.e), lo=Math.min(...e), hi=Math.max(...e), c={}, tot={}; ks.forEach(k=>tot[k]=(tot[k]||0)+1); return ks.map((k,i)=>{ const n=c[k]=(c[k]||0)+1, gr=tot[k]>1?(n-1)/(tot[k]-1):.6, x=clamp(.4*(e[i]-lo)/((hi-lo)||1)+.6*gr), T=SWT[k]; return Math.round((T[0]+(T[1]-T[0])*x)*100)/100 }) }
 // главная тишина: спокойное место перед последним припевом. Там остаётся одна группа приборов — чтобы финал прозвучал
 const SWM={spot:'один луч на артисте',sil:'только свет сзади',floor:'огоньки у рампы',beams:'одни лучи'};
-function swMoment(an,ks,seed){ let l=ks.lastIndexOf('chorus'); if(l<0) return null; let b=-1; for(let i=1;i<l;i++) if(ks[i]==='break'&&(b<0||i===l-1||an.secs[i].e<=an.secs[b].e)) b=i; if(b<0) return null; const K=Object.keys(SWM); return {i:b,t:K[Math.floor(swRnd(seed*59+5)()*K.length)]} }
+function swMoment(an,ks,seed){ let l=ks.lastIndexOf('chorus'); if(l<0) return null; let b=-1; for(let i=1;i<l;i++) if(ks[i]==='break'&&(b<0||i===l-1||an.secs[i].e<=an.secs[b].e)) b=i; if(b<0) return null; const K=Object.keys(SWM); const t=K[Math.floor(swRnd(seed*59+5)()*K.length)]; return {i:b,t:(an.secs[b].v||0)>.4&&t!=='spot'?'spot':t} }
 // сколько света и какие группы работают в этой части. Одна-две группы в тихих местах, всё вместе — только в припеве
 function swTone(S,X,r){ const {k,n,v,h,last,mom,st}=X, mx=(a,b,q)=>Math.round((a+(b-a)*clamp(q))*100)/100, low=['floor','back','gate','arc','up'], bm=d=>{ S.beam=S.beam||{a:low[Math.floor(r()*low.length)],focus:.3}; S.beam.d=d }, ws=d=>{ if(S.wash) S.wash.d=d; else S.wash={c:'B',d,z:.4,a:'back'} }, pr=(d,ml)=>{ S.par.d=d; if(S.par.m!=='all') S.par.ml=ml||0 }, only=L=>{ if(!L.includes('par')) pr(0); if(!L.includes('wash')) delete S.wash; if(!L.includes('beam')) delete S.beam };
   S.h=h; const INT=['wave','duo','comet','chase','alt','swap','bump','spark'];
@@ -5248,6 +5250,7 @@ function swTone(S,X,r){ const {k,n,v,h,last,mom,st}=X, mx=(a,b,q)=>Math.round((a
     case 'pre': pr(mx(.45,.6,(h-.46)*7),.1); ws(mx(.6,.8,(h-.46)*7)); bm(.55); S.fr[0]=.5; break;
     case 'solo': pr(.42,.1); ws(mx(.7,.95,(h-.58)*4)); bm(1); S.fr[0]=.15; break;
     case 'chorus': pr(last?1:mx(.88,1,(h-.74)*4)); ws(1); bm(1); S.fr[0]=st==='l'?.6:.42 }
+  if((X.vv||0)>.4&&['intro','break','solo','outro'].includes(k)) S.fr[0]=Math.max(S.fr[0],.5);   // поёт — лицо видно всегда
   const lim={chorus:.34,solo:.6,pre:.4,verse:.42}[k]||.5; S.fx=S.fx.filter(x=>!(k==='verse'&&n===1&&!v&&x.on!=='par')); for(const x of S.fx){ if(x.on==='par'&&INT.includes(x.t)&&!['duo','swap'].includes(x.t)) x.sz=Math.min(x.sz,lim); if(x.on!=='par') x.sz=Math.round(Math.min(k==='chorus'?.3:.24,x.sz*(k==='chorus'?1.45:k==='solo'?1.4:k==='verse'?.8:.9))*100)/100 }
   return S }
 // новая сцена из идеи: v — номер вариации (второй куплет, вторая фраза припева) — меняется часть картинки, а почерк остаётся
@@ -5270,7 +5273,7 @@ function swMake(cp,o,k,n,v,e,st,last,grow,X){ grow=grow??1; const A=SWI[cp.a]||S
 // план: какая сцена и какие цвета на каждой части. Человек может поменять тип части, сцену и цвет — остальное не тронется
 function swPlan(an,o){ const st=o.style==='auto'?swStyle(an):o.style, nCh=an.secs.filter((s,i)=>(o.k[i]||s.k)==='chorus').length, cp=o.cp||{a:'веер',b:'волна'}; let ic=0; const cnt={}, total={}; const ks=an.secs.map((s,i)=>o.k[i]||s.k); ks.forEach(k=>total[k]=(total[k]||0)+1); const H=swHeat(an,ks), M=(o.power??1)>0?swMoment(an,ks,o.seed):null;
   return {st,cp,secs:an.secs.map((s,i)=>{ const k=o.k[i]||s.k, last=k==='chorus'&&++ic===nCh&&nCh>1, n=cnt[k]=(cnt[k]||0)+1, S=o.sc[i]!=null?QS[o.sc[i]]:null; const nv=S?1:k==='chorus'||k==='verse'||k==='solo'||k==='intro'?3:2, lk=o.lk&&o.lk[i], ol=lk?Object.assign({},o,{seed:lk.seed}):o, mom=(lk?lk.m:M&&M.i===i&&k==='break'&&M.t)||null;
-    return {i,k,last,h:H[i],mom,S:S||null,V:S?[S]:Array.from({length:mom?1:nv},(_,v)=>swMake(lk?lk.cp:cp,ol,k,n,v,s.e,st,last,k==='chorus'&&nCh>1?n/nCh:1,{h:H[i],mom})),name:SWK[k]+(total[k]>1?' '+n:'')} })} }
+    return {i,k,last,h:H[i],mom,S:S||null,V:S?[S]:Array.from({length:mom?1:nv},(_,v)=>swMake(lk?lk.cp:cp,ol,k,n,v,s.e,st,last,k==='chorus'&&nCh>1?n/nCh:1,{h:H[i],mom,vv:s.v})),name:SWK[k]+(total[k]>1?' '+n:'')} })} }
 // удары в свет: бочка — PAR, малый — Wash, хэты — бегут по лучам, тарелка — короткая белая вспышка, сбивка — россыпь по PAR
 const swIn=(L,a,b)=>{ const o=[]; for(const e of L) if(e[0]>=a-.6&&e[0]<b-.03) o.push([Math.round(e[0]*1000)/1000,Math.round(e[1]*100)/100]); while(o.length>1&&o[1][0]<=a+.02) o.shift(); return o };
 const swThin=(L,gap)=>{ const o=[]; for(const e of L){ const p=o[o.length-1]; if(p&&e[0]-p[0]<gap){ if(e[1]>p[1]*1.35){ if(o.length<2||e[0]-o[o.length-2][0]>=gap) o[o.length-1]=e } } else o.push(e) } return o };
@@ -5310,7 +5313,7 @@ function swBuild(an,o){ const P=swPlan(an,o), L=[], marks=[], kinds=qKinds(), po
   const rot=(R,i,q)=>q&&own&&!o.pl[q.i]?own[q.i][i%own[q.i].length]:i?R.map((_,j)=>R[(j+i)%R.length]):R, acts=q=>{ const n=q.V.length; return i=>q.V[i%n] };
   const Q=an.secs, cb={}; { let c=0; P.secs.forEach((q,i)=>{ if(q.k==='chorus'&&(!i||P.secs[i-1].k!=='chorus')) cb[i]=(++c+(o.seed&1))||1 }) } if(an.start>.4) add(0,an.start,'Темнота',null,.5);
   P.secs.forEach((q,n)=>{ const s=Q[n]; let a=Math.max(n?s.a:0,an.start>.4?an.start:0), b=s.b; if(b-a<.3) return; const pv=n?P.secs[n-1]:null, nx=P.secs[n+1], R=palOf(q,s), nm=q.name, Vv=acts(q), sn=q.V[0].n.replace(/^[^:]+: /,''), T=nm+' · '+sn, g=q.S?clamp(.68+.42*s.e,.7,1.05)*(q.k==='chorus'?1.05:1):1, big=q.k==='chorus'&&!lyr&&(!pv||pv.k!=='chorus'); marks.push({id:uid(),t:ms(a),name:nm});
-    const fc=q.mom==='sil'?[0,.04]:(q.k==='intro'||q.k==='outro'||q.k==='break')?[0,face[1]*.6]:q.k==='solo'?[Math.min(.2,face[0]),face[1]]:face, hh=x=>({k:q.k,i:n,first:x&&big?(cb[n]||1):0});
+    const sung=(s.v||0)>.4&&o.who!=='dance', fc=q.mom==='sil'&&!sung?[0,.04]:(q.k==='intro'||q.k==='outro'||q.k==='break')?[0,face[1]*(sung?.8:.6)]:q.k==='solo'?[Math.min(.2,face[0]),face[1]]:face, hh=x=>({k:q.k,i:n,first:x&&big?(cb[n]||1):0});
     // темнота перед сильным припевом: последняя доля
     let end=b; const nxS=Q[n+1], dark=nx&&nx.k==='chorus'&&q.k!=='chorus'&&pow>0&&!lyr&&nxS.e-s.e>.1&&b-a>4; if(dark){ end=near(b-mb*(mb<.45?2:1)*(q.k==='pre'?1:.5)); if(b-end<.2||b-end>1) end=b-Math.min(.6,mb) }
     if(acc&&q.k!=='intro'&&q.k!=='outro'&&q.k!=='break'&&o.sc[n]==null){ // «световое шоу»: каждый такт (или два) работает другая группа, между ними короткая темнота
