@@ -451,7 +451,7 @@ body.v3dark .v3tr{opacity:.15;transition:opacity .3s}body.v3dark .v3tr:hover{opa
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.76</span></div>
+  <div class="brand"><span class="lamp"></span>Просто Свет <span class="mono muted" style="font-size:11px;font-weight:400;letter-spacing:0" title="Версия программы">в.77</span></div>
   <span id="tlBar" class="row" hidden style="gap:6px">
     <button id="tlChip" class="state rec" title="Открыть вкладку «Спектакль»" style="min-height:34px;padding:4px 12px"><i></i><span id="tlChipTxt" class="mono"></span></button>
     <button id="tlBarPause" style="min-height:34px;padding:4px 10px" title="Пауза / продолжить">❚❚</button>
@@ -5682,17 +5682,20 @@ function ftLane(){ const L=MED().layers; let l=L.find(x=>x.id==='LF'); if(!l){ l
 function ftWorld(st,seed,skip){ const r=swRnd(seed*191+5), past=TLS.filter(x=>x.id!==skip&&x.auto&&x.auto.ft&&x.auto.ft.w).slice(-8).map(x=>x.auto.ft.w).reverse(), mo=new Date().getMonth(); let b=null,bv=-9; for(const k in FTW){ const i=past.indexOf(k), v=(FTW[k].st.includes(st)?1:-.8)+r()*1.2-(i>=0?1.1-i*.12:0)+(k==='winter'&&(mo===11||mo===0)?.35:0); if(v>bv){ bv=v; b=k } } return b }
 // раскладка: одна картинка на часть, тихо — темно, припев — ярко и в такт; иногда экран просто чёрный или залит цветом сцены
 function ftPlan(r){ const o=r.auto, an=o.an, P=swPlan(an,o), F=o.ft, W=FTW[F.w]||FTW.stage, rn=swRnd(F.seed*193+7), ms=v=>Math.round(v*1000), out=[], cnt={}, nv=P.secs.filter(q=>q.k==='verse').length, nc=P.secs.filter(q=>q.k==='chorus').length, one=60/an.bpm, sd=()=>Math.round(rn()*100)/100, base=sd();
-  const own=Math.floor(rn()*3), put=(a,b,k,g,tr,d)=>{ if(b-a<.35) return; const p=out[out.length-1]; if(p&&p.clip.file==='gen:'+k&&Math.abs(p.end-ms(a))<5&&p.clip.g.br===g.br){ p.end=ms(b); return } const c=ftClip(k); c.g=Object.assign({cs:'stage',sp:1,br:.7,re:.4,s:base,auto:1},g); c.trans=tr||'fade'; c.dur=d??1; out.push({id:uid(),clip:c,off:0,start:ms(a),end:ms(b)}) };
-  P.secs.forEach((q,i)=>{ const s=an.secs[i], n=cnt[q.k]=(cnt[q.k]||0)+1, a=i?s.a:0, b=s.b, L=b-a, h=q.h??.5; if(s.e<=.03&&i&&i<P.secs.length-1&&L<10) return;   // тишина — чёрный экран
+  const put=(a,b,k,g,tr,d)=>{ if(b-a<.35) return; const p=out[out.length-1]; if(p&&p.clip.file==='gen:'+k&&Math.abs(p.end-ms(a))<5&&(p.clip.g.br===g.br||k==='dust')){ p.end=ms(b); return } const c=ftClip(k); c.g=Object.assign({cs:'stage',sp:1,br:.7,re:.4,s:base,auto:1},g); if(k==='dust'){ c.scale=190; c.g.br=Math.max(1,c.g.br) } c.trans=tr||'fade'; c.dur=d??1; out.push({id:uid(),clip:c,off:0,start:ms(a),end:ms(b)}) };
+  // любимые футажи Лёши — «Мягкий переход» и «Блёстки»: есть в каждой песне, но каждый раз в разных местах
+  const PK={}, has=f=>{ let v=0; return P.secs.some((q,i)=>{ if(q.k==='verse') v++; return !PK[i]&&!q.mom&&((W.calm===f&&['intro','outro'].includes(q.k))||(q.k==='verse'&&W.vs[(v-1)%2]===f)) }) }, can=(ks,min,f)=>P.secs.map((q,i)=>i).filter(i=>{ const q=P.secs[i], s=an.secs[i], L=s.b-(i?s.a:0); return !PK[i]&&PK[i-1]!==f&&PK[i+1]!==f&&!q.mom&&ks.includes(q.k)&&L>=min&&!(s.e<=.03&&i&&i<P.secs.length-1&&L<10) }), pick=(f,sets)=>{ for(const [ks,m] of sets){ const c=can(ks,m,f); if(c.length){ PK[c[Math.floor(rn()*c.length)%c.length]]=f; return } } };
+  if(!has('grad')) pick('grad',[[['verse'],6],[['solo','break','intro'],5],[['outro','pre'],3]]); if(!has('dust')) pick('dust',[[['verse','break','intro','outro'],5],[['intro','break','outro','verse','solo'],2]]); if(P.secs.length>=9&&!has('dust')) pick('dust',[[['break','verse','outro'],6]]);
+  P.secs.forEach((q,i)=>{ const al=PK[i], ab=al==='dust'?.36:0, s=an.secs[i], n=cnt[q.k]=(cnt[q.k]||0)+1, a=i?s.a:0, b=s.b, L=b-a, h=q.h??.5; if(s.e<=.03&&i&&i<P.secs.length-1&&L<10) return;   // тишина — чёрный экран
     if(q.mom){ if(F.seed%2) return; put(a,b,'fill',{br:.16,re:0},'fade',1.2); return }   // главная тишина: только свет, экран молчит
     switch(q.k){
-      case 'intro': put(a,b,W.calm,{br:.48,sp:.6,re:.15},'fade',2); break;
-      case 'outro': put(a,b,W.calm,{br:.4,sp:.45,re:.05},'fade',2); break;
-      case 'break': if(n%3===2){ put(a,b,'fill',{br:.2,re:0},'fade',1.5) } else put(a,b,W.calm,{br:.44,sp:.5,re:.1},'fade',1.2); break;
-      case 'verse': { const k=nv>1&&n===(own%nv)+1&&F.w!=='stage'?'grad':W.vs[(n-1)%2]; put(a,b,k,{br:.48+.12*Math.min(1,n/3),sp:.75,re:.25},'fade',Math.min(1.5,one*3)); break }
-      case 'pre': { const m=a+L/2; put(a,m,W.pr,{br:.54,sp:.8,re:.4},'fade',.6); put(m,b,W.pr,{br:.76,sp:1.5,re:.6},'cut',0); break }
-      case 'solo': put(a,b,W.so,{br:.82,sp:1.1,re:.6},'cut',0); break;
-      case 'chorus': { const big=q.last||nc<2, k=W.ch[big?0:(n-1)%2], k2=W.ch[big?1:n%2], cuts=(q.cuts||[]).filter(t=>t>a+6&&t<b-5), g={br:big?1:.9,sp:1.15,re:.7}; if(L>20&&cuts.length){ const m=cuts[Math.floor(cuts.length/2)], alt=big?k2:F.w!=='stage'&&n%2===0?'rays':k; put(a,m,k,g,'cut',0); put(m,b,alt,alt===k?Object.assign({},g,{s:sd()}):g,'cut',0) } else put(a,b,k,g,'cut',0) } } });
+      case 'intro': put(a,b,al||W.calm,{br:.48+ab,sp:.6,re:.15},'fade',2); break;
+      case 'outro': put(a,b,al||W.calm,{br:.4+ab,sp:.45,re:.05},'fade',2); break;
+      case 'break': if(n%3===2&&!al){ put(a,b,'fill',{br:.2,re:0},'fade',1.5) } else put(a,b,al||W.calm,{br:.44+ab,sp:.5,re:.1},'fade',1.2); break;
+      case 'verse': { const k=al||W.vs[(n-1)%2]; put(a,b,k,{br:.48+ab+.12*Math.min(1,n/3),sp:.75,re:.25},'fade',Math.min(1.5,one*3)); break }
+      case 'pre': { const m=a+L/2; if(al){ put(a,b,al,{br:.6+ab,sp:1,re:.5},'fade',.6); break } put(a,m,W.pr,{br:.54,sp:.8,re:.4},'fade',.6); put(m,b,W.pr,{br:.76,sp:1.5,re:.6},'cut',0); break }
+      case 'solo': put(a,b,al||W.so,{br:.82,sp:1.1,re:.6},'cut',0); break;
+      case 'chorus': { const big=q.last||nc<2, k=W.ch[big?0:(n-1)%2], k2=W.ch[big?1:n%2], cuts=(q.cuts||[]).filter(t=>t>a+6&&t<b-5), g={br:big?1:.9,sp:1.15,re:.7}; if(L>20&&cuts.length){ const m=cuts[Math.floor(cuts.length/2)], alt=big?k2:F.w!=='stage'&&n%2===0?(F.seed%2?'grad':'rays'):k; put(a,m,k,g,'cut',0); put(m,b,alt,alt===k?Object.assign({},g,{s:sd()}):g,'cut',0) } else put(a,b,k,g,'cut',0) } } });
   return out }
 function ftApply(r,force){ const o=r.auto; if(!o||!o.an||!o.ft||!o.ft.w) return false; const id=ftLane(), L=r.tracks.layers[id]||[]; if(!force&&L.length&&o.ft.sig!=null&&ftHash(L)!==o.ft.sig) return false; const mine=L.filter(b=>!(b.clip&&b.clip.g&&b.clip.g.auto)); const N=ftPlan(r).filter(b=>!mine.some(m=>m.start<b.end&&m.end>b.start)); r.tracks.layers[id]=[...mine,...N].sort((a,b)=>a.start-b.start); o.ft.sig=ftHash(r.tracks.layers[id]); return true }
 function ftNew(r,w){ const o=r.auto, st=o.style==='auto'?swStyle(o.an):o.style; const seed=1+Math.floor(Math.random()*9999); o.ft={seed,w:w||ftWorld(st,seed,r.id)} }
